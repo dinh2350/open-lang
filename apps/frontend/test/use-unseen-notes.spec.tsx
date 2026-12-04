@@ -64,4 +64,27 @@ describe('useUnseenNotes', () => {
 
     expect(notes.hasUnseen()).toBe(true);
   });
+
+  it('follows the count down: a note that arrives after a deletion still counts', () => {
+    const notes = renderUnseenNotes(3, true);
+    notes.becomes(3, false);
+    expect(notes.hasUnseen()).toBe(false);
+
+    // One Note is deleted by voice, then a new one arrives.
+    notes.becomes(2, false);
+    notes.becomes(3, false);
+
+    expect(notes.hasUnseen()).toBe(true);
+  });
+
+  it('stays false while the count only goes down', () => {
+    const notes = renderUnseenNotes(3, true);
+    notes.becomes(3, false);
+
+    notes.becomes(2, false);
+    expect(notes.hasUnseen()).toBe(false);
+
+    notes.becomes(1, false);
+    expect(notes.hasUnseen()).toBe(false);
+  });
 });
