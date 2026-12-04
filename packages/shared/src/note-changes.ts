@@ -56,6 +56,17 @@ export const noteChangesSchema = z
 
 export type NoteChanges = z.infer<typeof noteChangesSchema>;
 
+/**
+ * Body of the request that changes a Note: the Note's key and what to change
+ * in it.
+ */
+export const noteEditRequestSchema = z.object({
+  key: noteKeySchema,
+  changes: noteChangesSchema,
+});
+
+export type NoteEditRequest = z.infer<typeof noteEditRequestSchema>;
+
 export type NoteLookup<N> =
   { status: 'found'; note: N } | { status: 'not-found' | 'ambiguous' };
 

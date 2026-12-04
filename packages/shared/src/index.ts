@@ -75,12 +75,20 @@ export {
   findNote,
   normalizeKey,
   noteChangesSchema,
+  noteEditRequestSchema,
   noteKeySchema,
   type NoteChangeResult,
   type NoteChanges,
+  type NoteEditRequest,
   type NoteKey,
   type NoteLookup,
 } from './note-changes.ts';
+export {
+  NOTES_RPC_METHOD,
+  notesChangedSchema,
+  type NotesChanged,
+} from './notes-rpc.ts';
+export { ingestJobSchema, type IngestJob } from './ingest-job.ts';
 export {
   PANEL_RPC_METHOD,
   PANEL_VALUES,

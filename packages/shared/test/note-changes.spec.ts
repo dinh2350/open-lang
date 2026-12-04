@@ -4,6 +4,7 @@ import {
   findNote,
   normalizeKey,
   noteChangesSchema,
+  noteEditRequestSchema,
   noteKeySchema,
 } from '../src/note-changes.ts';
 import type { StoredNote } from '../src/note.ts';
@@ -376,5 +377,27 @@ describe('noteChangesSchema', () => {
     expect(noteChangesSchema.safeParse({ meaning: LONG }).success).toBe(false);
     expect(noteChangesSchema.safeParse({ said: LONG }).success).toBe(false);
     expect(noteChangesSchema.safeParse({ kind: 'idiom' }).success).toBe(false);
+  });
+});
+
+describe('noteEditRequestSchema', () => {
+  const key = { kind: 'word', english: 'deadline' };
+
+  it('accepts a key with changes', () => {
+    const request = { key, changes: { meaning: 'Hạn chót' } };
+    expect(noteEditRequestSchema.parse(request)).toEqual(request);
+  });
+
+  it('refuses empty changes', () => {
+    expect(noteEditRequestSchema.safeParse({ key, changes: {} }).success).toBe(
+      false,
+    );
+  });
+
+  it('refuses a request without changes or without a key', () => {
+    expect(noteEditRequestSchema.safeParse({ key }).success).toBe(false);
+    expect(
+      noteEditRequestSchema.safeParse({ changes: { meaning: 'x' } }).success,
+    ).toBe(false);
   });
 });
