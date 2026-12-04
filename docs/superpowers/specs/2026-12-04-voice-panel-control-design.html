@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Điều khiển panel Cuộc nói và Ghi chú bằng giọng nói</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">
+          Đã chốt trong cuộc trò chuyện · viết thành tài liệu sau khi có plan ·
+          2026-12-04
+        </p>
+        <h1>Điều khiển panel Cuộc nói và Ghi chú bằng giọng nói</h1>
+      </header>
+
+      <section id="summary">
+        <h2>Summary</h2>
+        <p class="summary">
+          Gia sư giọng nói sẽ tự mở và đóng panel bên cạnh bài học (Cuộc nói,
+          Ghi chú) theo lời người học. Mặc định panel đóng. Người học nói không
+          nghe rõ hoặc không hiểu thì Cuộc nói mở ra để họ đọc; nói "cho mình
+          xem ghi chú" thì Ghi chú mở; nói "đóng lại" thì panel đóng. Cách làm:
+          một tool mới <code>setPanel</code> ở Agent gọi RPC của LiveKit tới
+          trình duyệt, và trình duyệt đổi state của panel. Điều cần để mắt tới:
+          Gemini Live từng bị im lặng và cắt tiếng khi gọi tool, nên tool thứ
+          hai phải được thử với Gemini thật.
+        </p>
+      </section>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <div class="pair">
+          <figure>
+            <svg
+              viewBox="0 0 410 140"
+              role="img"
+              aria-label="Trước: gia sư chỉ ghi Note; người học tự bấm nút để mở panel"
+            >
+              <defs>
+                <marker
+                  id="ah-before"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="55" y="37" text-anchor="middle">Gia sư</text>
+              <rect class="box" x="160" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="205" y="37" text-anchor="middle">
+                Backend
+              </text>
+              <rect class="box" x="310" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="355" y="37" text-anchor="middle">
+                Huy hiệu Ghi chú
+              </text>
+              <line
+                class="ln"
+                x1="100"
+                y1="32"
+                x2="160"
+                y2="32"
+                marker-end="url(#ah-before)"
+              />
+              <text class="ts" x="130" y="24" text-anchor="middle">
+                saveNote
+              </text>
+              <line
+                class="ln"
+                x1="250"
+                y1="32"
+                x2="310"
+                y2="32"
+                marker-end="url(#ah-before)"
+              />
+              <text class="ts" x="280" y="24" text-anchor="middle">
+                poll 2 s
+              </text>
+              <rect class="box" x="10" y="80" width="90" height="44" rx="6" />
+              <text class="tb" x="55" y="107" text-anchor="middle">
+                Người học
+              </text>
+              <rect class="box" x="310" y="80" width="90" height="44" rx="6" />
+              <text class="tb" x="355" y="107" text-anchor="middle">
+                Side panel
+              </text>
+              <line
+                class="ln"
+                x1="100"
+                y1="102"
+                x2="310"
+                y2="102"
+                marker-end="url(#ah-before)"
+              />
+              <text class="ts" x="205" y="94" text-anchor="middle">
+                bấm nút
+              </text>
+            </svg>
+            <figcaption>
+              Trước: gia sư không có đường nào tới giao diện. Panel chỉ mở khi
+              người học bấm nút.
+            </figcaption>
+          </figure>
+          <figure>
+            <svg
+              viewBox="0 0 410 210"
+              role="img"
+              aria-label="Sau: tool setPanel của gia sư gọi RPC tới trình duyệt, trình duyệt mở hoặc đóng panel"
+            >
+              <defs>
+                <marker
+                  id="ah-after"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="55" y="37" text-anchor="middle">Gia sư</text>
+              <rect class="box" x="160" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="205" y="37" text-anchor="middle">
+                Backend
+              </text>
+              <rect class="box" x="310" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="355" y="37" text-anchor="middle">
+                Huy hiệu Ghi chú
+              </text>
+              <line
+                class="ln"
+                x1="100"
+                y1="32"
+                x2="160"
+                y2="32"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="130" y="24" text-anchor="middle">
+                saveNote
+              </text>
+              <line
+                class="ln"
+                x1="250"
+                y1="32"
+                x2="310"
+                y2="32"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="280" y="24" text-anchor="middle">
+                poll 2 s
+              </text>
+              <rect class="box" x="10" y="80" width="90" height="44" rx="6" />
+              <text class="tb" x="55" y="107" text-anchor="middle">
+                Người học
+              </text>
+              <rect class="box" x="310" y="80" width="90" height="44" rx="6" />
+              <text class="tb" x="355" y="107" text-anchor="middle">
+                Side panel
+              </text>
+              <line
+                class="ln"
+                x1="100"
+                y1="102"
+                x2="310"
+                y2="102"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="205" y="94" text-anchor="middle">
+                bấm nút
+              </text>
+              <rect
+                class="box chg"
+                x="10"
+                y="150"
+                width="90"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="55" y="170" text-anchor="middle">
+                Tool setPanel
+              </text>
+              <text class="ts" x="55" y="185" text-anchor="middle">
+                (gia sư gọi)
+              </text>
+              <rect
+                class="box chg"
+                x="160"
+                y="150"
+                width="90"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="205" y="170" text-anchor="middle">
+                Trình duyệt
+              </text>
+              <text class="ts" x="205" y="185" text-anchor="middle">
+                usePanelRpc
+              </text>
+              <line
+                class="ln"
+                x1="100"
+                y1="172"
+                x2="160"
+                y2="172"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="130" y="164" text-anchor="middle">RPC</text>
+              <path
+                class="ln"
+                d="M250,172 H355 V126"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="302" y="164" text-anchor="middle">
+                show / close
+              </text>
+            </svg>
+            <figcaption>
+              Sau: thêm đường gia sư → tool <code>setPanel</code> → RPC → trình
+              duyệt → panel. Nút bấm và lời gia sư cùng đổi một state, nên luôn
+              khớp nhau.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="structure">
+        <h2>Folder structure</h2>
+        <pre class="tree">open-lang/
+├── packages/shared/
+│   ├── src/<span class="add">panel.ts</span>   <span class="note">← tên method <code>setPanel</code> và schema payload, hai phía cùng đọc</span>
+│   ├── src/<span class="mod">index.ts</span>   <span class="note">← export hợp đồng mới</span>
+│   └── test/<span class="add">panel.spec.ts</span>
+├── apps/agent/
+│   ├── src/<span class="add">panel-tool.ts</span>   <span class="note">← tool <code>setPanel</code>: tìm người học, gọi <code>performRpc</code>, lỗi thì im lặng</span>
+│   ├── src/<span class="mod">tutor-instructions.ts</span>   <span class="note">← khi nào mở, khi nào đóng, thứ tự gọi</span>
+│   ├── src/<span class="mod">conversation-agent.ts</span>   <span class="note">← đưa tool cho gia sư</span>
+│   ├── AGENTS.md   <span class="note">← <span class="mod">changed</span>: mô tả tool và quy tắc</span>
+│   └── test/<span class="add">panel-tool.spec.ts</span>, live/<span class="mod">tutor-checks.ts</span>, live/<span class="mod">live-tutor.ts</span>
+├── apps/frontend/
+│   ├── src/conversation/<span class="mod">use-side-panel.ts</span>   <span class="note">← thêm <code>show</code>: mở hoặc chuyển tab, không bao giờ toggle</span>
+│   ├── src/conversation/<span class="add">use-panel-rpc.ts</span>   <span class="note">← đăng ký <code>setPanel</code> trên Room, gỡ khi hết Conversation</span>
+│   ├── src/conversation/<span class="mod">conversation-session.tsx</span>   <span class="note">← một dòng gọi hook</span>
+│   └── test/<span class="mod">unconnected-room.ts</span>, <span class="add">use-side-panel.spec.ts</span>, <span class="mod">conversation-page.spec.tsx</span>
+└── e2e/
+    ├── <span class="mod">package.json</span>   <span class="note">← thêm <code>@livekit/rtc-node</code>, <code>livekit-server-sdk</code></span>
+    └── tests/<span class="add">stand-in-tutor.ts</span>, <span class="add">voice-panel.spec.ts</span></pre>
+        <p class="legend">
+          <span class="add">new</span> <span class="mod">changed</span> · Không
+          đổi: backend, schema Note, các tab và chữ trên giao diện.
+        </p>
+      </section>
+
+      <section id="review">
+        <h2>For your review</h2>
+        <div class="group fact">
+          <h3>Confirmed</h3>
+          <ul>
+            <li>
+              Agent hiện chỉ có tool <code>saveNote</code>, nên chưa có đường
+              nào từ Agent tới giao diện (<a href="#evidence-agent-tools"
+                >công cụ của Agent</a
+              >).
+            </li>
+            <li>
+              Panel là state React, mặc định đóng, và chỉ có
+              <code>toggle</code> và <code>close</code>; <code>toggle</code> khi
+              đang mở sẽ đóng, nên phải thêm hành động mở thật sự (<a
+                href="#evidence-side-panel"
+                >state của panel</a
+              >).
+            </li>
+            <li>
+              LiveKit có sẵn cơ chế gọi RPC từ tool của Agent tới trình duyệt
+              (<a href="#evidence-forwarding">tài liệu Forwarding</a>).
+            </li>
+            <li>
+              RPC: payload tối đa 15 KiB, timeout mặc định 10 giây, trình duyệt
+              đăng ký method trước khi vào phòng (<a href="#evidence-rpc"
+                >tài liệu RPC</a
+              >).
+            </li>
+            <li>
+              <code>room.registerRpcMethod</code> có trên <code>Room</code> của
+              livekit-client 2.24.1 và ném lỗi khi đăng ký hai lần cùng method
+              (<a href="#evidence-client-api">API của livekit-client</a>).
+            </li>
+            <li>
+              Danh tính của người học trong phòng là user id (<a
+                href="#evidence-identity"
+                >danh tính</a
+              >).
+            </li>
+            <li>
+              Luật "nghe không rõ thì nói lại và lưu note missed" đã có trong
+              instructions; việc mở Cuộc nói gắn vào đúng chỗ đó (<a
+                href="#evidence-not-heard"
+                >luật nghe sót</a
+              >).
+            </li>
+            <li>
+              Gemini Live cần tool <code>NON_BLOCKING</code> và gọi tool trước
+              khi nói; một lượt chỉ có lời gọi tool im lặng thì người học nghe
+              im lặng (<a href="#evidence-gemini">Gemini Live và tool</a>).
+            </li>
+            <li>
+              Nền xanh: <code>pnpm check</code> thoát 0 trên commit
+              <code>efd39f1</code> (<a href="#evidence-baseline">nền</a>).
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>My call</h3>
+          <ul>
+            <li>
+              Một tool <code>setPanel</code> với ba giá trị
+              <code>transcript</code>, <code>notes</code>, <code>closed</code>:
+              đặt trạng thái chứ không toggle, nên model không cần biết panel
+              đang thế nào, và ít tool trong request thì ít trễ hơn (<a
+                href="#evidence-latency"
+                >độ trễ của giọng nói</a
+              >).
+            </li>
+            <li>
+              Lời gọi lỗi thì im lặng: tool không trả gì, không ném lỗi, chỉ ghi
+              log cảnh báo gồm panel và nội dung lỗi. Trả lỗi cho model làm nó
+              đáp lại bằng thêm một lượt nói, như đã thấy với
+              <code>saveNote</code> (<a href="#evidence-tool-error"
+                >lỗi của tool</a
+              >).
+            </li>
+            <li>
+              <code>setPanel</code> được gọi cùng chỗ trong lượt với
+              <code>saveNote</code> (trước khi nói trên Gemini Live, sau khi nói
+              trên model khác), vì cùng lý do về im lặng và cắt tiếng (<a
+                href="#evidence-gemini"
+                >Gemini Live và tool</a
+              >).
+            </li>
+            <li>
+              Trình duyệt cần gọi là participant đầu tiên có loại
+              <code>STANDARD</code> trong phòng. Đây là giả định của mình: mỗi
+              Conversation có một phòng riêng do backend chọn, chỉ có người học
+              và Agent. Mình chưa tìm thấy file nào ghi điều đó thành quy tắc,
+              nên e2e kiểm bằng phòng thật.
+            </li>
+            <li>
+              Trình duyệt trả lỗi mã <code>2001</code> khi payload không đọc
+              được, vì LiveKit giữ mã 1001–1999 (<a href="#evidence-rpc"
+                >tài liệu RPC</a
+              >).
+            </li>
+            <li>
+              Cuộc nói chỉ tự mở khi người học <em>nói</em> là họ không nghe
+              hoặc không hiểu. Khi gia sư chỉ đoán là họ nghe sót (trả lời lạc
+              đề) thì không mở, vì mở theo phỏng đoán sẽ làm panel nhảy ra không
+              có lý do.
+            </li>
+            <li>
+              E2E dùng một participant đứng thay gia sư để gọi
+              <code>setPanel</code>, vì Agent e2e chạy provider giả và không tự
+              gọi tool (<a href="#evidence-e2e-agent">Agent e2e</a>).
+            </li>
+          </ul>
+        </div>
+        <div class="group human">
+          <h3>You decided</h3>
+          <ul>
+            <li>
+              Gia sư điều khiển hai việc, đóng và mở, cho cả Cuộc nói và Ghi
+              chú; mặc định đóng.
+            </li>
+            <li>
+              Người học nói họ nghe không rõ, nghe không được hoặc không hiểu
+              thì mở Cuộc nói.
+            </li>
+            <li>
+              "Chỉ cần huy hiệu xanh thôi": khi gia sư lưu note mới, Ghi chú
+              không tự mở.
+            </li>
+            <li>"Làm theo bảng đi": cả bảng tình huống dưới đây được chốt.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="design">
+        <h2>The design</h2>
+        <h3>Intent and why</h3>
+        <p>
+          Bạn muốn gia sư giọng nói điều khiển được giao diện bằng giọng nói. Ví
+          dụ của bạn: mặc định panel đóng; khi AI nói mà người học nghe không
+          rõ, họ nói là họ nghe không rõ, nghe không được hoặc không hiểu, thì
+          mở transcript (nút Cuộc nói) lên cho họ xem; các tình huống còn lại
+          tương tự. Lý do: người học đang nói chuyện, tay không rảnh để tìm nút,
+          và chính lúc không nghe được thì họ cần chữ nhất.
+        </p>
+        <h3>Goals</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Người học nói</th>
+              <th>Gia sư làm</th>
+            </tr>
+            <tr>
+              <td>Nghe không rõ, nghe không được, không hiểu</td>
+              <td>Mở Cuộc nói, nói lại câu chậm hơn, lưu note missed</td>
+            </tr>
+            <tr>
+              <td>"Cho mình xem ghi chú"</td>
+              <td>Mở Ghi chú (chuyển tab nếu Cuộc nói đang mở)</td>
+            </tr>
+            <tr>
+              <td>"Cho mình xem chữ"</td>
+              <td>Mở Cuộc nói</td>
+            </tr>
+            <tr>
+              <td>"Đóng lại", "ẩn đi"</td>
+              <td>Đóng panel</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Non-goals</h3>
+        <ul>
+          <li>Ghi chú tự mở khi gia sư lưu note mới (bạn đã chọn không).</li>
+          <li>Gia sư biết panel nào đang mở.</li>
+          <li>Panel tự đóng sau một lúc.</li>
+          <li>Điều khiển phần khác của giao diện (mic, Kết thúc, sáng/tối).</li>
+        </ul>
+        <h3>Anti-goals</h3>
+        <ul>
+          <li>
+            Panel mở hoặc đóng khi không ai yêu cầu: thất bại dù tool chạy đúng.
+          </li>
+          <li>
+            Gia sư im lặng hoặc bị cắt tiếng sau khi gọi tool, như lần lỗi
+            <code>saveNote</code> trên Gemini Live.
+          </li>
+          <li>Một lỗi RPC làm hỏng hoặc làm chậm bài học.</li>
+        </ul>
+        <h3>Constraints</h3>
+        <ul>
+          <li>
+            Tên method <code>setPanel</code>; payload
+            <code>{"panel":"transcript"|"notes"|"closed"}</code>; trình duyệt
+            trả <code>"ok"</code>.
+          </li>
+          <li>
+            Trình duyệt đăng ký method khi Conversation mount, trước khi vào
+            phòng, và gỡ khi unmount.
+          </li>
+          <li>Agent chờ trả lời tối đa 5000 ms.</li>
+          <li>
+            Không ghi log lời của người học; chỉ ghi panel và lỗi. Không thêm
+            chữ giao diện mới.
+          </li>
+          <li>
+            Sửa code chứ không sửa scanner: không NOSONAR, không
+            <code>@ts-ignore</code>, không loại trừ ESLint hay Sonar.
+          </li>
+        </ul>
+        <h3>Approaches</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Approach</th>
+              <th>Trades off</th>
+              <th>Chosen</th>
+            </tr>
+            <tr>
+              <td>
+                Tool <code>setPanel</code> gọi RPC tới trình duyệt (một tool, ba
+                giá trị)
+              </td>
+              <td>
+                Có trả lời hoặc lỗi từ trình duyệt; là cách LiveKit mô tả cho
+                việc này. Cần đăng ký method đúng lúc và thêm một tool vào
+                Gemini Live.
+              </td>
+              <td>
+                Có: đúng cơ chế LiveKit và cho phép kiểm tra phía trình duyệt
+                bằng test.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Hai tool, <code>openPanel</code> và <code>closePanel</code>
+              </td>
+              <td>
+                Tên rõ hơn, nhưng hai tool trong mỗi request và dễ gọi sai.
+              </td>
+              <td>Không</td>
+            </tr>
+            <tr>
+              <td>Trình duyệt tự đọc transcript và tìm cụm "nghe không rõ"</td>
+              <td>
+                Không thêm tool, nhưng dễ vỡ theo cách nói, chỉ bắt được những
+                cụm đã liệt kê, và trái quy ước của repo.
+              </td>
+              <td>
+                Không: <code>apps/agent/AGENTS.md</code> bảo đổi instructions
+                chứ không viết code theo dõi transcript.
+              </td>
+            </tr>
+          </table>
+        </div>
+        <h3>How it gets made</h3>
+        <ul>
+          <li>
+            Hợp đồng ở <code>@open-lang/shared</code>; tool ở Agent; hook
+            <code>usePanelRpc</code> và <code>show</code> ở frontend (my call).
+          </li>
+          <li>
+            Instructions thêm năm câu về khi nào gọi, và một câu về thứ tự theo
+            <code>NoteOrder</code> (my call).
+          </li>
+          <li>
+            Lời gọi lỗi thì im lặng; lỗi mã 2001 cho payload sai (my call).
+          </li>
+        </ul>
+        <h3>How it will be verified</h3>
+        <ul>
+          <li>
+            Bài học mới mở, panel đóng. Người học nói không nghe rõ: Cuộc nói
+            mở, tab Cuộc nói được chọn, nút Cuộc nói báo đang mở, bấm lại thì
+            đóng.
+          </li>
+          <li>
+            Cuộc nói đang mở, người học xin xem ghi chú: tab Ghi chú được chọn,
+            panel vẫn mở. Nói "đóng lại": panel đóng. Xin hai lần liên tiếp:
+            panel không nhảy qua lại.
+          </li>
+          <li>
+            Gia sư lưu một note: huy hiệu Ghi chú sáng xanh, panel vẫn đóng.
+          </li>
+          <li>
+            Trình duyệt không trả lời, người học đã rời phòng, hoặc model gửi
+            panel lạ: bài học vẫn tiếp tục, gia sư vẫn nói.
+          </li>
+          <li>
+            Với Gemini Live thật: gia sư mở panel và vẫn nói trọn câu, không im
+            lặng, không bị cắt.
+          </li>
+        </ul>
+        <p>
+          Unit: hợp đồng, <code>show</code>/<code>close</code>, instructions.
+          Integration: trang Conversation với Room giả nhận lời gọi RPC; tool
+          chạy trong <code>AgentSession</code> với FakeLLM và phòng giả. E2E:
+          một participant đứng thay gia sư gọi <code>setPanel</code> qua server
+          LiveKit thật, trình duyệt thật trả lời. Live check chạy với Gemini
+          thật. Chưa có test nào chạy cùng lúc trình duyệt thật, mic thật và
+          giọng Gemini thật: phần đó bạn tự thử.
+        </p>
+        <h3>Left to the builder</h3>
+        <ul>
+          <li>Lời mô tả chính xác của tool và câu log cảnh báo.</li>
+          <li>
+            Tên biến, thứ tự tham số của hook, và cách test dựng phòng giả.
+          </li>
+          <li>Cách bố trí file test trong từng package.</li>
+        </ul>
+      </section>
+
+      <section id="evidence">
+        <h2>Evidence</h2>
+        <article id="evidence-agent-tools">
+          <h3>Agent chỉ có tool saveNote</h3>
+          <p class="src">
+            Source: <code>apps/agent/src/conversation-agent.ts</code>, hàm
+            <code>entry</code> · 2026-12-04
+          </p>
+          <blockquote>
+            tools: roomName ? [createSaveNoteTool({ backend:
+            pendingSends.client, roomName })] : [],
+          </blockquote>
+        </article>
+        <article id="evidence-side-panel">
+          <h3>Panel mặc định đóng và chỉ có toggle và close</h3>
+          <p class="src">
+            Source:
+            <code>apps/frontend/src/conversation/use-side-panel.ts</code>
+            · 2026-12-04
+          </p>
+          <blockquote>
+            Which panel of the side panel is open, if any. The panel starts
+            closed. `toggle` is what a button or a tab for `clicked` does: it
+            opens that panel, closes it when it is the open one, and switches to
+            it when the other one is open.
+          </blockquote>
+        </article>
+        <article id="evidence-forwarding">
+          <h3>LiveKit có cơ chế chuyển lời gọi tool tới frontend</h3>
+          <p class="src">
+            Source:
+            <a href="https://docs.livekit.io/agents/logic/tools/forwarding/"
+              >docs.livekit.io/agents/logic/tools/forwarding</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            Forward tool calls to a frontend app using RPC. This is useful when
+            the data needed to fulfill the function call is only available at
+            the frontend. You may also use RPC to trigger actions or UI updates
+            in a structured way.
+          </blockquote>
+        </article>
+        <article id="evidence-rpc">
+          <h3>Giới hạn và lỗi của RPC</h3>
+          <p class="src">
+            Source:
+            <a href="https://docs.livekit.io/transport/data/rpc/"
+              >docs.livekit.io/transport/data/rpc</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            Your app can pre-register any number of RPC methods before joining a
+            LiveKit room so they are available to call as soon as another
+            participant joins. RPC requests and responses both support a string
+            payload, with a maximum size of 15KiB (UTF-8). The default timeout
+            is 10 seconds. Codes 1001-1999 are reserved for LiveKit internal
+            errors. Any other error thrown in a handler will be caught and the
+            caller will receive a generic 1500 Application Error.
+          </blockquote>
+        </article>
+        <article id="evidence-client-api">
+          <h3>Room của livekit-client 2.24.1 có registerRpcMethod</h3>
+          <p class="src">
+            Source: <code>livekit-client@2.24.1</code>,
+            <code>dist/core/types/src/room/rpc/extension.d.ts</code>; và một
+            file thử trong <code>apps/frontend/src</code> (đã xóa), chạy
+            <code>tsc --noEmit -p tsconfig.json</code> · 2026-12-04
+          </p>
+          <blockquote>
+            @throws {Error} If a handler for this method is already registered
+            (must call unregisterRpcMethod first)
+          </blockquote>
+          <p class="src">
+            Kết quả file thử: dòng lỗi cố ý (dòng 7) bị tsc báo, còn
+            <code>new Room().registerRpcMethod</code>,
+            <code>unregisterRpcMethod</code> và
+            <code>new RpcError(2001, 'bad')</code> không có lỗi nào.
+          </p>
+        </article>
+        <article id="evidence-identity">
+          <h3>Danh tính của người học trong phòng là user id</h3>
+          <p class="src">
+            Source: <code>apps/backend/src/livekit/room-token.service.ts</code>,
+            dòng 28 và 46 · 2026-12-04
+          </p>
+          <blockquote>
+            User id as the participant identity, and a dispatch of the Agent … {
+            identity: user.id, ttl: ROOM_TOKEN_TTL }
+          </blockquote>
+        </article>
+        <article id="evidence-not-heard">
+          <h3>Luật nghe sót đã có trong instructions</h3>
+          <p class="src">
+            Source: <code>apps/agent/src/tutor-instructions.ts</code> ·
+            2026-12-04
+          </p>
+          <blockquote>
+            When the User says they could not hear or catch what you said, treat
+            it as not heard. When something is not heard, say the sentence again
+            in English, simpler and slower.
+          </blockquote>
+        </article>
+        <article id="evidence-gemini">
+          <h3>Gemini Live: tool NON_BLOCKING, gọi tool trước khi nói</h3>
+          <p class="src">
+            Source: <code>apps/agent/AGENTS.md</code>, mục "Gemini Live and tool
+            calls"; và <code>apps/agent/test/live/tutor-checks.ts</code>
+            · 2026-12-04
+          </p>
+          <blockquote>
+            A call made after the tutor has spoken cuts off its audio … A call
+            made first has no audio to cut. — saveNote completes silently, so a
+            turn made only of the call would leave the User in silence: the
+            tutor has to speak in the same turn.
+          </blockquote>
+        </article>
+        <article id="evidence-latency">
+          <h3>Giọng nói nhạy với độ trễ, nên ít tool trong request</h3>
+          <p class="src">
+            Source: <code>apps/agent/AGENTS.md</code>, mục "Workflows" ·
+            2026-12-04
+          </p>
+          <blockquote>
+            Voice agents are sensitive to latency. Keep irrelevant context and
+            tools out of each LLM request.
+          </blockquote>
+        </article>
+        <article id="evidence-tool-error">
+          <h3>Báo lỗi cho model làm nó nói thêm một lượt</h3>
+          <p class="src">
+            Source: <code>apps/agent/src/note-tool.ts</code>, chú thích trong
+            <code>execute</code> · 2026-12-04
+          </p>
+          <blockquote>
+            Refusing such a note costs it, and the model answers the refusal
+            with another turn of speech.
+          </blockquote>
+        </article>
+        <article id="evidence-e2e-agent">
+          <h3>Agent trong e2e dùng provider giả và không nói</h3>
+          <p class="src">
+            Source: <code>apps/agent/src/config/fake-provider.ts</code>;
+            <code>e2e/playwright.config.ts</code> (<code
+              >REALTIME_PROVIDER: 'fake'</code
+            >) · 2026-12-04
+          </p>
+          <blockquote>
+            The Agent joins the Conversation's room; it doesn't speak.
+          </blockquote>
+        </article>
+        <article id="evidence-baseline">
+          <h3>Nền xanh trước khi sửa</h3>
+          <p class="src">
+            Source: <code>pnpm check</code> chạy trên commit
+            <code>efd39f1</code>, log lưu ở thư mục tạm của phiên · 2026-12-04
+          </p>
+          <blockquote>
+            Test Files 89 passed (89) · Tests 1058 passed (1058) · exit=0
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
