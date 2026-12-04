@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sửa và xóa Note bằng giọng nói</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      code {
+        font:
+          0.92em ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .legend .add,
+      .legend .mod {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Chờ bạn duyệt · 2026-12-04 · bản 2: Redis + BullMQ</p>
+        <h1>Sửa và xóa Note bằng giọng nói</h1>
+      </header>
+
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          Người học nói để xóa hoặc sửa Note (chữ English, nghĩa, câu “bạn đã
+          nói”, nhóm) ngay trong buổi học, cho cả bốn nhóm. Hai tool mới của
+          tutor, <code>deleteNote</code> và <code>editNote</code>, làm hai việc
+          cùng lúc: gửi thay đổi cho trình duyệt qua RPC để UI đổi ngay, và gọi
+          HTTP lên backend. Backend thêm lệnh vào hàng đợi BullMQ trên Redis rồi
+          trả 202; một worker làm từng lệnh theo thứ tự và ghi Postgres. Hàng
+          đợi chứa cả <code>saveNote</code> và dấu kết thúc buổi học, để thứ tự
+          luôn đúng và Báo cáo thấy mọi thay đổi. Điều cần để ý: backend trả lời
+          trước khi xử lý, nên tutor không biết lỗi nghiệp vụ (trùng khóa, không
+          rõ Note nào); UI tự hoàn lại trong tối đa 10 giây.
+        </p>
+      </section>
+
+      <section id="overview">
+        <h2>Tổng quan</h2>
+        <div class="pair">
+          <figure>
+            <svg
+              viewBox="0 0 410 66"
+              role="img"
+              aria-label="Trước: Agent gửi POST lên backend, backend ghi thẳng vào Postgres"
+            >
+              <defs>
+                <marker
+                  id="ah-before"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="55" y="37" text-anchor="middle">Agent</text>
+              <rect class="box" x="160" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="205" y="37" text-anchor="middle">
+                Backend
+              </text>
+              <rect class="box" x="310" y="10" width="90" height="44" rx="6" />
+              <text class="tb" x="355" y="37" text-anchor="middle">
+                Postgres
+              </text>
+              <line
+                class="ln"
+                x1="100"
+                y1="32"
+                x2="160"
+                y2="32"
+                marker-end="url(#ah-before)"
+              />
+              <text class="ts" x="130" y="24" text-anchor="middle">POST</text>
+              <line
+                class="ln"
+                x1="250"
+                y1="32"
+                x2="310"
+                y2="32"
+                marker-end="url(#ah-before)"
+              />
+              <text class="ts" x="280" y="24" text-anchor="middle">ghi</text>
+            </svg>
+            <figcaption>
+              Trước: tutor chỉ thêm Note, Agent chờ backend ghi xong. Người học
+              không chỉnh được gì. Panel chỉ biết khi hỏi lại mỗi 2 giây.
+            </figcaption>
+          </figure>
+          <figure>
+            <svg
+              viewBox="0 0 430 170"
+              role="img"
+              aria-label="Sau: Agent gửi RPC kèm thay đổi cho trình duyệt và gọi HTTP lên backend; backend thêm job vào Redis; worker lấy từng job và ghi Postgres"
+            >
+              <defs>
+                <marker
+                  id="ah-after"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="10" width="100" height="44" rx="6" />
+              <text class="tb" x="60" y="37" text-anchor="middle">Agent</text>
+              <rect class="box" x="165" y="10" width="100" height="44" rx="6" />
+              <text class="tb" x="215" y="37" text-anchor="middle">
+                Backend
+              </text>
+              <rect
+                class="box chg"
+                x="320"
+                y="10"
+                width="100"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="370" y="37" text-anchor="middle">
+                Redis · BullMQ
+              </text>
+              <rect class="box" x="10" y="110" width="100" height="44" rx="6" />
+              <text class="tb" x="60" y="137" text-anchor="middle">
+                Trình duyệt
+              </text>
+              <rect
+                class="box"
+                x="165"
+                y="110"
+                width="100"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="215" y="137" text-anchor="middle">
+                Postgres
+              </text>
+              <rect
+                class="box chg"
+                x="320"
+                y="110"
+                width="100"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="370" y="137" text-anchor="middle">
+                Worker
+              </text>
+              <line
+                class="ln"
+                x1="110"
+                y1="32"
+                x2="165"
+                y2="32"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="137" y="24" text-anchor="middle">HTTP</text>
+              <line
+                class="ln"
+                x1="265"
+                y1="32"
+                x2="320"
+                y2="32"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="292" y="24" text-anchor="middle">
+                thêm job
+              </text>
+              <line
+                class="ln"
+                x1="60"
+                y1="54"
+                x2="60"
+                y2="110"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="68" y="86">RPC + thay đổi</text>
+              <line
+                class="ln"
+                x1="370"
+                y1="54"
+                x2="370"
+                y2="110"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="378" y="86">từng job</text>
+              <line
+                class="ln"
+                x1="320"
+                y1="132"
+                x2="265"
+                y2="132"
+                marker-end="url(#ah-after)"
+              />
+              <text class="ts" x="292" y="124" text-anchor="middle">ghi</text>
+            </svg>
+            <figcaption>
+              Sau: UI đổi ngay nhờ RPC, không chờ backend. Backend chỉ thêm job
+              rồi trả lời; worker ghi từng lệnh theo thứ tự.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="structure">
+        <h2>Cấu trúc thư mục</h2>
+        <pre class="tree">
+open-lang/
+├── <span class="mod">docker-compose.yml</span>   <span class="note">← thêm service redis, có healthcheck</span>
+├── packages/shared/src/
+│   ├── <span class="mod">note.ts</span>   <span class="note">← noteKeySchema, noteChangesSchema, luật khớp và gộp thay đổi, normalizeKey</span>
+│   ├── <span class="add">ingest-job.ts</span>   <span class="note">← schema của job: saveNote, editNote, deleteNote, end</span>
+│   └── <span class="add">notes-rpc.ts</span>   <span class="note">← tên và payload của RPC notesChanged</span>
+├── apps/backend/
+│   ├── src/config/<span class="mod">env.schema.ts</span>   <span class="note">← REDIS_URL</span>
+│   ├── src/conversations/
+│   │   ├── <span class="mod">agent-ingest.controller.ts</span>   <span class="note">← notes và end: thêm job, trả 202; thêm DELETE và PATCH</span>
+│   │   ├── <span class="add">ingest-queue.ts</span>   <span class="note">← thêm job vào BullMQ</span>
+│   │   ├── <span class="add">ingest.processor.ts</span>   <span class="note">← worker: làm từng job, thử lại tại chỗ</span>
+│   │   └── <span class="mod">conversations.service.ts</span>   <span class="note">← deleteNote, editNote</span>
+│   ├── src/learner/<span class="mod">spacing.ts</span>   <span class="note">← normalizeKey chuyển sang shared</span>
+│   └── test/   <span class="note">← test route, worker, thứ tự (mới); test cũ chờ hàng đợi cạn</span>
+├── apps/agent/
+│   ├── src/
+│   │   ├── <span class="add">delete-note-tool.ts</span>, <span class="add">edit-note-tool.ts</span>   <span class="note">← hai tool mới</span>
+│   │   ├── <span class="add">write-queue.ts</span>   <span class="note">← hàng đợi nhỏ: các lệnh HTTP tới backend theo đúng thứ tự</span>
+│   │   ├── <span class="mod">backend-client.ts</span>   <span class="note">← deleteNote, editNote</span>
+│   │   ├── <span class="mod">conversation-agent.ts</span>   <span class="note">← đưa tool cho tutor, nối vào trackPendingSends</span>
+│   │   └── <span class="mod">tutor-instructions.ts</span>   <span class="note">← khi nào xóa, khi nào sửa, đọc lại việc đã làm</span>
+│   ├── test/   <span class="note">← test hai tool, hàng đợi nhỏ, hướng dẫn, kiểm tra trực tiếp (live)</span>
+│   └── <span class="mod">AGENTS.md</span>   <span class="note">← ghi lại hai tool và số đo</span>
+├── apps/frontend/src/conversation/
+│   ├── <span class="add">use-notes-rpc.ts</span>   <span class="note">← nhận RPC notesChanged, giống usePanelRpc</span>
+│   ├── <span class="add">pending-note-changes.ts</span>   <span class="note">← các thay đổi đang chờ, hiện chồng lên dữ liệu server</span>
+│   ├── <span class="mod">notes-panel.tsx</span>   <span class="note">← hiện dữ liệu server cộng thay đổi đang chờ</span>
+│   └── <span class="mod">use-unseen-notes.ts</span>   <span class="note">← chấm báo Note mới không lệch sau khi xóa</span>
+└── e2e/
+    ├── <span class="mod">playwright.config.ts</span>   <span class="note">← REDIS_URL cho backend</span>
+    └── tests/<span class="mod">agent-ingest.ts</span>, <span class="add">voice-note-edit.spec.ts</span>   <span class="note">← helper xóa và sửa; kịch bản Playwright</span></pre>
+        <p class="legend">
+          <span class="add">mới</span> <span class="mod">đổi</span> · Không đổi
+          có chủ ý: <code>NoteGroups</code>, trang Báo cáo, schema Prisma, đường
+          nhập lượt thoại (turns).
+        </p>
+      </section>
+
+      <section id="review">
+        <h2>Để bạn duyệt</h2>
+        <div class="group fact">
+          <h3>Đã xác nhận</h3>
+          <ul>
+            <li>
+              Hiện chưa có đường sửa hay xóa Note nào (<a href="#ev-no-route"
+                >chưa có route</a
+              >). Một Note được nhận ra bằng nhóm và câu English, và database
+              bắt buộc khóa này duy nhất (<a href="#ev-key">khóa của Note</a>).
+              Sửa lỗi bắt buộc có câu “bạn đã nói”, các nhóm khác không được có
+              (<a href="#ev-said">luật said</a>).
+            </li>
+            <li>
+              Panel Ghi chú tải Note mỗi 2 giây và vẫn tải khi đóng (<a
+                href="#ev-poll"
+                >panel tải khi đóng</a
+              >). Note xếp theo <code>createdAt</code> rồi <code>id</code>, và
+              “Mới” chỉ đánh dấu id chưa từng thấy (<a href="#ev-order"
+                >thứ tự và “Mới”</a
+              >).
+            </li>
+            <li>
+              Trang Báo cáo, tab Gia sư đánh giá và hồ sơ học viên đọc Note từ
+              database lúc cần (<a href="#ev-readers">ai đọc Note</a>).
+            </li>
+            <li>
+              Agent thử lại tối đa 3 lần, mỗi lần quá hạn sau 5 giây, nghỉ 0,3
+              giây giữa các lần: tồi nhất khoảng 15,6 giây (<a href="#ev-retry"
+                >Agent thử lại</a
+              >). Vì vậy UI không được chờ lần ghi.
+            </li>
+            <li>
+              Agent chờ mọi lần gửi xong rồi mới gửi dấu kết thúc buổi học (<a
+                href="#ev-end-wait"
+                >chờ trước dấu kết thúc</a
+              >). Lệnh nào nằm trong trình duyệt thì Agent không chờ được.
+            </li>
+            <li>
+              Repo chưa có Redis: Compose chỉ có LiveKit, Postgres, SonarQube;
+              backend dùng NestJS 12.5 và chưa có thư viện queue nào (<a
+                href="#ev-compose"
+                >Compose chưa có Redis</a
+              >). Test backend hiện chạy app thật trên Postgres thật, và
+              <code>pnpm test:e2e</code> tự chạy
+              <code>docker compose up --wait</code> (<a href="#ev-test-infra"
+                >hạ tầng test</a
+              >).
+            </li>
+            <li>
+              BullMQ miễn phí chỉ đảm bảo thứ tự <em>bắt đầu</em> job; thứ tự
+              theo từng nhóm (groups) là tính năng BullMQ Pro, trả phí. Tài liệu
+              về thử lại không nói gì về thứ tự (<a href="#ev-bullmq-order"
+                >thứ tự của BullMQ</a
+              >). Cách ghép với NestJS: <code>@nestjs/bullmq</code> với
+              <code>@Processor</code> và <code>WorkerHost</code> (<a
+                href="#ev-nest-bull"
+                >@nestjs/bullmq</a
+              >).
+            </li>
+            <li>
+              TanStack Query có sẵn optimistic update, mutation tuần tự theo
+              <code>scope</code>, và lưu qua lần tải lại bằng plugin persist,
+              thứ repo chưa cài (<a href="#ev-tanstack">TanStack Query</a>). RPC
+              của LiveKit chứa tối đa 15 KB và báo lỗi khi người nhận không tới
+              (<a href="#ev-rpc">RPC của LiveKit</a>).
+            </li>
+            <li>
+              Hai tool hiện có trả về im lặng; tham số tool phải đủ trường vì
+              chế độ strict của OpenAI; Gemini Live cần
+              <code>NON_BLOCKING</code> áp cho mọi tool của model (<a
+                href="#ev-silent"
+                >tool im lặng</a
+              >, <a href="#ev-strict">tham số đủ trường</a>).
+            </li>
+            <li>
+              Chấm báo Note mới trên nút Ghi chú sẽ sai sau khi xóa (<a
+                href="#ev-badge"
+                >chấm báo Note mới</a
+              >). Model chọn có gọi tool hay không, và phần yếu nhất của
+              <code>setPanel</code> chỉ chạy đủ 6 trên 12 lần (<a
+                href="#ev-reliability"
+                >độ tin cậy đã đo</a
+              >).
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Mình quyết (sửa giúp mình nếu sai)</h3>
+          <ul>
+            <li>
+              <b>Agent gọi backend, không phải trình duyệt.</b> Đây là chỗ khác
+              ý ban đầu của bạn. Lý do: Agent mới chờ được các lệnh trước dấu
+              kết thúc, và trình duyệt đóng hay tải lại thì lệnh chờ gửi mất.
+              Muốn trình duyệt gọi thì nói, nhưng phải thêm plugin persist và
+              route dành cho người dùng.
+            </li>
+            <li>
+              <b>Redis nằm trong backend.</b> Agent chỉ gọi HTTP, không cần
+              thông tin Redis; helper e2e giữ nguyên. Cuộc gọi trả lời nhanh vì
+              backend chỉ thêm job (ước tính, chưa đo).
+            </li>
+            <li>
+              <b>Một queue, một worker, concurrency 1.</b> Chứa
+              <code>saveNote</code>, <code>editNote</code>,
+              <code>deleteNote</code>
+              và dấu kết thúc. Lượt thoại (turns) giữ đường cũ. Nếu
+              <code>saveNote</code> đi HTTP mà <code>deleteNote</code> đi hàng
+              đợi thì lệnh xóa có thể tới trước khi Note tồn tại; và dấu kết
+              thúc phải nằm sau các lệnh Note thì Báo cáo mới thấy đủ. Chạy
+              nhiều worker (nhiều instance backend) sẽ phá thứ tự, nên chỉ chạy
+              một worker cho tới khi chia queue (xem bên dưới).
+            </li>
+            <li>
+              <b>Thử lại tại chỗ trong worker,</b> không dùng
+              <code>attempts</code> của BullMQ, vì mình chưa chứng minh BullMQ
+              thử lại giữ thứ tự. Sau số lần thử tối đa thì job được giữ lại ở
+              trạng thái lỗi để xem; log chỉ ghi phòng, không ghi chữ của Note.
+            </li>
+            <li>
+              <b>Job chạy lại vẫn đúng.</b> Lệnh đã xong mà chạy lại, hoặc không
+              còn Note để xóa hay sửa, thì coi như xong và ghi log.
+            </li>
+            <li>
+              <b>Route trả 202.</b> Route kiểm tra dạng dữ liệu (400 nếu sai).
+              Luật nghiệp vụ (không thấy, trùng khóa, không rõ Note nào, sai
+              luật <code>said</code>) do worker kiểm tra; lệnh bị từ chối chỉ
+              ghi log. Hệ quả: tutor không biết lỗi nghiệp vụ.
+            </li>
+            <li>
+              <b>UI = dữ liệu server cộng các thay đổi đang chờ.</b> RPC
+              <code>notesChanged</code> mang thay đổi; trình duyệt áp nó lên dữ
+              liệu mới tải, để lần hỏi lại 2 giây không ghi đè. Thay đổi bị bỏ
+              khi server đã phản ánh nó, hoặc sau 10 giây. Lệnh bị từ chối vì
+              thế tự hoàn lại sau tối đa 10 giây. Luật khớp và gộp, cùng
+              <code>normalizeKey</code>, chuyển sang
+              <code>@open-lang/shared</code> để trình duyệt và backend cùng một
+              cách.
+            </li>
+            <li>
+              <b>Agent có hàng đợi nhỏ</b> để các lệnh HTTP tới backend theo
+              đúng thứ tự; nó chỉ chờ phản hồi rất nhanh của backend, và nối vào
+              <code>trackPendingSends</code> để dấu kết thúc vẫn đi sau cùng.
+            </li>
+            <li>
+              <b>Tìm Note:</b> theo nhóm và câu English, bỏ qua chữ hoa, dấu
+              nháy kiểu khác và dấu câu cuối bằng <code>normalizeKey</code> (<a
+                href="#ev-normalize"
+                >normalizeKey</a
+              >). Khớp đúng từng chữ được ưu tiên; nếu chỉ khớp sau khi chuẩn
+              hóa và có hơn một Note thì từ chối vì không rõ.
+            </li>
+            <li>
+              <b>Xóa và sửa áp dụng ngay, không hỏi lại.</b> Tutor luôn nói lại
+              một câu việc nó vừa làm để bạn nghe được nếu nó làm sai. Muốn quay
+              lại thì bảo nó sửa ngược, hoặc “ghi lại câu này” cho Note đã xóa
+              (Note ghi lại là Note mới, nằm cuối danh sách).
+            </li>
+            <li>
+              <b>Sửa được gì:</b> chữ English, nghĩa, câu “bạn đã nói” (chỉ Sửa
+              lỗi) và nhóm. Id và <code>createdAt</code> giữ nguyên, nên Note
+              không nhảy chỗ và không hiện “Mới”. Chuyển sang Sửa lỗi cần câu
+              “bạn đã nói”, nếu tutor chưa có thì hỏi bạn; rời khỏi Sửa lỗi thì
+              câu đó bị xóa, theo luật của Note. Sửa sao cho trùng một Note khác
+              cùng nhóm thì bị từ chối.
+            </li>
+            <li>
+              <b>Hai tool, không phải một,</b> rõ nghĩa với model hơn một tool
+              có cờ “xóa”. Tham số của <code>editNote</code> đủ trường, trường
+              nào là null thì giữ nguyên, như <code>saveNote</code> làm với
+              <code>said</code>.
+            </li>
+            <li>
+              <b>Hai route</b> <code>DELETE</code> và <code>PATCH</code>
+              <code>/api/agent/conversations/:roomName/notes</code>, khóa của
+              Note và các trường sửa nằm trong thân (chữ của Note không vào URL,
+              nên không vào nhật ký truy cập). Chỉ dành cho Agent, như các route
+              khác ở đó.
+            </li>
+            <li>
+              <b>Test dùng Redis thật trên Compose,</b> như Postgres hôm nay,
+              mỗi worker test một <code>prefix</code> BullMQ riêng. Hệ quả:
+              <code>pnpm check</code> và <code>pnpm sonar</code> cần Redis chạy
+              sẵn. Các test cũ đăng Note rồi đọc ngay sẽ phải chờ hàng đợi cạn
+              (một helper chung), vì Note giờ nhất quán sau một khoảng ngắn.
+            </li>
+            <li>
+              <b>Chỉ trong lúc buổi học còn mở:</b> sau khi kết thúc không còn
+              tutor để nói với. Các bản chỉnh vào Báo cáo và hồ sơ học viên tự
+              nhiên, vì cả hai đọc Note khi buổi học kết thúc, và dấu kết thúc
+              đi sau các lệnh Note.
+            </li>
+          </ul>
+        </div>
+        <div class="group human">
+          <h3>Bạn quyết</h3>
+          <ul>
+            <li>
+              “User có khả năng tự update note bằng voice, ví dụ: user nói từ
+              homepage tôi biết rồi xóa nó khỏi note đi.” Làm cho cả Câu hay,
+              Câu nghe sót, … và “tôi muốn là phải control được hết”.
+            </li>
+            <li>
+              “Không chỉ delete, nếu người muốn update thì sao?” Nên sửa nằm
+              trong phạm vi.
+            </li>
+            <li>
+              “Không ổn thì nó gây latency nếu update backend chậm”: UI không
+              được chờ backend. Ý bạn: “call and forget” và “backend will update
+              data one by one call”.
+            </li>
+            <li>
+              “Tôi add redis vào cho bạn dùng bullqueue đó, và cũng như có redis
+              để sau này scale feature for livekit nữa”: dùng Redis và BullMQ.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="design">
+        <h2>Thiết kế</h2>
+        <h3>Ý định và lý do</h3>
+        <p>
+          Người học đang nói chuyện, không rảnh tay để bấm. Note do AI ghi có
+          lúc thừa, có lúc sai chữ hoặc sai nghĩa, và họ muốn chỉnh bằng lời nói
+          để danh sách ôn tập của họ đúng. Thay đổi phải hiện ngay, dù backend
+          chậm, và phải bền: đã nói là không mất, và Báo cáo cùng hồ sơ học viên
+          thấy bản đã chỉnh. Redis và BullMQ cho hàng đợi bền, và là nền để mở
+          rộng sau này.
+        </p>
+        <h3>Mục tiêu</h3>
+        <ul>
+          <li>
+            Người học nói muốn xóa hoặc sửa một Note ở bất kỳ nhóm nào thì UI
+            đổi ngay, không phụ thuộc tốc độ backend.
+          </li>
+          <li>
+            Các thay đổi tới Postgres theo đúng thứ tự, kể cả
+            <code>saveNote</code> và dấu kết thúc buổi học.
+          </li>
+          <li>
+            Lệnh đã được backend nhận thì không mất khi Agent dừng đột ngột.
+          </li>
+        </ul>
+        <h3>Không phải mục tiêu</h3>
+        <ul>
+          <li>Nút bấm để sửa hay xóa trên giao diện.</li>
+          <li>
+            Thêm Note đúng từng chữ người học đọc (đã có “ghi lại câu này”).
+          </li>
+          <li>Chỉnh Note của buổi học đã kết thúc.</li>
+          <li>
+            Ghi “đã thuộc” vào hồ sơ học viên khi người học nói “tôi biết rồi”
+            (xem câu hỏi mở).
+          </li>
+          <li>
+            Trình duyệt tự từ chối thay đổi vô lý để tutor biết ngay; chia queue
+            theo phòng; BullMQ Pro; dùng chung Redis này cho LiveKit (để sau,
+            mình chưa tra tài liệu LiveKit về chuyện này).
+          </li>
+        </ul>
+        <h3>Phản mục tiêu (thất bại dù chạy đúng kỹ thuật)</h3>
+        <ul>
+          <li>
+            Hai lệnh nhanh liên tiếp tới backend sai thứ tự: ví dụ Note đã xóa
+            sống lại, hay xóa tới trước khi Note được ghi.
+          </li>
+          <li>
+            Báo cáo hay hồ sơ học viên được tạo trong khi còn lệnh Note chưa
+            làm.
+          </li>
+          <li>
+            UI giữ mãi một thay đổi mà backend đã từ chối, hoặc nhấp nháy về cũ
+            rồi mới đổi vì lần hỏi lại 2 giây ghi đè.
+          </li>
+          <li>
+            Tutor viết nghĩa hay câu mới mà người học không nói, và người học
+            không nghe ra vì tutor không đọc lại.
+          </li>
+          <li>
+            Redis hay backend chậm làm tutor im lặng hoặc bị cắt lời (Gemini
+            Live).
+          </li>
+          <li>
+            Sau một lần xóa, chấm báo bỏ sót một Note mới người học chưa thấy.
+          </li>
+        </ul>
+        <h3>Ràng buộc</h3>
+        <ul>
+          <li>
+            Theo <code>CLAUDE.md</code>: viết test trước; không dùng
+            <code>NOSONAR</code> hay <code>@ts-ignore</code>;
+            <code>pnpm check</code>, <code>pnpm sonar</code> và
+            <code>pnpm test:e2e</code> đều phải qua, vì thay đổi chạm vào Agent.
+            Không ghi bí mật vào file đã commit: <code>REDIS_URL</code> nằm
+            trong biến môi trường và <code>.env.example</code> chỉ có giá trị
+            mẫu.
+          </li>
+          <li>
+            Tool mới theo quy tắc của Gemini Live trong
+            <a href="../../../apps/agent/AGENTS.md">AGENTS.md</a>: tool không
+            trả dữ liệu, gọi trước hay sau khi nói tùy model.
+          </li>
+          <li>
+            Mọi Note sau khi sửa phải qua <code>noteSchema</code> của
+            <code>@open-lang/shared</code>.
+          </li>
+          <li>
+            Chỉ một worker cho queue này; chia queue theo hash của tên phòng
+            (mỗi queue một worker) là đường mở rộng, vẫn giữ thứ tự trong từng
+            phòng, và nằm ngoài phạm vi này.
+          </li>
+          <li>
+            Worker chạy cùng tiến trình với API của backend, nên hiện tại chỉ
+            được chạy một replica backend, và khi triển khai phải tắt bản cũ
+            trước khi bật bản mới (không cập nhật cuốn chiếu), vì hai worker
+            cùng lúc phá thứ tự. Tách worker ra tiến trình riêng (công tắc
+            <code>ROLE</code> với <code>all</code>, <code>api</code>,
+            <code>worker</code>) để sau, khi có kế hoạch triển khai thật.
+          </li>
+        </ul>
+        <h3>Các cách làm</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Cách</th>
+              <th>Đánh đổi</th>
+              <th>Chọn</th>
+            </tr>
+            <tr>
+              <td>
+                <b>A.</b> RPC kèm thay đổi cho trình duyệt, đồng thời HTTP lên
+                backend; backend thêm job vào BullMQ; worker ghi từng job
+              </td>
+              <td>
+                UI đổi ngay; thứ tự và độ bền do hàng đợi; Agent vẫn là bên gửi.
+                Tutor không biết lỗi nghiệp vụ; một làn chung cho mọi buổi học;
+                thêm hạ tầng Redis.
+              </td>
+              <td>Có: đúng ý “call and forget” và “one by one” của bạn.</td>
+            </tr>
+            <tr>
+              <td>
+                <b>B.</b> Trình duyệt đổi UI rồi tự gọi API backend, thử lại
+              </td>
+              <td>
+                Đơn giản về luồng, nhưng Agent không chờ được lệnh trước dấu kết
+                thúc, lệnh chờ mất khi đóng hay tải lại tab, cần plugin persist
+                chưa cài, và cần route theo id cho người dùng.
+              </td>
+              <td>Không. Hợp cho nút bấm sau này.</td>
+            </tr>
+            <tr>
+              <td>
+                <b>C.</b> Agent chờ backend ghi xong rồi mới báo trình duyệt
+              </td>
+              <td>
+                Tutor biết kết quả, nhưng UI chờ tối đa khoảng 15,6 giây khi
+                backend chậm.
+              </td>
+              <td>Không: bạn đã loại vì độ trễ.</td>
+            </tr>
+            <tr>
+              <td><b>D.</b> Hàng đợi trong bộ nhớ của Agent, không Redis</td>
+              <td>
+                Đủ giữ thứ tự, chừng 10 dòng; mất lệnh chưa gửi khi Agent chết.
+                Vẫn dùng làm lớp mỏng trong A.
+              </td>
+              <td>Không đủ: bạn muốn hàng đợi bền và nền để mở rộng.</td>
+            </tr>
+            <tr>
+              <td>
+                <b>E.</b> BullMQ trên Postgres, hoặc BullMQ Pro (groups theo
+                phòng)
+              </td>
+              <td>
+                Postgres bớt một thành phần hạ tầng; Pro cho thứ tự theo phòng
+                nhưng trả phí.
+              </td>
+              <td>Không: bạn chọn Redis; Pro chưa cần khi chỉ có một làn.</td>
+            </tr>
+            <tr>
+              <td>
+                <b>F.</b> Sửa = xóa rồi <code>saveNote</code> lại; hoặc hiện Xác
+                nhận / Hủy trên màn hình
+              </td>
+              <td>
+                F1 không nguyên tử: lần ghi lại hỏng thì Note mất. F2 an toàn
+                nhất nhưng phải chạm màn hình và cần thêm RPC.
+              </td>
+              <td>Không. Chọn F2 nếu bạn sợ chỉnh nhầm hơn là sợ phiền.</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Cách làm</h3>
+        <ul>
+          <li>
+            Shared: <code>noteKeySchema</code>, <code>noteChangesSchema</code>,
+            <code>ingest-job.ts</code> (schema các job),
+            <code>notes-rpc.ts</code>
+            (tên và payload RPC), luật khớp và gộp thay đổi, và
+            <code>normalizeKey</code>: Agent viết, backend và trình duyệt kiểm
+            tra, như <code>panelRequestSchema</code>.
+          </li>
+          <li>
+            Backend: route kiểm tra dạng dữ liệu rồi thêm job và trả 202;
+            <code>IngestProcessor</code> (<code>@nestjs/bullmq</code>,
+            concurrency 1) làm từng job qua <code>ConversationsService</code>,
+            kiểm tra Note thu được bằng <code>noteSchema</code>, ghi trong một
+            lần cập nhật; khóa duy nhất của database là chốt cuối khi trùng.
+          </li>
+          <li>
+            Agent: hai tool áp dụng ngay; mỗi lần gọi gửi RPC rồi xếp lệnh HTTP
+            vào hàng đợi nhỏ. RPC lỗi (tab cũ chưa có handler, người nhận không
+            tới) chỉ ghi log và không chặn lệnh HTTP.
+          </li>
+          <li>
+            Trình duyệt: <code>use-notes-rpc.ts</code> nhận RPC, kiểm tra
+            payload, thêm vào danh sách thay đổi đang chờ; panel hiện dữ liệu
+            server cộng thay đổi đang chờ.
+          </li>
+          <li>
+            Chấm báo Note mới: khi số Note giảm xuống dưới số đã thấy, số đã
+            thấy giảm theo. Hạn chế đã biết: một lần xóa và một Note mới trong
+            cùng một lần hỏi lại 2 giây trông như không đổi.
+          </li>
+          <li>
+            Hướng dẫn của tutor: xóa khi người học bảo xóa hoặc nói đã biết; sửa
+            khi người học bảo đổi; không bao giờ tự làm; đọc lại việc đã làm;
+            khi đổi chữ English thì xét nghĩa còn khớp không.
+          </li>
+          <li>
+            Hạ tầng: service Redis trong <code>docker-compose.yml</code>,
+            <code>REDIS_URL</code> trong <code>env.schema.ts</code>,
+            <code>.env.example</code>, cấu hình e2e và tài liệu. Cập nhật
+            <code>AGENTS.md</code> khi có số đo thật.
+          </li>
+        </ul>
+        <h3>Cách kiểm chứng</h3>
+        <ul>
+          <li>
+            <b>Xóa.</b> Tutor ghi Note “homepage” (Từ / cụm). Bạn nói “từ
+            homepage tôi biết rồi, xóa đi”: “homepage” biến mất khỏi Ghi chú
+            ngay, không chờ lần hỏi lại, số trên nút Ghi chú giảm, tutor nói nó
+            vừa xóa gì. Làm lại với một Câu hay, một Câu nghe sót và một Sửa
+            lỗi.
+          </li>
+          <li>
+            <b>Backend chậm.</b> Làm chậm backend vài giây: Note vẫn biến mất
+            ngay, không nhấp nháy về cũ, và sau khi worker ghi xong vẫn biến
+            mất.
+          </li>
+          <li>
+            <b>Sửa nghĩa và chữ.</b> “Đổi nghĩa của homepage thành trang chủ của
+            website” hoặc “sửa câu The homepage has all the latest news thành
+            …”: Note đổi tại chỗ, không nhảy xuống cuối, không hiện “Mới”, tutor
+            đọc lại chỗ vừa đổi.
+          </li>
+          <li>
+            <b>Chuyển nhóm.</b> “Chuyển homepage sang Câu hay”: Note rời Từ /
+            cụm sang Câu hay, số trong tiêu đề hai nhóm đổi. Sang Sửa lỗi thì
+            tutor hỏi bạn đã nói gì.
+          </li>
+          <li>
+            <b>Bị từ chối.</b> Sửa một Note thành câu English đã có ở Note khác
+            cùng nhóm, hoặc xóa thứ không có: UI hiện thay đổi một lúc rồi tự
+            hoàn lại trong tối đa 10 giây, và Note ở server còn nguyên.
+          </li>
+          <li>
+            <b>Thứ tự.</b> Sửa rồi xóa ngay một Note, hoặc ghi rồi xóa ngay: kết
+            quả cuối là đã xóa, không sống lại.
+          </li>
+          <li>
+            <b>Bền.</b> Dừng backend khi còn lệnh trong hàng đợi, bật lại: các
+            lệnh được làm đủ và đúng thứ tự.
+          </li>
+          <li>
+            <b>Báo cáo.</b> Kết thúc buổi học: tab Đã học có đúng các Note đã
+            chỉnh, dòng “n ghi chú” đã trừ Note đã xóa.
+          </li>
+          <li>
+            <b>Chấm báo.</b> Panel đóng: xóa một Note, rồi tutor ghi một Note
+            mới thì chấm báo vẫn hiện.
+          </li>
+        </ul>
+        <p>
+          <b>Unit:</b> hai tool, hàng đợi nhỏ của Agent, schema và luật khớp và
+          gộp, hướng dẫn của tutor, danh sách thay đổi đang chờ,
+          <code>useUnseenNotes</code>, và tutor gọi tool qua một
+          <code>AgentSession</code> với Provider giả. <b>Tích hợp:</b> backend
+          qua <code>supertest</code> với Redis thật: route trả 202 và từ chối dữ
+          liệu sai (400), worker làm đúng thứ tự (kể cả khi một job phải thử lại
+          tại chỗ, chứng minh điều mình chưa kiểm chứng ở trên), chạy lại một
+          job thì không đổi, 409 và không thấy chỉ ghi log, bị từ chối khi không
+          có khóa Agent, và không đụng tới Note của phòng khác.
+          <b>End-to-end:</b> Agent của e2e dùng Provider giả và không gọi tool
+          nào, nên Playwright đóng vai Agent: gửi RPC kèm thay đổi qua LiveKit
+          thật và gửi lệnh HTTP, rồi kiểm tra panel, chấm báo, nhóm, thứ tự, bền
+          và Báo cáo; đo thời gian từ RPC đến lúc UI đổi (<a href="#ev-stand-in"
+            >Agent của e2e</a
+          >). <b>Kiểm tra trực tiếp:</b> phần model chọn gọi tool và chọn đúng
+          Note chỉ chứng minh được trên model thật bằng
+          <code>pnpm test:live</code>, ngoài <code>pnpm check</code>, theo mẫu
+          của <code>panelChecks</code>. Mỗi kiểm tra thất bại khi tutor không
+          còn làm được, và tỷ lệ đo được ghi vào
+          <code>docs/superpowers/evidence/</code>. Mình không ghi “đáng tin” khi
+          chưa đo, và không đặt ngưỡng thay bạn.
+        </p>
+        <h3>Câu hỏi mở cho bạn (không chặn việc làm)</h3>
+        <p>
+          “Tôi biết rồi” cũng có thể nghĩa là “đã thuộc”. Hồ sơ học viên chỉ học
+          từ các Note, nên khi Note bị xóa, hồ sơ không biết từ đó đã biết, và
+          buổi sau tutor có thể dạy lại “homepage” như từ mới. Đánh dấu “đã
+          thuộc” thay vì chỉ xóa là một việc riêng. Bạn có muốn làm nó sau
+          không?
+        </p>
+        <h3>Để người làm quyết</h3>
+        <ul>
+          <li>
+            Tên file, cách chia test, câu chữ chính xác trong hướng dẫn và trong
+            kiểm tra trực tiếp; tên queue và job; tên trường của RPC và payload.
+          </li>
+          <li>
+            Số lần thử lại tại chỗ và độ chờ giữa các lần; cấu hình BullMQ và
+            yêu cầu Redis của nó theo tài liệu của phiên bản được cài (kể cả
+            việc một job chạy lâu có bị chạy hai lần không); cách helper chờ
+            hàng đợi cạn trong test.
+          </li>
+          <li>
+            Cách trình duyệt nhận ra “server đã phản ánh thay đổi” khi bỏ một
+            thay đổi đang chờ.
+          </li>
+          <li>
+            Khi Redis ngừng hoạt động, route không thêm được job và trả lỗi;
+            Agent thử lại như hiện nay rồi bỏ cuộc, nên Note đó mất. Mình đề
+            xuất giữ như vậy (Redis ngừng thì cả buổi học đã gặp sự cố) và ghi
+            log rõ; cách xử lý cụ thể do người làm chọn, miễn là không làm tutor
+            im lặng.
+          </li>
+          <li>
+            Dòng hướng dẫn về thứ tự gọi tool, theo mẫu của
+            <code>NOTE_ORDER_LINE</code> và <code>PANEL_ORDER_LINE</code>.
+          </li>
+        </ul>
+      </section>
+
+      <section id="evidence">
+        <h2>Bằng chứng</h2>
+        <article id="ev-no-route">
+          <h3>Chưa có route sửa hay xóa</h3>
+          <p class="src">
+            Nguồn:
+            <a
+              href="../../../apps/backend/src/conversations/agent-ingest.controller.ts"
+              >agent-ingest.controller.ts</a
+            >,
+            <a
+              href="../../../apps/backend/src/conversations/conversations.controller.ts"
+              >conversations.controller.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            Agent: <code>@Post(':roomName/turns')</code>,
+            <code>@Post(':roomName/notes')</code>,
+            <code>@Post(':roomName/end')</code>. Người dùng:
+            <code>@Get()</code>, <code>@Get(':roomName')</code>,
+            <code>@Get(':roomName/notes')</code>,
+            <code>@Post(':roomName/report')</code>. Không có
+            <code>@Delete</code> hay <code>@Patch</code>.
+          </blockquote>
+        </article>
+        <article id="ev-key">
+          <h3>Khóa của Note</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/backend/prisma/schema.prisma"
+              >schema.prisma</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “The tutor may write a Note again; the same kind and English is one
+            Note.” <code>@@unique([conversationId, kind, english])</code>
+          </blockquote>
+        </article>
+        <article id="ev-said">
+          <h3>Luật said của Note</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../packages/shared/src/note.ts">note.ts</a> ·
+            2026-12-04
+          </p>
+          <blockquote>
+            “A correction needs what the Member said.” · “Only a correction has
+            what the Member said.” Độ dài tối đa:
+            <code>NOTE_LIMITS = { english: 120, meaning: 120, said: 120 }</code
+            >.
+          </blockquote>
+        </article>
+        <article id="ev-poll">
+          <h3>Panel tải khi đóng</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/frontend/src/conversation/side-panel.tsx"
+              >side-panel.tsx</a
+            >,
+            <a href="../../../apps/frontend/src/conversation/notes-panel.tsx"
+              >notes-panel.tsx</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “Both panels are always in the document, and the ones not shown are
+            only hidden, so the transcript keeps the lines said so far and the
+            Notes keep loading while the side panel is closed.” ·
+            <code>NOTES_POLL_MILLISECONDS = 2000</code>
+          </blockquote>
+        </article>
+        <article id="ev-order">
+          <h3>Thứ tự Note và dấu “Mới”</h3>
+          <p class="src">
+            Nguồn:
+            <a
+              href="../../../apps/backend/src/conversations/conversations.service.ts"
+              >conversations.service.ts</a
+            >,
+            <a href="../../../apps/frontend/src/conversation/notes-panel.tsx"
+              >notes-panel.tsx</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            <code>orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]</code> · “The
+            ids of the Notes that came with the latest fetch; on the first
+            fetch, none.” (id không thấy ở lần tải trước thì được đánh dấu Mới).
+          </blockquote>
+        </article>
+        <article id="ev-readers">
+          <h3>Ai đọc Note</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/frontend/src/conversations/report-page.tsx"
+              >report-page.tsx</a
+            >,
+            <a href="../../../apps/backend/src/reports/report-prompt.ts"
+              >report-prompt.ts</a
+            >,
+            <a href="../../../apps/backend/src/learner/learner.service.ts"
+              >learner.service.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            Trang Báo cáo gọi <code>fetchNotes</code>; tab Gia sư đánh giá: “You
+            also get the notes you wrote for the learner during the
+            Conversation.”; hồ sơ học viên: “Creates an item from each new
+            Note.”
+          </blockquote>
+        </article>
+        <article id="ev-retry">
+          <h3>Agent thử lại tối đa khoảng 15,6 giây</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/agent/src/backend-client.ts"
+              >backend-client.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            <code>const ATTEMPTS = 3;</code>,
+            <code>const REQUEST_TIMEOUT_MS = 5000;</code>,
+            <code>retryDelayMs = 300</code>, nghỉ giữa các lần thử. Tồi nhất: 3
+            × 5000 + 2 × 300 = 15.600 ms (mình tính từ các hằng số này).
+          </blockquote>
+        </article>
+        <article id="ev-end-wait">
+          <h3>Agent chờ các lần gửi xong trước dấu kết thúc</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/agent/src/conversation-agent.ts"
+              >conversation-agent.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “The Notes still being sent when the job ends are awaited before the
+            end marker.” ·
+            <code
+              >await Promise.all([recorder.flush(),
+              pendingSends.settled()]);</code
+            >
+          </blockquote>
+        </article>
+        <article id="ev-compose">
+          <h3>Compose chưa có Redis</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../docker-compose.yml">docker-compose.yml</a>,
+            <a href="../../../apps/backend/package.json"
+              >package.json của backend</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            Services: <code>livekit</code>, <code>postgres</code>,
+            <code>sonarqube</code>. Tìm “redis” trong repo (bỏ
+            <code>node_modules</code>, lockfile, mã sinh tự động) chỉ ra một
+            file giấy phép. Backend có <code>@nestjs/core</code> và
+            <code>@nestjs/common</code> <code>^12.5.0</code>, không có
+            <code>bullmq</code> hay <code>ioredis</code>.
+          </blockquote>
+        </article>
+        <article id="ev-test-infra">
+          <h3>Test và e2e dựa vào Docker Compose</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/backend/test/support/test-app.ts"
+              >test-app.ts</a
+            >, <a href="../../../package.json">package.json</a>,
+            <a href="../../../e2e/playwright.config.ts">playwright.config.ts</a>
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “Starts the real application module, configured as
+            <code>main.ts</code> does, against <code>testEnv</code> and this
+            worker's test database.” ·
+            <code
+              >"test:e2e": "docker compose up --detach --wait &amp;&amp;
+              …"</code
+            >
+            · “Expects the Docker Compose stack to be up; the root
+            <code>test:e2e</code> script starts it.”
+          </blockquote>
+        </article>
+        <article id="ev-bullmq-order">
+          <h3>Thứ tự của BullMQ</h3>
+          <p class="src">
+            Nguồn (Context7, <code>/websites/bullmq_io</code>):
+            <a href="https://docs.bullmq.io/guide/jobs/fifo">FIFO</a>,
+            <a href="https://docs.bullmq.io/bullmq-pro/groups/">Groups (Pro)</a
+            >,
+            <a href="https://docs.bullmq.io/guide/retrying-failing-jobs"
+              >Retrying failing jobs</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “The jobs are processed in the same order as they are inserted into
+            the queue. This order is preserved independently on the number of
+            processors you have; however, if you have more than one worker or a
+            concurrency factor larger than 1, even though the workers will start
+            the jobs in order, they may be completed in a slightly different
+            order.” · Groups: “Another way to see groups is like "virtual"
+            queues.” (trong mục BullMQ Pro). Trang thử lại chỉ mô tả
+            <code>attempts</code> và <code>backoff</code>, không nói về thứ tự;
+            mình nghi một job đang chờ thử lại để job sau chạy trước, đó là suy
+            luận của mình, chưa kiểm chứng.
+          </blockquote>
+        </article>
+        <article id="ev-nest-bull">
+          <h3>@nestjs/bullmq</h3>
+          <p class="src">
+            Nguồn (Context7, <code>/nestjs/bull</code>):
+            <a href="https://github.com/nestjs/bull">github.com/nestjs/bull</a>
+            · 2026-12-04
+          </p>
+          <blockquote>
+            <code
+              >@Processor('emails') export class EmailConsumer extends
+              WorkerHost { async process(job: Job) {…} }</code
+            >
+            ; <code>registerQueue</code> nhận các tùy chọn của hàng đợi, gồm
+            <code>prefix</code>. Mình chưa kiểm tra tương thích với NestJS 12.5.
+          </blockquote>
+        </article>
+        <article id="ev-tanstack">
+          <h3>TanStack Query: optimistic, tuần tự, lưu qua tải lại</h3>
+          <p class="src">
+            Nguồn (Context7, <code>/tanstack/query</code>):
+            <a
+              href="https://github.com/tanstack/query/blob/main/docs/framework/react/guides/optimistic-updates.md"
+              >optimistic-updates.md</a
+            >,
+            <a
+              href="https://github.com/tanstack/query/blob/main/docs/framework/react/guides/mutations.md"
+              >mutations.md</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “Cancel any outgoing refetches (so they don't overwrite our
+            optimistic update)” · “Mutations with the same
+            <code>scope.id</code> run in serial” · “When persisting offline
+            mutations with the persistQueryClient plugin, provide a default
+            mutation function so paused mutations can resume after a page
+            reload.” Frontend của repo chưa có gói persist nào (mình đã grep).
+            Mình tra nhánh v5 chung, chưa đối chiếu từng phiên bản (repo dùng
+            <code>^5.107.1</code>).
+          </blockquote>
+        </article>
+        <article id="ev-rpc">
+          <h3>RPC của LiveKit</h3>
+          <p class="src">
+            Nguồn (Context7, <code>/livekit/client-sdk-js</code>):
+            <a href="https://github.com/livekit/client-sdk-js"
+              >github.com/livekit/client-sdk-js</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            <code>static MAX_DATA_BYTES = 15360; // 15 KB</code>; mã lỗi
+            <code>UNSUPPORTED_METHOD: 1400</code>,
+            <code>RECIPIENT_NOT_FOUND: 1401</code>,
+            <code>RESPONSE_TIMEOUT: 1502</code>,
+            <code>RECIPIENT_DISCONNECTED: 1503</code>.
+          </blockquote>
+        </article>
+        <article id="ev-silent">
+          <h3>Tool im lặng và Gemini Live</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/agent/src/note-tool.ts">note-tool.ts</a>,
+            <a href="../../../apps/agent/src/config/session-options.ts"
+              >session-options.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “A valid one returns nothing, so the tool completes silently and the
+            conversation goes on.” · “Refusing such a note costs it, and the
+            model answers the refusal with another turn of speech.” ·
+            <code>toolBehavior: Behavior.NON_BLOCKING</code> khai báo ở mức
+            model, không theo từng tool.
+          </blockquote>
+        </article>
+        <article id="ev-strict">
+          <h3>Tham số tool phải đủ trường</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/agent/src/note-tool.ts">note-tool.ts</a> ·
+            2026-12-04
+          </p>
+          <blockquote>
+            “OpenAI's strict mode needs every field, so <code>said</code> is
+            nullable rather than optional.”
+          </blockquote>
+        </article>
+        <article id="ev-badge">
+          <h3>Chấm báo Note mới</h3>
+          <p class="src">
+            Nguồn:
+            <a
+              href="../../../apps/frontend/src/conversation/use-unseen-notes.ts"
+              >use-unseen-notes.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            <code
+              >if (isNotesShown &amp;&amp; seenCount !== noteCount) {
+              setSeenCount(noteCount); }</code
+            >
+            và
+            <code
+              >return !isNotesShown &amp;&amp; noteCount &gt; seenCount;</code
+            >
+            Số đã thấy chỉ cập nhật khi tab đang mở. Thấy 3 Note, đóng panel,
+            xóa 1 (còn 2), rồi tutor ghi 1 Note mới (lại 3): 3 &gt; 3 sai, không
+            có chấm báo.
+          </blockquote>
+        </article>
+        <article id="ev-reliability">
+          <h3>Độ tin cậy đã đo của tool điều khiển panel</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/agent/AGENTS.md">AGENTS.md</a>, mục
+            “Controlling the side panel” · 2026-12-04
+          </p>
+          <blockquote>
+            “Asking for the notes and then asking to close the panel went all
+            the way in 6 of 12 tries … this is the weakest part and has not been
+            improved.”
+          </blockquote>
+        </article>
+        <article id="ev-normalize">
+          <h3>normalizeKey</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../apps/backend/src/learner/spacing.ts"
+              >spacing.ts</a
+            >
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “Notes are written by models, which mix <code>’</code> and
+            <code>'</code>.”
+          </blockquote>
+        </article>
+        <article id="ev-stand-in">
+          <h3>Agent của e2e</h3>
+          <p class="src">
+            Nguồn:
+            <a href="../../../e2e/tests/stand-in-tutor.ts">stand-in-tutor.ts</a>
+            · 2026-12-04
+          </p>
+          <blockquote>
+            “The Agent of the end-to-end stack uses the fake Provider and never
+            calls a tool”
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
