@@ -17,7 +17,35 @@ export interface TutorCheck {
   name: string;
   /** What the tutor knows the User has studied when the check starts it. */
   brief?: LearnerBrief;
+  /**
+   * How many fresh tutors `runCheck` may start for the check: it passes when
+   * one of them passes. One by default. Only for a check of something a model
+   * chooses to do and does not do every time, such as calling a tool.
+   */
+  attempts?: number;
   run(tutor: LiveTutor): Promise<void>;
+}
+
+/**
+ * Runs a check: with a fresh tutor, started with the check's brief, up to the
+ * check's attempts, and stops at the first that passes. When none passes it
+ * fails with the error of the last.
+ */
+export async function runCheck(
+  check: TutorCheck,
+  start: (brief?: LearnerBrief) => Promise<LiveTutor>,
+): Promise<void> {
+  const attempts = check.attempts ?? 1;
+  let failure: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      await check.run(await start(check.brief));
+      return;
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure instanceof Error ? failure : new Error(String(failure));
 }
 
 /** The User picks a topic, in Vietnamese, and asks to be taught a sentence. */
@@ -115,6 +143,112 @@ export const repeatingChecks: readonly TutorCheck[] = [
       turn.expect.containsFunctionCall({ name: 'saveNote' });
       const missed = tutor.notes().filter(({ kind }) => kind === 'missed');
       expect(missed, 'the missed notes the tutor saved').not.toHaveLength(0);
+    },
+  },
+];
+
+/** How many fresh tutors each panel check may use; see `panelChecks`. */
+const PANEL_ATTEMPTS = 3;
+
+/**
+ * Whether the tutor spoke after the User's `userInput`: more of its messages
+ * than before the turn. On Gemini Live the reply that follows a tool call is
+ * not in the turn's own result, which ends at the call (`LiveTutor.say`
+ * waits for it), so the panel checks count the tutor's messages instead.
+ */
+async function tutorSpokeAfter(
+  tutor: LiveTutor,
+  userInput: string,
+): Promise<boolean> {
+  const spokenBefore = tutor.assistantMessages().length;
+  await tutor.say(userInput);
+  return tutor.assistantMessages().length > spokenBefore;
+}
+
+/**
+ * The panels the tutor has asked the User's browser for so far, oldest
+ * first, a panel asked for twice in a row counted once: `setPanel` sets the
+ * panel and never toggles it, so asking again changes nothing, and Gemini
+ * Live sometimes makes the same call twice.
+ */
+function panelsAskedFor(tutor: LiveTutor): string[] {
+  return tutor
+    .panelRequests()
+    .map(({ panel }) => panel)
+    .filter((panel, index, panels) => panel !== panels[index - 1]);
+}
+
+/**
+ * The checks of the side panel: the tutor opens the transcript when the User
+ * cannot hear, opens the Notes and closes the panel when asked, and does not
+ * touch the panel when it saves a note. They judge the tutor's calls of
+ * `setPanel` and that it spoke, not its words: `setPanel` completes silently,
+ * so a turn made only of the call would leave the User in silence. Their names
+ * start with `panel:`, so `-t "panel:"` runs them alone.
+ *
+ * Whether Gemini Live calls the tool is up to the model, and it does not
+ * every time: measured on 2026-12-04, about three tries of four, and less
+ * when the User also asks it to say the sentence again
+ * (`apps/agent/AGENTS.md`, "Controlling the side panel"). So the two checks
+ * of what the tutor chooses to call have `PANEL_ATTEMPTS` fresh tutors each,
+ * and pass when one of them passes: they fail when the tutor can no longer
+ * do it, not when it does not do it every time.
+ */
+export const panelChecks: readonly TutorCheck[] = [
+  {
+    name: 'panel: the tutor opens the transcript when the User cannot hear',
+    attempts: PANEL_ATTEMPTS,
+    run: async (tutor) => {
+      await tutor.say(ASK_TO_LEARN);
+
+      const spoke = await tutorSpokeAfter(tutor, 'Mình nghe không rõ.');
+
+      expect(panelsAskedFor(tutor), 'the panels the tutor asked for').toEqual([
+        'transcript',
+      ]);
+      expect(spoke, 'the tutor spoke after it opened the transcript').toBe(
+        true,
+      );
+    },
+  },
+  {
+    name: 'panel: the tutor opens Ghi chú when asked, and closes the panel when asked',
+    attempts: PANEL_ATTEMPTS,
+    run: async (tutor) => {
+      const spokeOfNotes = await tutorSpokeAfter(
+        tutor,
+        'Cho mình xem ghi chú nhé.',
+      );
+      expect(
+        panelsAskedFor(tutor),
+        'the panels the tutor asked for after the User asked for the notes',
+      ).toEqual(['notes']);
+      expect(spokeOfNotes, 'the tutor spoke after it opened the notes').toBe(
+        true,
+      );
+
+      const spokeOfClosing = await tutorSpokeAfter(tutor, 'Đóng lại đi.');
+      expect(
+        panelsAskedFor(tutor),
+        'the panels the tutor asked for after the User asked to close it',
+      ).toEqual(['notes', 'closed']);
+      expect(spokeOfClosing, 'the tutor spoke after it closed the panel').toBe(
+        true,
+      );
+    },
+  },
+  {
+    name: 'panel: the tutor leaves the panel alone when asked to save a note',
+    // One attempt, and no check that a note was saved: that is the model's
+    // choice, and a second try would hide a tutor that opens the panel on its
+    // own some of the time. The note's being saved is `saveNote`'s own check.
+    run: async (tutor) => {
+      await tutor.say(ASK_TO_LEARN);
+      await tutor.say('Ghi lại câu này giúp mình.');
+
+      expect(panelsAskedFor(tutor), 'the panels the tutor asked for').toEqual(
+        [],
+      );
     },
   },
 ];

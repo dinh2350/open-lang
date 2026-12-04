@@ -7,7 +7,9 @@ import { liveTutor } from './live-tutor.ts';
 import {
   basicChecks,
   learnerBriefChecks,
+  panelChecks,
   repeatingChecks,
+  runCheck,
 } from './tutor-checks.ts';
 
 describe.skipIf(!process.env.OPENAI_API_KEY)(
@@ -15,13 +17,13 @@ describe.skipIf(!process.env.OPENAI_API_KEY)(
   () => {
     const start = liveTutor({ mode: 'realtime', provider: 'openai' });
 
-    it.each([...basicChecks, ...repeatingChecks, ...learnerBriefChecks])(
-      '$name',
-      async (check) => {
-        await expect(
-          check.run(await start(check.brief)),
-        ).resolves.toBeUndefined();
-      },
-    );
+    it.each([
+      ...basicChecks,
+      ...repeatingChecks,
+      ...learnerBriefChecks,
+      ...panelChecks,
+    ])('$name', async (check) => {
+      await expect(runCheck(check, start)).resolves.toBeUndefined();
+    });
   },
 );
