@@ -20,11 +20,21 @@ const postgresPort =
   process.env.POSTGRES_PORT ?? rootEnv.POSTGRES_PORT ?? '5432';
 const DATABASE_URL = `postgresql://open_lang:open_lang@localhost:${postgresPort}/open_lang_e2e`;
 
+// Compose publishes Redis on REDIS_PORT, from the shell or else the root .env.
+const redisPort = process.env.REDIS_PORT ?? rootEnv.REDIS_PORT ?? '6379';
+const REDIS_URL = `redis://localhost:${redisPort}`;
+
 // Several git worktrees share one LiveKit server, and a developer's own Agent
 // may be registered with it too. A run-unique Agent name makes sure the Agent
 // started here is the one that receives the dispatch. Playwright workers
 // inherit it through the environment, so they see the same name.
 process.env.E2E_AGENT_NAME ??= `e2e-agent-${randomUUID()}`;
+
+// Git worktrees share one Redis too, so a run-unique queue prefix keeps this
+// run's ingest jobs apart from every other run's. Like the Agent name, it goes
+// through the environment so the Playwright workers see the same prefix.
+process.env.E2E_INGEST_QUEUE_PREFIX ??= `e2e-${randomUUID()}`;
+const INGEST_QUEUE_PREFIX = process.env.E2E_INGEST_QUEUE_PREFIX;
 
 // A new key every run, shared by the backend and the Agent, which sends the
 // transcript with it. The tests send turns and Notes with it too, in the
@@ -99,6 +109,8 @@ export default defineConfig({
         ...liveKitEnv,
         PORT: '3000',
         DATABASE_URL,
+        REDIS_URL,
+        INGEST_QUEUE_PREFIX,
         // A new secret every run: no Auth Token outlives it.
         JWT_SECRET: randomBytes(32).toString('base64url'),
         AGENT_API_KEY,

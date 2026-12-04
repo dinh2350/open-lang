@@ -12,13 +12,15 @@ cp .env.example .env
 cp apps/backend/.env.example apps/backend/.env   # then set JWT_SECRET (openssl rand -base64 48), AGENT_API_KEY and SEED_ADMIN_PASSWORD
 cp apps/agent/.env.example apps/agent/.env       # then set the same AGENT_API_KEY
 cp apps/frontend/.env.example apps/frontend/.env
-docker compose up --detach --wait   # the LiveKit server and Postgres
+docker compose up --detach --wait   # the LiveKit server, Postgres and Redis
 pnpm db:migrate                     # creates the tables
 pnpm db:seed                        # creates the first Admin
 pnpm dev                            # frontend, backend and Agent
 ```
 
-Open http://localhost:5173 and register, or sign in as the first Admin (`SEED_ADMIN_EMAIL`) to manage Users. If another Postgres already uses port 5432, set `POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL` in `apps/backend/.env`.
+Open http://localhost:5173 and register, or sign in as the first Admin (`SEED_ADMIN_EMAIL`) to manage Users. If another Postgres already uses port 5432, set `POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL` in `apps/backend/.env`. The same goes for Redis on port 6379: set `REDIS_PORT` in `.env` and the same port in `REDIS_URL` in `apps/backend/.env`.
+
+Redis holds the queue through which the backend saves the Agent's Notes and the end of a Conversation. The backend refuses to start without `REDIS_URL`. Several git worktrees share one Compose Redis, so `INGEST_QUEUE_PREFIX` (optional, default `open-lang`) names a checkout's queue apart from the others; the end-to-end tests set a unique one on every run.
 
 The Agent sends the transcript of each Conversation to the backend at `BACKEND_URL` (see `apps/agent/.env.example`; the default is `http://localhost:3000`). It authenticates with `AGENT_API_KEY`: set the same value in `apps/backend/.env` and `apps/agent/.env` (`openssl rand -base64 48` makes one). Both refuse to start without it.
 

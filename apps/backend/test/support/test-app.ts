@@ -16,6 +16,7 @@ export const testEnv = {
   JWT_SECRET: randomBytes(32).toString('base64url'),
   AGENT_API_KEY: 'test-agent-api-key-with-at-least-32-chars',
   DATABASE_URL: testDatabaseUrl,
+  REDIS_URL: 'redis://localhost:6379',
 } as const;
 
 /**

@@ -20,6 +20,12 @@ export const backendEnvSchema = liveKitEnvSchema
   .extend({
     PORT: z.coerce.number().int().positive().default(3000),
     DATABASE_URL: databaseUrl,
+    // The Redis server behind the ingest queue (Notes and the end marker).
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    // Names the ingest queue's keys in Redis. Blank counts as unset; the queue
+    // then uses `open-lang`. A run-unique prefix keeps worktrees that share one
+    // Redis apart.
+    INGEST_QUEUE_PREFIX: unsetIfEmpty(z.string()),
     // HS256 needs a key of at least 256 bits.
     JWT_SECRET: z.string().min(32),
     // The key the Agent sends with each report. Like JWT_SECRET, at least 32

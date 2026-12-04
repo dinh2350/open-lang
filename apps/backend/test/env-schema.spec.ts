@@ -44,6 +44,35 @@ describe('The backend environment schema', () => {
     },
   );
 
+  it('accepts a redis URL and a rediss URL', () => {
+    for (const url of ['redis://localhost:6379', 'rediss://redis.test:6380']) {
+      expect(
+        backendEnvSchema.parse({ ...testEnv, REDIS_URL: url }).REDIS_URL,
+      ).toBe(url);
+    }
+  });
+
+  it('rejects a REDIS_URL that is not a Redis URL', () => {
+    expect(
+      rejectedVariables(backendEnvSchema, {
+        ...testEnv,
+        REDIS_URL: 'http://localhost',
+      }),
+    ).toEqual(['REDIS_URL']);
+  });
+
+  it('reads a blank INGEST_QUEUE_PREFIX as unset', () => {
+    expect(
+      backendEnvSchema.parse({ ...testEnv, INGEST_QUEUE_PREFIX: '' })
+        .INGEST_QUEUE_PREFIX,
+    ).toBeUndefined();
+    expect(backendEnvSchema.parse(testEnv).INGEST_QUEUE_PREFIX).toBeUndefined();
+    expect(
+      backendEnvSchema.parse({ ...testEnv, INGEST_QUEUE_PREFIX: 'e2e-run' })
+        .INGEST_QUEUE_PREFIX,
+    ).toBe('e2e-run');
+  });
+
   it('requires AGENT_API_KEY of at least 32 characters', () => {
     const rejectedFor = (key: string) =>
       rejectedVariables(backendEnvSchema, { ...testEnv, AGENT_API_KEY: key });

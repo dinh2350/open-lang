@@ -51,6 +51,27 @@ services:
       start_period: 15s
       start_interval: 1s
 
+  # The backend's ingest queue (BullMQ): Notes and the end of a Conversation
+  # wait here until the worker saves them. Every worktree shares this one
+  # Redis, so each run names its queue with INGEST_QUEUE_PREFIX.
+  redis:
+    image: redis:8-alpine
+    # Append-only file: queued jobs survive a restart of Redis in development.
+    command: redis-server --appendonly yes
+    ports:
+      # REDIS_PORT (root .env) moves it off 6379 when another Redis already
+      # listens there. Then change REDIS_URL in apps/backend/.env too.
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+      start_interval: 1s
+
   # Quality layer 3 (docs/quality-gates.md). Only `pnpm sonar:up` starts it:
   # a plain `docker compose up` skips services that have a profile.
   sonarqube:
@@ -81,6 +102,7 @@ services:
 
 volumes:
   postgres-data:
+  redis-data:
   sonarqube-data:
   sonarqube-extensions:
   sonarqube-logs:
