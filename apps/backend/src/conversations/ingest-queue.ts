@@ -38,6 +38,15 @@ export class IngestQueue implements OnModuleInit {
    * Puts the job at the end of the queue. `503` when Redis does not take it
    * within `INGEST_ENQUEUE_TIMEOUT_MS`; BullMQ may still add it once Redis is
    * back.
+   *
+   * The order contract: the queue keeps the order of the jobs it receives
+   * (one backend process, one worker, concurrency 1), nothing more. A job
+   * that got a `503` can land late, and the caller's retry can add it again.
+   * A late duplicate is not harmless in general: a `saveNote` that runs after
+   * a later `deleteNote` or `editNote` of the same Note brings the Note back.
+   * So the caller must send a room's Note commands one at a time, each
+   * awaited through all its retries, and must not send the next before the
+   * previous has answered or given up.
    */
   async add(job: IngestJob): Promise<void> {
     let timer: NodeJS.Timeout | undefined;

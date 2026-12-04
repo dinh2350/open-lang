@@ -44,6 +44,12 @@ export class AgentIngestController {
    * A Note the tutor wrote down. The Agent may send one again, and a
    * Conversation keeps only its first `MAX_NOTES_PER_CONVERSATION` Notes:
    * either way, nothing changes.
+   *
+   * Order is the Agent's job: the queue keeps the order it receives, but a
+   * job that got a `503` may still land later, and a retry adds it again. A
+   * late `saveNote` after a `deleteNote` or `editNote` of the same Note brings
+   * it back. So the Agent sends a room's Note commands one at a time, each
+   * awaited through all its retries (see `IngestQueue.add`).
    */
   @Post(':roomName/notes')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -57,6 +63,9 @@ export class AgentIngestController {
   /**
    * The end marker: the Agent has sent every turn and Note of the
    * Conversation, so its Report may be written. A repeat keeps the first time.
+   * Like a Note, the Agent sends it only after the room's earlier Note
+   * commands have answered or given up, so it runs after them (see
+   * `IngestQueue.add`).
    */
   @Post(':roomName/end')
   @HttpCode(HttpStatus.ACCEPTED)
