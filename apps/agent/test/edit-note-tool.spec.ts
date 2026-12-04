@@ -269,6 +269,114 @@ describe('The editNote tool, called by the model', () => {
     expect(backend.requests).toEqual([]);
   });
 
+  it.each([
+    ['no newSaid', null],
+    ['a blank newSaid', '  '],
+  ])(
+    'refuses a move to a correction without what the User said: %s',
+    async (_name, newSaid) => {
+      // The backend would refuse it too, but the tools do not wait, so the
+      // model would hear success and tell the User that the note changed.
+      backend = await startFakeBackend();
+      const { room, performRpc } = roomWith([USER]);
+
+      const result = await tutorEditing(backend, room, {
+        ...nothingToChange,
+        newKind: 'correction',
+        newSaid,
+      });
+
+      const output = result.expect
+        .containsFunctionCallOutput({ isError: true })
+        .event().item.output;
+      expect(output).toMatch(
+        /^The note was not changed: newSaid: A move to a correction needs what the User said/,
+      );
+      // It tells the model what to do, and never names the Note.
+      expect(output).toMatch(/ask the User/i);
+      expect(output).not.toContain(key.english);
+      expect(performRpc).not.toHaveBeenCalled();
+      expect(backend.requests).toEqual([]);
+    },
+  );
+
+  it('accepts a move to a correction with what the User said', async () => {
+    backend = await startFakeBackend();
+    const { room, performRpc } = roomWith([USER]);
+
+    const result = await tutorEditing(backend, room, {
+      ...nothingToChange,
+      newKind: 'correction',
+      newSaid: 'home page',
+    });
+
+    result.expect.containsFunctionCallOutput({ isError: false });
+    const changes = { kind: 'correction', said: 'home page' };
+    expect(await editsReceivedBy(backend)).toEqual([
+      expect.objectContaining({ method: 'PATCH', body: { key, changes } }),
+    ]);
+    expect(performRpc).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        payload: JSON.stringify({ type: 'edit', key, changes }),
+      }),
+    );
+  });
+
+  it('accepts newKind correction without newSaid on a note that is a correction already', async () => {
+    backend = await startFakeBackend();
+    const { room } = roomWith([USER]);
+    const correction: NoteKey = {
+      kind: 'correction',
+      english: 'Yesterday I fixed the bug.',
+    };
+
+    const result = await tutorEditing(backend, room, {
+      ...nothingToChange,
+      ...correction,
+      newKind: 'correction',
+      newMeaning: 'Quá khứ của fix là fixed.',
+    });
+
+    result.expect.containsFunctionCallOutput({ isError: false });
+    expect(await editsReceivedBy(backend)).toEqual([
+      expect.objectContaining({
+        method: 'PATCH',
+        body: {
+          key: correction,
+          changes: {
+            kind: 'correction',
+            meaning: 'Quá khứ của fix là fixed.',
+          },
+        },
+      }),
+    ]);
+  });
+
+  it('accepts a change of the meaning of a correction without newSaid', async () => {
+    backend = await startFakeBackend();
+    const { room } = roomWith([USER]);
+    const correction: NoteKey = {
+      kind: 'correction',
+      english: 'Yesterday I fixed the bug.',
+    };
+
+    const result = await tutorEditing(backend, room, {
+      ...nothingToChange,
+      ...correction,
+      newMeaning: 'Quá khứ của fix là fixed.',
+    });
+
+    result.expect.containsFunctionCallOutput({ isError: false });
+    expect(await editsReceivedBy(backend)).toEqual([
+      expect.objectContaining({
+        body: {
+          key: correction,
+          changes: { meaning: 'Quá khứ của fix là fixed.' },
+        },
+      }),
+    ]);
+  });
+
   it('refuses a blank English for the key, sending nothing', async () => {
     backend = await startFakeBackend();
     const { room, performRpc } = roomWith([USER]);
