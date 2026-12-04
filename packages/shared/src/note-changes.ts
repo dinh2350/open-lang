@@ -90,7 +90,9 @@ export type NoteChangeResult<N> =
  * in a correction: a move away from `correction` clears it, and a `said`
  * given for another kind is ignored. A change that leaves a Note `noteSchema`
  * refuses is `invalid`; one that gives it the English of another Note of the
- * same kind (after `normalizeKey`) is a `collision`. Never changes `notes`.
+ * same kind (after `normalizeKey`) is a `collision`; a change that leaves
+ * `kind` and `english` as they were never is, even beside a case-twin. Never
+ * changes `notes`.
  */
 export function changeNote<N extends Note>(
   notes: readonly N[],
@@ -111,14 +113,16 @@ export function changeNote<N extends Note>(
   if (!checked.success) return { status: 'invalid' };
   const next = checked.data;
 
-  const wanted = normalizeKey(next.english);
-  const collides = notes.some(
-    (other) =>
-      other !== found &&
-      other.kind === next.kind &&
-      normalizeKey(other.english) === wanted,
-  );
-  if (collides) return { status: 'collision' };
+  if (next.kind !== found.kind || next.english !== found.english) {
+    const wanted = normalizeKey(next.english);
+    const collides = notes.some(
+      (other) =>
+        other !== found &&
+        other.kind === next.kind &&
+        normalizeKey(other.english) === wanted,
+    );
+    if (collides) return { status: 'collision' };
+  }
 
   return { status: 'changed', note: { ...found, ...next } };
 }

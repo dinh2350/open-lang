@@ -256,6 +256,34 @@ describe('changeNote', () => {
     });
   });
 
+  describe('a Note with a case-twin of the same kind', () => {
+    const upper = stored({ english: 'Homepage' });
+    const lower = stored({ english: 'homepage' });
+    const twins = [upper, lower];
+    const upperKey = { kind: 'word', english: 'Homepage' } as const;
+    const lowerKey = { kind: 'word', english: 'homepage' } as const;
+
+    it('can still change its meaning', () => {
+      expect(changeNote(twins, upperKey, { meaning: 'trang chủ' })).toEqual({
+        status: 'changed',
+        note: { ...upper, meaning: 'trang chủ' },
+      });
+      expect(changeNote(twins, lowerKey, { meaning: 'trang chủ' })).toEqual({
+        status: 'changed',
+        note: { ...lower, meaning: 'trang chủ' },
+      });
+    });
+
+    it('still cannot take the English of its twin', () => {
+      expect(changeNote(twins, upperKey, { english: 'homepage' })).toEqual({
+        status: 'collision',
+      });
+      expect(changeNote(twins, lowerKey, { english: 'Homepage' })).toEqual({
+        status: 'collision',
+      });
+    });
+  });
+
   it('does not count an English of another kind as a collision', () => {
     const notes = [
       stored({ english: 'deadline', kind: 'word' }),
