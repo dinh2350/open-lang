@@ -118,11 +118,17 @@ export async function roomNameOfNextConversation(page: Page): Promise<string> {
   throw new Error('The Room Token response has no participant_token.');
 }
 
+/**
+ * Posts to a room's Agent ingest route and checks the status: `turns` are
+ * stored at once (`204`); Notes and the end are queued for the backend's
+ * worker (`202`), so a test reads them back with a wait.
+ */
 async function postToAgentIngest(
   roomName: string,
   path: 'turns' | 'notes' | 'end',
   body?: object,
 ): Promise<void> {
+  const expected = path === 'turns' ? 204 : 202;
   const response = await fetch(
     `${BACKEND_URL}/api/agent/conversations/${encodeURIComponent(roomName)}/${path}`,
     {
@@ -135,7 +141,7 @@ async function postToAgentIngest(
       ...(body !== undefined && { body: JSON.stringify(body) }),
     },
   );
-  if (response.status !== 204) {
+  if (response.status !== expected) {
     throw new Error(
       `POST ${path} for ${roomName} answered ${String(response.status)}: ${await response.text()}`,
     );

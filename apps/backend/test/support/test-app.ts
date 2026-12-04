@@ -1,9 +1,9 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { App } from 'supertest/types.js';
-import { vi } from 'vitest';
+import { inject, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
 import { testDatabaseUrl } from '../database/test-database.js';
@@ -16,13 +16,15 @@ export const testEnv = {
   JWT_SECRET: randomBytes(32).toString('base64url'),
   AGENT_API_KEY: 'test-agent-api-key-with-at-least-32-chars',
   DATABASE_URL: testDatabaseUrl,
-  REDIS_URL: 'redis://localhost:6379',
+  REDIS_URL: inject('redisUrl'),
 } as const;
 
 /**
  * Starts the real application module, configured as `main.ts` does, against
- * `testEnv` and this worker's test database. An override of `undefined`
- * removes that variable. `configure` may replace providers, for example
+ * `testEnv`, this worker's test database and the test Redis. Each app gets an
+ * ingest queue of its own (a fresh `INGEST_QUEUE_PREFIX`) unless the caller
+ * names one. An override of `undefined` removes that variable. `configure`
+ * may replace providers, for example
  * `.overrideProvider(REPORT_MODEL).useValue(model)`.
  */
 export async function startTestApp(
@@ -31,7 +33,12 @@ export async function startTestApp(
     builder,
   ) => builder,
 ): Promise<INestApplication<App>> {
-  for (const [name, value] of Object.entries({ ...testEnv, ...envOverrides })) {
+  const env = {
+    ...testEnv,
+    INGEST_QUEUE_PREFIX: `test-${randomUUID()}`,
+    ...envOverrides,
+  };
+  for (const [name, value] of Object.entries(env)) {
     vi.stubEnv(name, value);
   }
   const moduleRef = await configure(

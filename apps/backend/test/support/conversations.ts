@@ -10,6 +10,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { ConversationsService } from '../../src/conversations/conversations.service.js';
+import { drainIngestQueue } from './ingest-queue.js';
 import { testEnv } from './test-app.js';
 
 /** An ISO time `seconds` after 10:00:00 UTC on the day of the tests. */
@@ -48,7 +49,7 @@ export async function ingestTurn(
   }
 }
 
-/** The Agent writes a Note into the room's Conversation. */
+/** The Agent writes a Note into the room's Conversation, and the worker stores it. */
 export async function ingestNote(
   app: INestApplication<App>,
   roomName: string,
@@ -58,14 +59,18 @@ export async function ingestNote(
     .post(`/api/agent/conversations/${roomName}/notes`)
     .auth(testEnv.AGENT_API_KEY, { type: 'bearer' })
     .send(note);
-  if (response.status !== 204) {
+  if (response.status !== 202) {
     throw new Error(
       `Posting a note failed with status ${String(response.status)}`,
     );
   }
+  await drainIngestQueue(app);
 }
 
-/** The Agent reports that the room's Conversation has ended: it sent all it had. */
+/**
+ * The Agent reports that the room's Conversation has ended: it sent all it
+ * had. Resolves once the worker has stored the end.
+ */
 export async function endConversation(
   app: INestApplication<App>,
   roomName: string,
@@ -73,11 +78,12 @@ export async function endConversation(
   const response = await request(app.getHttpServer())
     .post(`/api/agent/conversations/${roomName}/end`)
     .auth(testEnv.AGENT_API_KEY, { type: 'bearer' });
-  if (response.status !== 204) {
+  if (response.status !== 202) {
     throw new Error(
       `Posting the end failed with status ${String(response.status)}`,
     );
   }
+  await drainIngestQueue(app);
 }
 
 /** The User asks for the Report of the room's Conversation. */

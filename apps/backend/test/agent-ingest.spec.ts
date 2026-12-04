@@ -13,6 +13,7 @@ import { FakeLearnerModel } from '../src/learner/fake-learner-model.js';
 import { LEARNER_MODEL } from '../src/learner/learner-model.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ingestNote, ingestTurn, listNotes } from './support/conversations.js';
+import { drainIngestQueue } from './support/ingest-queue.js';
 import { learnerItemData } from './support/learner.js';
 import { startTestApp, stopTestApp, testEnv } from './support/test-app.js';
 import { registerUser } from './support/users.js';
@@ -213,8 +214,9 @@ describe('The Agent ingest API', () => {
     const otherKind = await ingest('notes', note({ kind: 'word' }));
 
     expect([first.status, second.status, otherKind.status]).toEqual([
-      204, 204, 204,
+      202, 202, 202,
     ]);
+    await drainIngestQueue(app);
     const notes = await storedNotes();
     expect(notes).toHaveLength(2);
     expect(new Set(notes.map(({ kind }) => kind))).toEqual(
@@ -233,8 +235,9 @@ describe('The Agent ingest API', () => {
     }
 
     expect(statuses).toEqual(
-      Array.from({ length: MAX_NOTES_PER_CONVERSATION + 1 }, () => 204),
+      Array.from({ length: MAX_NOTES_PER_CONVERSATION + 1 }, () => 202),
     );
+    await drainIngestQueue(app);
     const notes = await listNotes(app, signedIn.authToken, ROOM_NAME);
     expect(notes).toHaveLength(MAX_NOTES_PER_CONVERSATION);
     expect(notes.map(({ english }) => english)).not.toContain(
@@ -242,7 +245,7 @@ describe('The Agent ingest API', () => {
     );
   });
 
-  it('still answers 204 for a repeat of a note once the Conversation is full', async () => {
+  it('still answers 202 for a repeat of a note once the Conversation is full', async () => {
     for (let index = 1; index <= MAX_NOTES_PER_CONVERSATION; index += 1) {
       await ingestNote(
         app,
@@ -256,7 +259,8 @@ describe('The Agent ingest API', () => {
       note({ english: 'Sentence number 1.' }),
     );
 
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(202);
+    await drainIngestQueue(app);
     expect(await storedNotes()).toHaveLength(MAX_NOTES_PER_CONVERSATION);
   });
 
@@ -303,7 +307,8 @@ describe('The Agent ingest API', () => {
     expect(await storedNotes()).toEqual([]);
   });
 
-  it('returns 404 for a note of a room that has no Conversation', async () => {
+  it('answers 202 for a note of a room that has no Conversation, and stores nothing', async () => {
+    // The route checks the shape only; the worker drops the job.
     const response = await ingest(
       'notes',
       note(),
@@ -311,7 +316,8 @@ describe('The Agent ingest API', () => {
       'no-such-room',
     );
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(202);
+    await drainIngestQueue(app);
     expect(await storedNotes()).toEqual([]);
   });
 
@@ -332,7 +338,7 @@ describe('The Agent ingest API', () => {
 
     const response = await ingest('end', {});
 
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(202);
     await vi.waitFor(async () => {
       const items = await app.get(PrismaService).learnerItem.findMany();
       expect(items).toMatchObject([
@@ -365,7 +371,7 @@ describe('The Agent ingest API', () => {
 
     const response = await ingest('end', {});
 
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(202);
     await vi.waitFor(() => {
       expect(asked).toHaveBeenCalled();
     });
@@ -375,7 +381,7 @@ describe('The Agent ingest API', () => {
     });
   });
 
-  it('the end route is Agent-only, 404 for unknown rooms and idempotent', async () => {
+  it('the end route is Agent-only, 202 and nothing stored for unknown rooms, and idempotent', async () => {
     const refused = await Promise.all([
       ingest('end', {}, null),
       ingest('end', {}, 'wrong-key'),
@@ -390,17 +396,21 @@ describe('The Agent ingest API', () => {
       testEnv.AGENT_API_KEY,
       'no-such-room',
     );
-    expect(unknown.status).toBe(404);
+    expect(unknown.status).toBe(202);
+    await drainIngestQueue(app);
+    expect(await storedEnd()).toBeNull();
 
     const before = Date.now();
     const first = await ingest('end', {});
-    expect(first.status).toBe(204);
+    expect(first.status).toBe(202);
+    await drainIngestQueue(app);
     const endedAt = await storedEnd();
     expect(endedAt?.getTime()).toBeGreaterThanOrEqual(before);
 
     await new Promise((resolve) => setTimeout(resolve, 5));
     const second = await ingest('end', {});
-    expect(second.status).toBe(204);
+    expect(second.status).toBe(202);
+    await drainIngestQueue(app);
     expect(await storedEnd()).toEqual(endedAt);
   });
 });
