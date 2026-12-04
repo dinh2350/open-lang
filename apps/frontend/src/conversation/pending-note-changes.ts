@@ -79,6 +79,16 @@ function isReflected(
   return result.status === 'changed' && sameText(result.note, lookup.note);
 }
 
+/** The changes that are younger than the TTL at `now`. */
+export function unexpired(
+  pending: readonly PendingNoteChange[],
+  now: number,
+): PendingNoteChange[] {
+  return pending.filter(
+    ({ receivedAt }) => now - receivedAt < PENDING_NOTE_CHANGE_TTL_MILLISECONDS,
+  );
+}
+
 /**
  * The changes still worth showing: younger than the TTL and not yet reflected
  * by `serverNotes`. Each change is judged against the Notes as the changes
@@ -91,9 +101,7 @@ export function stillPending(
   now: number,
 ): PendingNoteChange[] {
   const kept: PendingNoteChange[] = [];
-  for (const entry of pending) {
-    if (now - entry.receivedAt >= PENDING_NOTE_CHANGE_TTL_MILLISECONDS)
-      continue;
+  for (const entry of unexpired(pending, now)) {
     const shown = applyPendingChanges(serverNotes, kept);
     if (!isReflected(shown, entry.change)) kept.push(entry);
   }

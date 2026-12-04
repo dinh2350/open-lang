@@ -704,20 +704,20 @@ describe('Conversation page', () => {
   });
 
   describe('The tutor controls the side panel', () => {
-    it('registers setPanel as soon as the Conversation starts, before the Room has joined', async () => {
+    it('registers setPanel and notesChanged as soon as the Conversation starts, before the Room has joined', async () => {
       const liveKit = createUnconnectedRoom();
       liveKit.holdConnections();
       renderConversationPage(liveKit);
 
       await pressStart();
 
-      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+      expect(liveKit.rpcMethods()).toEqual(['setPanel', 'notesChanged']);
     });
 
-    it('drops setPanel when the Conversation ends', async () => {
+    it('drops setPanel and notesChanged when the Conversation ends', async () => {
       const onEnded = vi.fn();
       const liveKit = await startLesson(onEnded);
-      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+      expect(liveKit.rpcMethods()).toEqual(['setPanel', 'notesChanged']);
 
       await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }));
 
@@ -828,7 +828,7 @@ describe('Conversation page', () => {
       expect(panelIsOpen()).toBe(false);
     });
 
-    it('registers setPanel once for each Conversation, also in strict mode', async () => {
+    it('registers setPanel and notesChanged once for each Conversation, also in strict mode', async () => {
       const liveKit = createUnconnectedRoom();
       render(
         <StrictMode>
@@ -847,7 +847,7 @@ describe('Conversation page', () => {
         liveKit.agentJoins();
       });
       await screen.findByRole('button', { name: 'Tắt mic' });
-      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+      expect(liveKit.rpcMethods()).toEqual(['setPanel', 'notesChanged']);
       await expect(tutorSetsPanel(liveKit, 'transcript')).resolves.toBe('ok');
       await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }));
       await waitFor(() => {
@@ -860,9 +860,59 @@ describe('Conversation page', () => {
         liveKit.agentJoins();
       });
       await screen.findByRole('button', { name: 'Tắt mic' });
-      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+      expect(liveKit.rpcMethods()).toEqual(['setPanel', 'notesChanged']);
       await expect(tutorSetsPanel(liveKit, 'notes')).resolves.toBe('ok');
       expect(panelIsOpen()).toBe(true);
+    });
+  });
+
+  describe('The tutor changes the Notes', () => {
+    it('a notesChanged call from the Agent changes the Notes the page shows', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const liveKit = await startLesson();
+      await waitFor(() => {
+        expect(notesRequestsReceived()).not.toHaveLength(0);
+      });
+      backendHasNotes(liveKit.room.name, [
+        noteOf('phrase', 'That makes sense.'),
+        noteOf('word', 'run by'),
+      ]);
+      await nextPoll();
+      await tutorSetsPanel(liveKit, 'notes');
+      expect(await screen.findByText('run by')).toBeVisible();
+      expect(noteCountBadge('2')).toBeVisible();
+
+      // The Agent deleted a Note: the page does not wait for the backend.
+      let answer = '';
+      await act(async () => {
+        answer = await liveKit.agentCalls(
+          'notesChanged',
+          JSON.stringify({
+            type: 'delete',
+            key: { kind: 'word', english: 'run by' },
+          }),
+        );
+      });
+
+      expect(answer).toBe('ok');
+      expect(screen.queryByText('run by')).not.toBeInTheDocument();
+      expect(screen.getByText('That makes sense.')).toBeVisible();
+      expect(noteCountBadge('1')).toBeVisible();
+
+      // The backend has not applied it yet, and lists a Note that is new.
+      backendHasNotes(liveKit.room.name, [
+        noteOf('phrase', 'That makes sense.'),
+        noteOf('word', 'run by'),
+        noteOf('word', 'see off'),
+      ]);
+      await nextPoll();
+
+      expect(await screen.findByText('see off')).toBeVisible();
+      expect(screen.queryByText('run by')).not.toBeInTheDocument();
+      expect(noteCountBadge('2')).toBeVisible();
     });
   });
 });

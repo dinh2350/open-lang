@@ -5,11 +5,17 @@ import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchNotes } from '@/conversations/conversations-api';
 import { NoteGroups } from '@/notes/note-groups';
+import {
+  applyPendingChanges,
+  type PendingNoteChange,
+  stillPending,
+} from './pending-note-changes';
 
 /** How often the panel asks the backend for the Notes again. */
 export const NOTES_POLL_MILLISECONDS = 2000;
 
 const NO_NOTES: ReadonlySet<string> = new Set();
+const NO_PENDING: readonly PendingNoteChange[] = [];
 
 /**
  * The key of a room's Notes. It names the User, so a User who signs in on
@@ -17,6 +23,36 @@ const NO_NOTES: ReadonlySet<string> = new Set();
  */
 function notesQueryKey(userId: string | undefined, roomName: string) {
   return ['conversations', userId, roomName, 'notes'] as const;
+}
+
+/** Whether `queryKey` is the key of the Notes of a room (`notesQueryKey`). */
+export function isNotesQueryKey(
+  queryKey: unknown,
+): queryKey is ReturnType<typeof notesQueryKey> {
+  return (
+    Array.isArray(queryKey) &&
+    queryKey.length === 4 &&
+    queryKey[0] === 'conversations' &&
+    queryKey[3] === 'notes'
+  );
+}
+
+/**
+ * The Notes to show: `notes` as the backend listed them when they were
+ * fetched at `fetchedAt`, with the changes the tutor announced and the
+ * backend may not list yet. A change older than the TTL at `fetchedAt` is not
+ * applied; the timer of `usePendingNoteChanges` drops it from `pending` the
+ * moment it expires, so showing it never reads the clock.
+ */
+function shownNotes(
+  notes: readonly StoredNote[] | undefined,
+  fetchedAt: number,
+  pending: readonly PendingNoteChange[],
+): readonly StoredNote[] | undefined {
+  if (notes === undefined || pending.length === 0) {
+    return notes;
+  }
+  return applyPendingChanges(notes, stillPending(notes, pending, fetchedAt));
 }
 
 /** The Notes of the room, as the panel last fetched them, oldest first. */
@@ -65,9 +101,21 @@ export function NotesEmpty() {
 /**
  * The Notes the tutor writes during the Conversation in `roomName`, asked
  * for again every two seconds. A Note that came with the latest answer is
- * marked Mới. When asking fails, the panel keeps the Notes it has.
+ * marked Mới: that is decided on the Notes the backend lists, so a Note the
+ * tutor changed keeps its place and is not marked. When asking fails, the
+ * panel keeps the Notes it has.
+ *
+ * The panel shows the changes in `pending` at once, as if the backend had
+ * applied them, until the backend lists them or they expire.
  */
-export function NotesPanel({ roomName }: { readonly roomName: string }) {
+export function NotesPanel({
+  roomName,
+  pending = NO_PENDING,
+}: {
+  readonly roomName: string;
+  /** The changes the tutor announced and the backend may not list yet. */
+  readonly pending?: readonly PendingNoteChange[];
+}) {
   const { user, authorizedFetch } = useAuth();
   const { data: notes, dataUpdatedAt } = useQuery({
     queryKey: notesQueryKey(user?.id, roomName),
@@ -77,22 +125,29 @@ export function NotesPanel({ roomName }: { readonly roomName: string }) {
     retry: false,
   });
   const newNoteIds = useNewNoteIds(notes, dataUpdatedAt);
-  return notes === undefined || notes.length === 0 ? (
+  const shown = shownNotes(notes, dataUpdatedAt, pending);
+  return shown === undefined || shown.length === 0 ? (
     <NotesEmpty />
   ) : (
-    <NoteGroups notes={notes} newNoteIds={newNoteIds} />
+    <NoteGroups notes={shown} newNoteIds={newNoteIds} />
   );
 }
 
 /**
- * How many Notes the NotesPanel of `roomName` shows. It only reads what the
- * panel fetched, so it asks the backend nothing.
+ * How many Notes the NotesPanel of `roomName` shows, with the same `pending`
+ * changes. It only reads what the panel fetched, so it asks the backend
+ * nothing.
  */
-export function useNoteCount(roomName: string | null): number {
+export function useNoteCount(
+  roomName: string | null,
+  pending: readonly PendingNoteChange[] = NO_PENDING,
+): number {
   const { user } = useAuth();
-  const { data: notes } = useQuery<StoredNote[]>({
+  const { data: notes, dataUpdatedAt } = useQuery<StoredNote[]>({
     queryKey: notesQueryKey(user?.id, roomName ?? ''),
     queryFn: skipToken,
   });
-  return roomName === null ? 0 : (notes?.length ?? 0);
+  return roomName === null
+    ? 0
+    : (shownNotes(notes, dataUpdatedAt, pending)?.length ?? 0);
 }

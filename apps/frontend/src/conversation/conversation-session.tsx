@@ -15,10 +15,13 @@ import { useAuth } from '@/auth/auth-context';
 import { AgentAura } from '@/aura/agent-aura';
 import { ControlsBar } from './controls-bar';
 import { NotesEmpty, NotesPanel, useNoteCount } from './notes-panel';
+import type { PendingNoteChange } from './pending-note-changes';
 import { createRoomTokenSource } from './room-token-source';
 import { SidePanel } from './side-panel';
 import { TranscriptPanel } from './transcript-panel';
+import { useNotesRpc } from './use-notes-rpc';
 import { usePanelRpc } from './use-panel-rpc';
+import { usePendingNoteChanges } from './use-pending-note-changes';
 import { type PanelId, useSidePanel } from './use-side-panel';
 import { useUnseenNotes } from './use-unseen-notes';
 import './conversation-layout.css';
@@ -85,9 +88,11 @@ export function ConversationSession({
   const agent = useAgent(session);
   const [failure, setFailure] = useState<ConversationFailure | null>(null);
   const { panel, toggle, show, close } = useSidePanel();
-  // Before the effect that starts the session: setPanel is there before the
-  // Room joins.
+  const { pending, add } = usePendingNoteChanges();
+  // Before the effect that starts the session: setPanel and notesChanged are
+  // there before the Room joins.
   usePanelRpc(room, { show, close });
+  useNotesRpc(room, add);
   // The Agent's failed state clears once the room disconnects, so keep it.
   if (agent.state === 'failed' && failure === null) {
     setFailure('agent-unavailable');
@@ -161,7 +166,7 @@ export function ConversationSession({
     };
   }, [room]);
 
-  const noteCount = useNoteCount(roomName);
+  const noteCount = useNoteCount(roomName, pending);
   const hasUnseenNotes = useUnseenNotes(noteCount, panel === 'notes');
 
   if (failure !== null) {
@@ -188,7 +193,7 @@ export function ConversationSession({
             onClose={close}
             noteCount={noteCount}
             transcript={<TranscriptPanel isShown={panel === 'transcript'} />}
-            notes={<Notes roomName={roomName} />}
+            notes={<Notes roomName={roomName} pending={pending} />}
           />
         </div>
         <ControlsBar
@@ -206,10 +211,16 @@ export function ConversationSession({
 }
 
 /** The Notes of the room once it is joined; before, there are none. */
-function Notes({ roomName }: { readonly roomName: string | null }) {
+function Notes({
+  roomName,
+  pending,
+}: {
+  readonly roomName: string | null;
+  readonly pending: readonly PendingNoteChange[];
+}) {
   return roomName === null ? (
     <NotesEmpty />
   ) : (
-    <NotesPanel roomName={roomName} />
+    <NotesPanel roomName={roomName} pending={pending} />
   );
 }
