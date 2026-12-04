@@ -21,9 +21,24 @@ const NOTE_ORDER_LINE: Readonly<Record<NoteOrder, string>> = {
 };
 
 /**
+ * The line that orders setPanel and the reply. setPanel returns nothing, like
+ * saveNote, so a turn made only of the call would leave the User in silence,
+ * and on Gemini Live a call made after speech cuts the audio off. It follows
+ * the order of saveNote, for the same reasons.
+ */
+const PANEL_ORDER_LINE: Readonly<Record<NoteOrder, string>> = {
+  'after-speaking':
+    'Call setPanel after you speak, in the same turn as your reply, never alone.',
+  'before-speaking':
+    'Call setPanel before you speak, in the same turn as your reply.',
+};
+
+/**
  * The tutor's instructions. The model reads them, so they are in English,
  * one idea per sentence, one sentence per line. The rules do not say when the
- * tutor calls saveNote; the note-order line says when, in the given order.
+ * tutor calls saveNote or setPanel; the note-order line and the panel-order
+ * line say when, in the given order. The panel rules say when the tutor opens
+ * and closes the side panel: only when the User asks or could not hear.
  * The learner brief, when it has items, adds its lines at the end and changes
  * nothing before them.
  */
@@ -53,6 +68,12 @@ export function tutorInstructions(
     'Save few notes: only what is worth keeping, a few per topic.',
     'When the User says "ghi lại câu này", save a note of that sentence.',
     NOTE_ORDER_LINE[order],
+    'When the User says they could not hear, catch or understand what you said, call setPanel with panel "transcript", so they can read it, in the same turn as saying it again.',
+    'When the User asks to see or read what was said, call setPanel with panel "transcript".',
+    'When the User asks to see their notes, call setPanel with panel "notes".',
+    'When the User asks to close, hide or put away the panel, call setPanel with panel "closed".',
+    'Never open or close the panel on your own, and never when you save a note.',
+    PANEL_ORDER_LINE[order],
     'Do not read your notes aloud.',
     ...learnerBriefInstructions(brief),
   ].join('\n');

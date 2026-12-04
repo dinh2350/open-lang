@@ -317,6 +317,27 @@ describe('Agent dispatched into a Conversation room', () => {
     expect(instructions).toBe(tutorInstructions('after-speaking', brief));
   });
 
+  it('gives the tutor saveNote and setPanel', async () => {
+    const job = await dispatchToRoom(conversationAgent, 'conversation-tools');
+    const tools = Object.keys(
+      job.session()?.currentAgent.toolCtx.functionTools ?? {},
+    );
+    await job.end();
+
+    expect(tools).toEqual(['saveNote', 'setPanel']);
+  });
+
+  it('gives the tutor setPanel alone when the job has no room name', async () => {
+    const job = await dispatchToRoom(conversationAgent, '');
+    const tools = Object.keys(
+      job.session()?.currentAgent.toolCtx.functionTools ?? {},
+    );
+    await job.end();
+
+    // saveNote would send Notes that belong to no Conversation.
+    expect(tools).toEqual(['setPanel']);
+  });
+
   it.each([
     ['text that is not JSON', 'nope'],
     ['empty text', ''],

@@ -82,10 +82,51 @@ describe('The tutor instructions', () => {
 
   it('differs only in the order of the note and the reply', () => {
     const lines = (text: string) => text.split('\n');
-    const same = (line: string) => !/saveNote (first|after)/.test(line);
+    // setPanel is called in the same place of the turn as saveNote.
+    const same = (line: string) =>
+      !/saveNote (first|after)|Call setPanel (before|after)/.test(line);
 
     expect(lines(tutorInstructions('before-speaking')).filter(same)).toEqual(
       lines(tutorInstructions('after-speaking')).filter(same),
+    );
+  });
+
+  it('tells the tutor to call setPanel after it speaks by default, in the same turn', () => {
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /Call setPanel after you speak, in the same turn as your reply, never alone/,
+    );
+    expect(TUTOR_INSTRUCTIONS).not.toMatch(/Call setPanel before you speak/);
+  });
+
+  it('tells the tutor to call setPanel before it speaks when saveNote is called before', () => {
+    const instructions = tutorInstructions('before-speaking');
+
+    expect(instructions).toMatch(
+      /Call setPanel before you speak, in the same turn as your reply/,
+    );
+    expect(instructions).not.toMatch(/Call setPanel after you speak/);
+  });
+
+  it.each(['transcript', 'notes', 'closed'])(
+    'tells the tutor when to call setPanel with the panel %s',
+    (panel) => {
+      for (const order of ['after-speaking', 'before-speaking'] as const) {
+        expect(tutorInstructions(order)).toContain(
+          `call setPanel with panel "${panel}"`,
+        );
+      }
+    },
+  );
+
+  it('tells the tutor to open the transcript when the User could not hear or understand', () => {
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /could not hear, catch or understand what you said, call setPanel with panel "transcript"/,
+    );
+  });
+
+  it('tells the tutor never to open or close the panel on its own, nor when it saves a note', () => {
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /Never open or close the panel on your own, and never when you save a note/,
     );
   });
 
