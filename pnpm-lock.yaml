@@ -317,6 +317,9 @@ importers:
 
   e2e:
     devDependencies:
+      '@livekit/rtc-node':
+        specifier: ^1.2.2
+        version: 1.2.2
       '@open-lang/shared':
         specifier: workspace:*
         version: link:../packages/shared
@@ -326,6 +329,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      livekit-server-sdk:
+        specifier: 'catalog:'
+        version: 2.19.3
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

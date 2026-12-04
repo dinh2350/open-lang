@@ -7,9 +7,11 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@livekit/rtc-node": "^1.2.2",
     "@open-lang/shared": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@types/node": "catalog:",
+    "livekit-server-sdk": "catalog:",
     "typescript": "catalog:"
   }
 }
