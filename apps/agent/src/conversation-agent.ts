@@ -20,6 +20,7 @@ import { createSaveNoteTool } from './note-tool.ts';
 import { createSetPanelTool } from './panel-tool.ts';
 import { type NoteOrder, OPENING_INSTRUCTIONS } from './tutor-instructions.ts';
 import { recordTranscript } from './transcript-recorder.ts';
+import { serializeNoteWrites } from './write-queue.ts';
 
 /**
  * Starts a Conversation: the tutor joins the room, if there is one, in the
@@ -85,8 +86,9 @@ export default defineAgent({
       agentApiKey: AGENT_API_KEY,
     });
     // The Notes still being sent when the job ends are awaited before the
-    // end marker.
-    const pendingSends = trackPendingSends(backend);
+    // end marker, the ones queued behind another included. Note writes reach
+    // the backend one at a time, in order.
+    const pendingSends = trackPendingSends(serializeNoteWrites(backend));
     const noteOrder = noteOrderOf(config);
     // Without a room name, the Notes would belong to no Conversation; the
     // panel belongs to the room the job is in, so setPanel is always there.

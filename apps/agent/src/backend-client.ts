@@ -1,11 +1,21 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { log } from '@livekit/agents';
-import type { Note, TurnIngest } from '@open-lang/shared';
+import type {
+  Note,
+  NoteChanges,
+  NoteEditRequest,
+  NoteKey,
+  TurnIngest,
+} from '@open-lang/shared';
 
 /** Sends what happens in a Conversation to the backend, which stores it. */
 export interface BackendClient {
   sendTurn(roomName: string, turn: TurnIngest): Promise<void>;
   sendNote(roomName: string, note: Note): Promise<void>;
+  /** Deletes the Note the key names (`DELETE`), as the User asked by voice. */
+  deleteNote(roomName: string, key: NoteKey): Promise<void>;
+  /** Changes the Note the key names (`PATCH`), as the User asked by voice. */
+  editNote(roomName: string, key: NoteKey, changes: NoteChanges): Promise<void>;
   /**
    * The end marker: every turn and Note of the Conversation has been sent,
    * so its Report may be written.
@@ -17,18 +27,21 @@ const ATTEMPTS = 3;
 /** A backend that hangs must not hold up the transcript's queue for long. */
 const REQUEST_TIMEOUT_MS = 5000;
 
+type Method = 'POST' | 'PATCH' | 'DELETE';
+
 /**
- * Whether one POST succeeded, and the HTTP status, if there was a response.
- * Without a body, the POST sends none.
+ * Whether one request succeeded, and the HTTP status, if there was a
+ * response. Without a body, the request sends none.
  */
-async function postOnce(
+async function requestOnce(
+  method: Method,
   url: URL,
   agentApiKey: string,
   body: unknown,
 ): Promise<{ ok: boolean; status?: number }> {
   try {
     const response = await fetch(url, {
-      method: 'POST',
+      method,
       headers: {
         Authorization: `Bearer ${agentApiKey}`,
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
@@ -44,7 +57,11 @@ async function postOnce(
   }
 }
 
-/** Never rejects: 3 attempts (retryDelayMs apart, default 300), then logs a warning and resolves. */
+/**
+ * Never rejects: 3 attempts (retryDelayMs apart, default 300), then logs a
+ * warning and resolves. The log carries the room, the route and the attempt,
+ * never a Note's English.
+ */
 export function createBackendClient(options: {
   backendUrl: string;
   agentApiKey: string;
@@ -52,17 +69,18 @@ export function createBackendClient(options: {
 }): BackendClient {
   const { backendUrl, agentApiKey, retryDelayMs = 300 } = options;
 
-  async function post(
+  async function send(
+    method: Method,
     roomName: string,
     route: 'turns' | 'notes' | 'end',
-    body?: TurnIngest | Note,
+    body?: TurnIngest | Note | NoteKey | NoteEditRequest,
   ): Promise<void> {
     const url = new URL(
       `/api/agent/conversations/${encodeURIComponent(roomName)}/${route}`,
       backendUrl,
     );
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-      const { ok, status } = await postOnce(url, agentApiKey, body);
+      const { ok, status } = await requestOnce(method, url, agentApiKey, body);
       if (ok) return;
       // Only the room, the status and the attempt: never the key or the text.
       log().warn(
@@ -76,9 +94,12 @@ export function createBackendClient(options: {
   }
 
   return {
-    sendTurn: (roomName, turn) => post(roomName, 'turns', turn),
-    sendNote: (roomName, note) => post(roomName, 'notes', note),
-    sendEnd: (roomName) => post(roomName, 'end'),
+    sendTurn: (roomName, turn) => send('POST', roomName, 'turns', turn),
+    sendNote: (roomName, note) => send('POST', roomName, 'notes', note),
+    deleteNote: (roomName, key) => send('DELETE', roomName, 'notes', key),
+    editNote: (roomName, key, changes) =>
+      send('PATCH', roomName, 'notes', { key, changes }),
+    sendEnd: (roomName) => send('POST', roomName, 'end'),
   };
 }
 
@@ -104,6 +125,9 @@ export function trackPendingSends(backend: BackendClient): {
     client: {
       sendTurn: (roomName, turn) => track(backend.sendTurn(roomName, turn)),
       sendNote: (roomName, note) => track(backend.sendNote(roomName, note)),
+      deleteNote: (roomName, key) => track(backend.deleteNote(roomName, key)),
+      editNote: (roomName, key, changes) =>
+        track(backend.editNote(roomName, key, changes)),
       sendEnd: (roomName) => track(backend.sendEnd(roomName)),
     },
     async settled() {

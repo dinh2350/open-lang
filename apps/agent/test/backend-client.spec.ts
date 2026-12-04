@@ -1,5 +1,5 @@
 import { initializeLogger } from '@livekit/agents';
-import type { Note, TurnIngest } from '@open-lang/shared';
+import type { Note, NoteChanges, NoteKey, TurnIngest } from '@open-lang/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createBackendClient,
@@ -24,6 +24,16 @@ const note: Note = {
   english: 'Yesterday I fixed the bug.',
   meaning: 'Quá khứ của fix là fixed.',
   said: 'Yesterday I fix the bug.',
+};
+
+const noteKey: NoteKey = {
+  kind: 'correction',
+  english: 'Yesterday I fixed the bug.',
+};
+
+const noteChanges: NoteChanges = {
+  english: 'Yesterday I fixed the build.',
+  meaning: 'Hôm qua tôi đã sửa bản dựng.',
 };
 
 describe('Backend client', () => {
@@ -146,6 +156,87 @@ describe('Backend client', () => {
     expect(log).toContain('conversation-123');
     expect(log).not.toContain(AGENT_API_KEY);
     expect(log).not.toContain(turn.text);
+  });
+
+  it('sends a delete as DELETE to the notes route with the bearer key and the key as JSON', async () => {
+    backend = await startFakeBackend([204]);
+    const client = createBackendClient({
+      backendUrl: backend.url,
+      agentApiKey: AGENT_API_KEY,
+    });
+
+    await client.deleteNote('conversation-123', noteKey);
+
+    expect(backend.requests).toEqual([
+      {
+        method: 'DELETE',
+        url: '/api/agent/conversations/conversation-123/notes',
+        authorization: `Bearer ${AGENT_API_KEY}`,
+        contentType: 'application/json',
+        body: noteKey,
+      },
+    ]);
+  });
+
+  it('sends an edit as PATCH with { key, changes }', async () => {
+    backend = await startFakeBackend([204]);
+    const client = createBackendClient({
+      backendUrl: backend.url,
+      agentApiKey: AGENT_API_KEY,
+    });
+
+    await client.editNote('conversation-123', noteKey, noteChanges);
+
+    expect(backend.requests).toEqual([
+      {
+        method: 'PATCH',
+        url: '/api/agent/conversations/conversation-123/notes',
+        authorization: `Bearer ${AGENT_API_KEY}`,
+        contentType: 'application/json',
+        body: { key: noteKey, changes: noteChanges },
+      },
+    ]);
+  });
+
+  it('retries a delete as it retries other sends', async () => {
+    backend = await startFakeBackend([503, 503, 204]);
+    const client = createBackendClient({
+      backendUrl: backend.url,
+      agentApiKey: AGENT_API_KEY,
+      retryDelayMs: 1,
+    });
+
+    await expect(
+      client.deleteNote('conversation-123', noteKey),
+    ).resolves.toBeUndefined();
+
+    expect(backend.requests.map(({ method }) => method)).toEqual([
+      'DELETE',
+      'DELETE',
+      'DELETE',
+    ]);
+    expect(backend.requests[2]?.body).toEqual(noteKey);
+  });
+
+  it('logs the room, the route and the attempt, never the English of the Note', async () => {
+    backend = await startFakeBackend([500, 500, 500, 500, 500, 500]);
+    const client = createBackendClient({
+      backendUrl: backend.url,
+      agentApiKey: AGENT_API_KEY,
+      retryDelayMs: 1,
+    });
+
+    await client.deleteNote('conversation-123', noteKey);
+    await client.editNote('conversation-123', noteKey, noteChanges);
+
+    const log = logLines.join('');
+    expect(log).toContain('conversation-123');
+    expect(log).toContain('"route":"notes"');
+    expect(log).toContain('"attempt":3');
+    expect(log).not.toContain(AGENT_API_KEY);
+    expect(log).not.toContain(noteKey.english);
+    expect(log).not.toContain(noteChanges.english);
+    expect(log).not.toContain(noteChanges.meaning);
   });
 
   it('gives up without throwing when the backend cannot be reached', async () => {

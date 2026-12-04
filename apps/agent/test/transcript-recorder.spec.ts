@@ -20,6 +20,8 @@ function stubBackend(
       return sendTurn(turn);
     }),
     sendNote: vi.fn(() => Promise.resolve()),
+    deleteNote: vi.fn(() => Promise.resolve()),
+    editNote: vi.fn(() => Promise.resolve()),
     sendEnd: vi.fn(() => Promise.resolve()),
   };
   return { backend, turns };
