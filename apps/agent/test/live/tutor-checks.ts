@@ -187,12 +187,14 @@ function panelsAskedFor(tutor: LiveTutor): string[] {
  * start with `panel:`, so `-t "panel:"` runs them alone.
  *
  * Whether Gemini Live calls the tool is up to the model, and it does not
- * every time: measured on 2026-12-04, about three tries of four, and less
- * when the User also asks it to say the sentence again
- * (`apps/agent/AGENTS.md`, "Controlling the side panel"). So the two checks
- * of what the tutor chooses to call have `PANEL_ATTEMPTS` fresh tutors each,
- * and pass when one of them passes: they fail when the tutor can no longer
- * do it, not when it does not do it every time.
+ * every time: measured on 2026-12-04, 12 tries of 12 when the User says they
+ * could not hear, and 6 of 12 for asking for the notes and then to close the
+ * panel (`apps/agent/AGENTS.md`, "Controlling the side panel"). So the two
+ * checks of what the tutor chooses to call have `PANEL_ATTEMPTS` fresh tutors
+ * each, and pass when one of them passes: they fail when the tutor can no
+ * longer do it, not when it does not do it every time. A pass does not show
+ * that the rate held; measure the rate again after a change to the
+ * instructions.
  */
 export const panelChecks: readonly TutorCheck[] = [
   {

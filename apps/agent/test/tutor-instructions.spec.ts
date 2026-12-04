@@ -124,10 +124,23 @@ describe('The tutor instructions', () => {
     );
   });
 
-  it('tells the tutor never to open or close the panel on its own, nor when it saves a note', () => {
+  it('tells the tutor never to open or close the panel on its own, and that a note is no reason to open it', () => {
     expect(TUTOR_INSTRUCTIONS).toMatch(
-      /Never open or close the panel on your own, and never when you save a note/,
+      /Never open or close the panel on your own/,
     );
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /Saving a note is not a reason to open the panel/,
+    );
+  });
+
+  it('does not forbid the panel in a turn that saves a note, which a sentence the User could not hear needs', () => {
+    // The missed-sentence rule saves a note and the panel rule opens the
+    // transcript, in the same turn: no line may forbid the one for the other.
+    for (const order of ['after-speaking', 'before-speaking'] as const) {
+      expect(tutorInstructions(order)).not.toMatch(
+        /never when you save a note/i,
+      );
+    }
   });
 
   it('says a plain request to repeat is not a missed sentence', () => {
