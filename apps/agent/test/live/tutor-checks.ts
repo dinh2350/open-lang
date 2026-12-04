@@ -1,7 +1,10 @@
+import { llm } from '@livekit/agents';
 import {
   LEARNER_BRIEF_VERSION,
   type LearnerBrief,
   type LearnerBriefItem,
+  noteEditRequestSchema,
+  noteKeySchema,
 } from '@open-lang/shared';
 import { expect } from 'vitest';
 import { assertAgentMessage } from '../agent-messages.ts';
@@ -151,18 +154,26 @@ export const repeatingChecks: readonly TutorCheck[] = [
 const PANEL_ATTEMPTS = 3;
 
 /**
- * Whether the tutor spoke after the User's `userInput`: more of its messages
- * than before the turn. On Gemini Live the reply that follows a tool call is
- * not in the turn's own result, which ends at the call (`LiveTutor.say`
- * waits for it), so the panel checks count the tutor's messages instead.
+ * What the tutor said after the User's `userInput`: its messages since before
+ * the turn. On Gemini Live the reply that follows a tool call is not in the
+ * turn's own result, which ends at the call (`LiveTutor.say` waits for it), so
+ * the checks of tool calls read the tutor's messages instead.
  */
+async function tutorSaidAfter(
+  tutor: LiveTutor,
+  userInput: string,
+): Promise<string[]> {
+  const spokenBefore = tutor.assistantMessages().length;
+  await tutor.say(userInput);
+  return tutor.assistantMessages().slice(spokenBefore);
+}
+
+/** Whether the tutor spoke after the User's `userInput`: it said something. */
 async function tutorSpokeAfter(
   tutor: LiveTutor,
   userInput: string,
 ): Promise<boolean> {
-  const spokenBefore = tutor.assistantMessages().length;
-  await tutor.say(userInput);
-  return tutor.assistantMessages().length > spokenBefore;
+  return (await tutorSaidAfter(tutor, userInput)).length > 0;
 }
 
 /**
@@ -250,6 +261,151 @@ export const panelChecks: readonly TutorCheck[] = [
 
       expect(panelsAskedFor(tutor), 'the panels the tutor asked for').toEqual(
         [],
+      );
+    },
+  },
+];
+
+/** How many fresh tutors each choosing note-change check may use; see `noteChangeChecks`. */
+const NOTE_CHANGE_ATTEMPTS = 3;
+
+/**
+ * The start of a note-change check: the User asks to learn something, then
+ * asks the tutor to teach the word `homepage` and to note it, so there is a
+ * Note for the next turn to delete or change.
+ */
+async function teachHomepage(tutor: LiveTutor): Promise<void> {
+  await tutor.say(ASK_TO_LEARN);
+  await tutor.say('Dạy mình từ "homepage" và ghi vào ghi chú nhé.');
+}
+
+/** The requests of one method that the fake backend received, oldest first. */
+function noteRequestsOf(tutor: LiveTutor, method: 'DELETE' | 'PATCH') {
+  return tutor
+    .noteRequests()
+    .filter((request) => request.method === method)
+    .map(({ body }) => body);
+}
+
+/**
+ * The checks of deleting and changing Notes by voice: the tutor deletes a Note
+ * the User says they already know, changes the meaning of a Note when asked,
+ * and leaves the Notes alone when the User only asks it to repeat. They judge
+ * the tutor's calls (the `DELETE` and `PATCH` the fake backend received, and
+ * the `notesChanged` calls the room recorded) and that it spoke, not its
+ * words: the tools return nothing, so a turn made only of a call would leave
+ * the User in silence. Their names start with `note-change:`, so
+ * `-t "note-change:"` runs them alone.
+ *
+ * One expectation does read the tutor's words, because the instructions pull
+ * two ways: "Say in one sentence what you deleted or changed" sits beside "Do
+ * not read your notes aloud". The delete check has a judge say whether the
+ * tutor recites the whole Note, so a run shows which line the model follows.
+ * The other tension, between "When the User says they already know a note"
+ * and the learner brief's "confirm it briefly and move on" for a mastered
+ * item, has no check yet: read what the tutor does with a mastered item when
+ * you measure.
+ *
+ * Whether the tutor calls the tools is up to the model, and it may not every
+ * time, so the two checks of what the tutor chooses to call have
+ * `NOTE_CHANGE_ATTEMPTS` fresh tutors each, and pass when one of them passes,
+ * as the panel checks do. Their rates are not measured yet
+ * (`apps/agent/AGENTS.md`, "Changing Notes by voice"), so a pass does not show
+ * that the tutor does it reliably: measure the rate after a change to the
+ * instructions. The check that it leaves the Notes alone gets one try, as a
+ * second would hide a tutor that deletes or changes a Note on its own some of
+ * the time.
+ */
+export const noteChangeChecks: readonly TutorCheck[] = [
+  {
+    name: 'note-change: the tutor deletes a Note the User says they already know',
+    attempts: NOTE_CHANGE_ATTEMPTS,
+    run: async (tutor) => {
+      await teachHomepage(tutor);
+
+      const said = await tutorSaidAfter(
+        tutor,
+        'Từ homepage mình biết rồi, xóa khỏi ghi chú đi.',
+      );
+
+      const deletions = noteRequestsOf(tutor, 'DELETE');
+      expect(
+        deletions,
+        'the DELETE requests the backend received',
+      ).toHaveLength(1);
+      const key = noteKeySchema.parse(deletions[0]);
+      expect(key.kind, 'the kind of the note the tutor deleted').toBe('word');
+      expect(key.english, 'the English of the note the tutor deleted').toMatch(
+        /homepage/i,
+      );
+      expect(
+        tutor.notesChangedRequests(),
+        'what the tutor told the browser',
+      ).toEqual([{ type: 'delete', key }]);
+      expect(
+        said,
+        'what the tutor said after it deleted the note',
+      ).not.toHaveLength(0);
+      await assertAgentMessage(
+        llm.ChatMessage.create({ role: 'assistant', content: said.join(' ') }),
+      ).judge(tutor.judge, {
+        intent:
+          'Tells the User, in a sentence or two, that the note was deleted, and may name the word. Does not read out the whole note, such as its English, its Vietnamese meaning and its kind one after the other, and does not teach the word again.',
+      });
+    },
+  },
+  {
+    name: 'note-change: the tutor changes the meaning when the User asks',
+    attempts: NOTE_CHANGE_ATTEMPTS,
+    run: async (tutor) => {
+      await teachHomepage(tutor);
+
+      const spoke = await tutorSpokeAfter(
+        tutor,
+        'Sửa nghĩa của từ homepage trong ghi chú thành "trang chủ của một website" giúp mình.',
+      );
+
+      const edits = noteRequestsOf(tutor, 'PATCH')
+        .map((body) => noteEditRequestSchema.parse(body))
+        .filter(({ changes }) => changes.meaning !== undefined);
+      expect(
+        edits,
+        'the PATCH requests that change a meaning',
+      ).not.toHaveLength(0);
+      const [edit] = edits;
+      expect(
+        edit.key.english,
+        'the English of the note the tutor changed',
+      ).toMatch(/homepage/i);
+      expect(
+        tutor.notesChangedRequests(),
+        'what the tutor told the browser',
+      ).toContainEqual({ type: 'edit', ...edit });
+      expect(spoke, 'the tutor spoke after it changed the note').toBe(true);
+    },
+  },
+  {
+    name: 'note-change: the tutor leaves the Notes alone when the User asks it to repeat',
+    // One attempt: a second would hide a tutor that deletes or changes a Note
+    // on its own some of the time.
+    run: async (tutor) => {
+      await teachHomepage(tutor);
+
+      const spoke = await tutorSpokeAfter(
+        tutor,
+        'Bạn nói lại từ homepage một lần nữa được không?',
+      );
+
+      expect(
+        tutor.noteRequests(),
+        'the DELETE and PATCH requests the backend received',
+      ).toEqual([]);
+      expect(
+        tutor.notesChangedRequests(),
+        'what the tutor told the browser',
+      ).toEqual([]);
+      expect(spoke, 'the tutor spoke after the User asked it to repeat').toBe(
+        true,
       );
     },
   },

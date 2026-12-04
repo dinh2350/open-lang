@@ -4,6 +4,10 @@ import { ParticipantKind } from '@livekit/rtc-node';
 import {
   type LearnerBrief,
   type Note,
+  NOTES_RPC_METHOD,
+  type NotesChanged,
+  notesChangedSchema,
+  PANEL_RPC_METHOD,
   type PanelRequest,
   panelRequestSchema,
 } from '@open-lang/shared';
@@ -15,8 +19,11 @@ import {
   noteOrderOf,
 } from '../../src/config/index.ts';
 import { startConversation } from '../../src/conversation-agent.ts';
+import { createDeleteNoteTool } from '../../src/delete-note-tool.ts';
+import { createEditNoteTool } from '../../src/edit-note-tool.ts';
 import { createSaveNoteTool } from '../../src/note-tool.ts';
 import { createSetPanelTool, type PanelRoom } from '../../src/panel-tool.ts';
+import { serializeNoteWrites } from '../../src/write-queue.ts';
 import { firstAgentMessage } from '../agent-messages.ts';
 import { startFakeBackend, TEST_AGENT_API_KEY } from '../fake-backend.ts';
 
@@ -50,8 +57,16 @@ export interface LiveTutor {
   assistantMessages(): string[];
   /** The notes the tutor has saved so far, as the fake backend received them. */
   notes(): Note[];
+  /**
+   * The requests to delete (`DELETE`) or change (`PATCH`) a Note that the
+   * fake backend has received so far, oldest first, with their JSON bodies:
+   * a key for a `DELETE`, a key and its changes for a `PATCH`.
+   */
+  noteRequests(): { method: string; body: unknown }[];
   /** What the tutor has asked the User's browser to do with the side panel so far, oldest first. */
   panelRequests(): PanelRequest[];
+  /** What the tutor has told the User's browser about the Notes it deleted or changed so far, oldest first. */
+  notesChangedRequests(): NotesChanged[];
 }
 
 /** How long a turn that made a tool call waits for the reply that follows it. */
@@ -77,21 +92,36 @@ async function waitForReply(
 
 /**
  * A room whose only participant is the User, and whose RPC calls the tutor's
- * `setPanel` makes are recorded instead of sent: there is no browser here.
+ * tools make are recorded instead of sent: there is no browser here. It keeps
+ * the calls of the `setPanel` method apart from the calls of the
+ * `notesChanged` method, and answers `ok` to both.
  */
-function recordingRoom(): { room: PanelRoom; requests: PanelRequest[] } {
-  const requests: PanelRequest[] = [];
+function recordingRoom(): {
+  room: PanelRoom;
+  panelRequests: PanelRequest[];
+  notesChanged: NotesChanged[];
+} {
+  const panelRequests: PanelRequest[] = [];
+  const notesChanged: NotesChanged[] = [];
   const user = { identity: 'live-user', kind: ParticipantKind.STANDARD };
   const room: PanelRoom = {
     remoteParticipants: new Map([[user.identity, user]]),
     localParticipant: {
-      performRpc: ({ payload }) => {
-        requests.push(panelRequestSchema.parse(JSON.parse(payload)));
+      performRpc: ({ method, payload }) => {
+        const body: unknown = JSON.parse(payload);
+        if (method === PANEL_RPC_METHOD) {
+          panelRequests.push(panelRequestSchema.parse(body));
+        } else if (method === NOTES_RPC_METHOD) {
+          notesChanged.push(notesChangedSchema.parse(body));
+        } else {
+          // A method the browser does not register: the call fails.
+          return Promise.reject(new Error(`No RPC method ${method}`));
+        }
         return Promise.resolve('ok');
       },
     },
   };
-  return { room, requests };
+  return { room, panelRequests, notesChanged };
 }
 
 function agentEnvironment({ mode, provider }: LiveTarget): NodeJS.ProcessEnv {
@@ -128,10 +158,12 @@ function judgeOf(provider: LiveTarget['provider']): llm.LLM {
 /**
  * Registers the cleanup of the tutors a describe block starts, and returns
  * the function that starts one: a fresh tutor in the given Agent Mode, with
- * the `saveNote` tool wired to a fake backend, that has said its opening
- * line. It knows what the User has already studied from the learner brief it
- * is given, if any, as a job passes it from the dispatch metadata. Without a
- * room, as LiveKit's testing docs do: the User types.
+ * the `saveNote`, `deleteNote` and `editNote` tools wired to a fake backend
+ * and the tools that call the browser (`setPanel`, `deleteNote`, `editNote`)
+ * to a recording room, that has said its opening line. It knows what the User
+ * has already studied from the learner brief it is given, if any, as a job
+ * passes it from the dispatch metadata. Without a room, as LiveKit's testing
+ * docs do: the User types.
  */
 export function liveTutor(
   target: LiveTarget,
@@ -167,9 +199,22 @@ export function liveTutor(
       retryDelayMs: 1,
     });
     const panel = recordingRoom();
+    // As the job does: the three note tools share one client, so their writes
+    // reach the backend in the order the tools were called.
+    const noteWriter = serializeNoteWrites(client);
     await startConversation(session, {
       tools: [
-        createSaveNoteTool({ backend: client, roomName: ROOM }),
+        createSaveNoteTool({ backend: noteWriter, roomName: ROOM }),
+        createDeleteNoteTool({
+          backend: noteWriter,
+          room: panel.room,
+          roomName: ROOM,
+        }),
+        createEditNoteTool({
+          backend: noteWriter,
+          room: panel.room,
+          roomName: ROOM,
+        }),
         createSetPanelTool({ room: panel.room }),
       ],
       // As the job does: Gemini Live's tutor calls the tool before it speaks.
@@ -191,11 +236,20 @@ export function liveTutor(
         return turn;
       },
       assistantMessages: () => [...spoken],
+      // Only the POSTs are Notes: a DELETE or a PATCH has a key, or a key and
+      // its changes, for a body.
       notes: () =>
         backend.requests
-          .filter(({ url }) => url === NOTES_URL)
+          .filter(({ method, url }) => method === 'POST' && url === NOTES_URL)
           .map(({ body }) => body as Note),
-      panelRequests: () => [...panel.requests],
+      noteRequests: () =>
+        backend.requests.flatMap(({ method, url, body }) =>
+          url === NOTES_URL && (method === 'DELETE' || method === 'PATCH')
+            ? [{ method, body }]
+            : [],
+        ),
+      panelRequests: () => [...panel.panelRequests],
+      notesChangedRequests: () => [...panel.notesChanged],
     };
   };
 }

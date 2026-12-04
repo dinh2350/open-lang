@@ -7,6 +7,7 @@ import { liveTutor } from './live-tutor.ts';
 import {
   basicChecks,
   learnerBriefChecks,
+  noteChangeChecks,
   panelChecks,
   runCheck,
 } from './tutor-checks.ts';
@@ -16,11 +17,15 @@ describe.skipIf(!hasGoogleCredentials(process.env))(
   () => {
     const start = liveTutor({ mode: 'realtime', provider: 'google' });
 
-    it.each([...basicChecks, ...learnerBriefChecks, ...panelChecks])(
-      '$name',
-      async (check) => {
-        await expect(runCheck(check, start)).resolves.toBeUndefined();
-      },
-    );
+    // The note-change checks (`-t "note-change:"`) run on Gemini Live only: no
+    // other target has been tried with them.
+    it.each([
+      ...basicChecks,
+      ...learnerBriefChecks,
+      ...panelChecks,
+      ...noteChangeChecks,
+    ])('$name', async (check) => {
+      await expect(runCheck(check, start)).resolves.toBeUndefined();
+    });
   },
 );
