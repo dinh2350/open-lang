@@ -549,7 +549,8 @@ open-lang/
               backend dùng NestJS 12.5 và chưa có thư viện queue nào (<a
                 href="#ev-compose"
                 >Compose chưa có Redis</a
-              >). Test backend hiện chạy app thật trên Postgres thật, và
+              >). Test backend hiện chạy app thật trên một Postgres tạm do
+              Testcontainers bật (cần Docker, không cần Compose đang chạy), và
               <code>pnpm test:e2e</code> tự chạy
               <code>docker compose up --wait</code> (<a href="#ev-test-infra"
                 >hạ tầng test</a
@@ -686,11 +687,14 @@ open-lang/
               khác ở đó.
             </li>
             <li>
-              <b>Test dùng Redis thật trên Compose,</b> như Postgres hôm nay,
-              mỗi worker test một <code>prefix</code> BullMQ riêng. Hệ quả:
-              <code>pnpm check</code> và <code>pnpm sonar</code> cần Redis chạy
-              sẵn. Các test cũ đăng Note rồi đọc ngay sẽ phải chờ hàng đợi cạn
-              (một helper chung), vì Note giờ nhất quán sau một khoảng ngắn.
+              <b>Test dùng Redis thật, bật tạm bằng Testcontainers,</b> như
+              Postgres hôm nay: một Redis tạm cho cả lần chạy, mỗi app test một
+              <code>prefix</code> BullMQ riêng. Hệ quả:
+              <code>pnpm check</code> và <code>pnpm sonar</code> vẫn chỉ cần
+              Docker, không cần Redis trên Compose đang chạy. Chỉ
+              <code>pnpm test:e2e</code> dùng Redis của Compose. Các test cũ
+              đăng Note rồi đọc ngay sẽ phải chờ hàng đợi cạn (một helper
+              chung), vì Note giờ nhất quán sau một khoảng ngắn.
             </li>
             <li>
               <b>Chỉ trong lúc buổi học còn mở:</b> sau khi kết thúc không còn
@@ -1220,9 +1224,12 @@ open-lang/
           </blockquote>
         </article>
         <article id="ev-test-infra">
-          <h3>Test và e2e dựa vào Docker Compose</h3>
+          <h3>Test backend dùng Testcontainers; e2e dùng Docker Compose</h3>
           <p class="src">
             Nguồn:
+            <a href="../../../apps/backend/test/database/global-setup.ts"
+              >global-setup.ts</a
+            >,
             <a href="../../../apps/backend/test/support/test-app.ts"
               >test-app.ts</a
             >, <a href="../../../package.json">package.json</a>,
@@ -1230,9 +1237,11 @@ open-lang/
             · 2026-12-04
           </p>
           <blockquote>
-            “Starts the real application module, configured as
-            <code>main.ts</code> does, against <code>testEnv</code> and this
-            worker's test database.” ·
+            “Starts one throwaway Postgres for the backend's tests and applies
+            the migrations once, to a template database.” (global-setup, bằng
+            <code>PostgreSqlContainer</code> của Testcontainers) · “Starts the
+            real application module, configured as <code>main.ts</code> does,
+            against <code>testEnv</code> and this worker's test database.” ·
             <code
               >"test:e2e": "docker compose up --detach --wait &amp;&amp;
               …"</code
