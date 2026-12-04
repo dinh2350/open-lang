@@ -71,6 +71,17 @@ export {
   type StoredNote,
 } from './note.ts';
 export {
+  changeNote,
+  findNote,
+  normalizeKey,
+  noteChangesSchema,
+  noteKeySchema,
+  type NoteChangeResult,
+  type NoteChanges,
+  type NoteKey,
+  type NoteLookup,
+} from './note-changes.ts';
+export {
   PANEL_RPC_METHOD,
   PANEL_VALUES,
   panelRequestSchema,

@@ -1,6 +1,7 @@
 import {
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
+  normalizeKey,
   type LearnerBrief,
   type NoteKind,
 } from '@open-lang/shared';
@@ -22,7 +23,6 @@ import {
 import {
   applyOutcome,
   newSchedule,
-  normalizeKey,
   statusOf,
   type Outcome,
 } from './spacing.js';

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyOutcome,
-  newSchedule,
-  normalizeKey,
-  statusOf,
-} from '../src/learner/spacing.js';
+import { applyOutcome, newSchedule, statusOf } from '../src/learner/spacing.js';
 
 const DAY = 86_400_000;
 const at = (days: number) => new Date(Date.UTC(2026, 10, 23) + days * DAY);
@@ -91,35 +86,5 @@ describe('learner spacing', () => {
     expect(statusOf(schedule(8, 15), new Date(at(23).getTime() + 1))).toBe(
       'learning',
     );
-  });
-
-  it.each([
-    [
-      "  I'd like to Reschedule the meeting. ",
-      "i'd like to reschedule the meeting",
-    ],
-    ['Deadline!', 'deadline'],
-    ['a   b\nc', 'a b c'],
-    ['Hello, world ... ', 'hello, world'],
-    ['Really?!', 'really'],
-    [
-      'I’d like to reschedule the meeting',
-      "i'd like to reschedule the meeting",
-    ],
-    [
-      "I'd like to reschedule the meeting.",
-      "i'd like to reschedule the meeting",
-    ],
-    ['“Deadline”', 'deadline'],
-    ['"Deadline."', 'deadline'],
-    ["'agenda'", 'agenda'],
-    ['wait…', 'wait'],
-    ['as follows:', 'as follows'],
-    ['see you then;', 'see you then'],
-    ['Don’t worry', "don't worry"],
-    ['Ａgenda', 'agenda'],
-    ['?!… "', ''],
-  ])('normalizeKey(%j) is %j', (english, key) => {
-    expect(normalizeKey(english)).toBe(key);
   });
 });

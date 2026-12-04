@@ -8,16 +8,6 @@ export const INTERVAL_GROWTH_FACTOR = 2;
 export const MASTERED_INTERVAL_DAYS = 7;
 
 const MILLISECONDS_PER_DAY = 86_400_000;
-/** Quotes around an item, which carry no part of it. */
-const QUOTES = ['"', "'"];
-/** What may come before an item and carries no part of it. */
-const LEADING_NOISE = new Set([' ', ...QUOTES]);
-/**
- * What may come after an item and carries no part of it: what ends a
- * sentence or a clause, and closing quotes. NFKC has already turned `…` into
- * three dots.
- */
-const TRAILING_NOISE = new Set([' ', '.', '!', '?', ',', ';', ':', ...QUOTES]);
 
 /** When an item is next due, and how far apart its reviews are now. */
 export interface Schedule {
@@ -39,26 +29,6 @@ function scheduleFrom(at: Date, intervalDays: number): Schedule {
     intervalDays,
     dueAt: new Date(at.getTime() + intervalDays * MILLISECONDS_PER_DAY),
   };
-}
-
-/**
- * The key two spellings of the same English item share: Unicode forms,
- * typographic quotes, case, runs of whitespace, surrounding quotes and the
- * punctuation that ends a sentence do not tell items apart. Punctuation
- * inside the item stays. Notes are written by models, which mix `’` and `'`.
- */
-export function normalizeKey(english: string): string {
-  const spaced = english
-    .normalize('NFKC')
-    .replaceAll(/[‘’]/g, "'")
-    .replaceAll(/[“”]/g, '"')
-    .toLowerCase()
-    .replaceAll(/\s+/g, ' ');
-  let end = spaced.length;
-  while (end > 0 && TRAILING_NOISE.has(spaced.charAt(end - 1))) end--;
-  let start = 0;
-  while (start < end && LEADING_NOISE.has(spaced.charAt(start))) start++;
-  return spaced.slice(start, end);
 }
 
 export function newSchedule(at: Date): Schedule {

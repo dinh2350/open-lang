@@ -1,4 +1,4 @@
-import type { AuthResponse, Note } from '@open-lang/shared';
+import { normalizeKey, type AuthResponse, type Note } from '@open-lang/shared';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,6 @@ import {
   type LearnerJudgment,
 } from '../src/learner/learner-model.js';
 import { LearnerService } from '../src/learner/learner.service.js';
-import { normalizeKey } from '../src/learner/spacing.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { day, endedConversation, learnerItemData } from './support/learner.js';
 import { startTestApp, stopTestApp } from './support/test-app.js';
