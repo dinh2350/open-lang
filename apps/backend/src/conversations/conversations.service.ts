@@ -1,16 +1,21 @@
 import {
+  changeNote,
   conversationDetailSchema,
   conversationSummarySchema,
+  findNote,
   MAX_NOTES_PER_CONVERSATION,
   type ConversationDetail,
   type ConversationSummary,
   type Note,
+  type NoteChanges,
+  type NoteKey,
   type ReportStatus,
   type StoredNote,
   type TurnIngest,
   type User,
 } from '@open-lang/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { LearnerService } from '../learner/learner.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { conversationDurationSeconds } from '../reports/fluency.js';
@@ -30,6 +35,28 @@ const summarySelect = {
   // Counted in the same query, so a list of Conversations does not ask once for each.
   _count: { select: { notes: true } },
 } as const;
+
+/** How the Agent's request to delete or change a Note ended. */
+export type NoteChangeOutcome =
+  'done' | 'not-found' | 'ambiguous' | 'collision' | 'invalid';
+
+/** Whether Postgres refused a write because it breaks a unique key. */
+function isUniqueConstraintViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
+
+/** The fields of `after` that differ from `before`: all a change has to write. */
+function changedFields(before: Note, after: Note): Partial<Note> {
+  const changed: Partial<Note> = {};
+  if (after.kind !== before.kind) changed.kind = after.kind;
+  if (after.english !== before.english) changed.english = after.english;
+  if (after.meaning !== before.meaning) changed.meaning = after.meaning;
+  if (after.said !== before.said) changed.said = after.said;
+  return changed;
+}
 
 /** The Conversations of Users. */
 @Injectable()
@@ -177,6 +204,55 @@ export class ConversationsService {
   }
 
   /**
+   * Deletes the Note the key names from the Conversation in the room: `done`,
+   * or `not-found` or `ambiguous` and nothing is deleted. Only the Notes of
+   * that Conversation count. `404` when no Conversation was created for the room.
+   */
+  async deleteNote(roomName: string, key: NoteKey): Promise<NoteChangeOutcome> {
+    const { id: conversationId } = await this.conversationOf(roomName);
+    const lookup = findNote(await this.storedNotesOf(conversationId), key);
+    if (lookup.status !== 'found') {
+      return this.settled(roomName, 'delete', lookup.status);
+    }
+    await this.prisma.note.delete({ where: { id: lookup.note.id } });
+    return this.settled(roomName, 'delete', 'done');
+  }
+
+  /**
+   * Changes the Note the key names in the Conversation in the room, as
+   * `changeNote` decides; only the fields that differ are written. Anything
+   * but `done` leaves the Note as it was. Never adds a Note, so a full
+   * Conversation can be edited. `404` when no Conversation was created for the room.
+   */
+  async editNote(
+    roomName: string,
+    key: NoteKey,
+    changes: NoteChanges,
+  ): Promise<NoteChangeOutcome> {
+    const { id: conversationId } = await this.conversationOf(roomName);
+    const notes = await this.storedNotesOf(conversationId);
+    const lookup = findNote(notes, key);
+    if (lookup.status !== 'found') {
+      return this.settled(roomName, 'edit', lookup.status);
+    }
+    const result = changeNote(notes, key, changes);
+    if (result.status !== 'changed') {
+      return this.settled(roomName, 'edit', result.status);
+    }
+    try {
+      await this.prisma.note.update({
+        where: { id: lookup.note.id },
+        data: changedFields(lookup.note, result.note),
+      });
+    } catch (error) {
+      // A twin written after the Notes were read: the unique key catches it.
+      if (!isUniqueConstraintViolation(error)) throw error;
+      return this.settled(roomName, 'edit', 'collision');
+    }
+    return this.settled(roomName, 'edit', 'done');
+  }
+
+  /**
    * Stores the end marker of the Conversation in the room: the Agent has sent
    * all it had. Only the first marker counts; a repeat changes nothing.
    */
@@ -189,6 +265,30 @@ export class ConversationsService {
     // Whether or not this call set the end: processing is idempotent. Not
     // awaited, so the Agent's request does not wait for the model; it never rejects.
     void this.learner.processPending(userId);
+  }
+
+  /** The Conversation's Notes with what the rules of `note-changes` read. */
+  private storedNotesOf(conversationId: string) {
+    return this.prisma.note.findMany({
+      where: { conversationId },
+      select: {
+        id: true,
+        kind: true,
+        english: true,
+        meaning: true,
+        said: true,
+      },
+    });
+  }
+
+  /** Logs how a change ended, with the room and the outcome only, never a Note's text. */
+  private settled(
+    roomName: string,
+    action: 'delete' | 'edit',
+    outcome: NoteChangeOutcome,
+  ): NoteChangeOutcome {
+    this.logger.log(`A Note ${action} in room ${roomName} ended: ${outcome}.`);
+    return outcome;
   }
 
   /** `404` when no Conversation was created for the room. */
