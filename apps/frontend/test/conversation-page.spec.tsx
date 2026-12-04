@@ -86,6 +86,21 @@ async function nextPoll(): Promise<void> {
   });
 }
 
+/**
+ * The tutor asks the browser to set the side panel, as the Agent's
+ * `setPanel` tool does, and gives the browser's answer.
+ */
+async function tutorSetsPanel(
+  liveKit: ReturnType<typeof createUnconnectedRoom>,
+  panel: string,
+): Promise<string> {
+  let answer = '';
+  await act(async () => {
+    answer = await liveKit.agentCalls('setPanel', JSON.stringify({ panel }));
+  });
+  return answer;
+}
+
 describe('Conversation page', () => {
   it('shows the Start panel, and nothing to choose, before the Conversation starts', () => {
     renderConversationPage(createUnconnectedRoom());
@@ -686,5 +701,163 @@ describe('Conversation page', () => {
       expect(onEnded).toHaveBeenCalled();
     });
     expect(onEnded).toHaveBeenCalledExactlyOnceWith(liveKit.room.name);
+  });
+
+  describe('The tutor controls the side panel', () => {
+    it('registers setPanel as soon as the Conversation starts, before the Room has joined', async () => {
+      const liveKit = createUnconnectedRoom();
+      liveKit.holdConnections();
+      renderConversationPage(liveKit);
+
+      await pressStart();
+
+      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+    });
+
+    it('drops setPanel when the Conversation ends', async () => {
+      const onEnded = vi.fn();
+      const liveKit = await startLesson(onEnded);
+      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }));
+
+      await waitFor(() => {
+        expect(onEnded).toHaveBeenCalled();
+      });
+      expect(liveKit.rpcMethods()).toEqual([]);
+    });
+
+    it('shows Cuộc nói, then Ghi chú, then closes the panel as the tutor asks', async () => {
+      const liveKit = await startLesson();
+      expect(panelIsOpen()).toBe(false);
+
+      await expect(tutorSetsPanel(liveKit, 'transcript')).resolves.toBe('ok');
+      expect(panelIsOpen()).toBe(true);
+      expect(screen.getByRole('tab', { name: 'Cuộc nói' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+      await expect(tutorSetsPanel(liveKit, 'notes')).resolves.toBe('ok');
+      expect(panelIsOpen()).toBe(true);
+      expect(screen.getByRole('tab', { name: /^Ghi chú/ })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+      await expect(tutorSetsPanel(liveKit, 'closed')).resolves.toBe('ok');
+      expect(panelIsOpen()).toBe(false);
+    });
+
+    it('agrees with the buttons: the Cuộc nói button shows it open, and closes it', async () => {
+      const liveKit = await startLesson();
+      await tutorSetsPanel(liveKit, 'transcript');
+      const transcriptButton = screen.getByRole('button', {
+        name: 'Cuộc nói',
+      });
+      expect(transcriptButton).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(transcriptButton);
+
+      expect(panelIsOpen()).toBe(false);
+      expect(transcriptButton).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('keeps an open panel open when asked again, and a closed one closed', async () => {
+      const liveKit = await startLesson();
+
+      await tutorSetsPanel(liveKit, 'transcript');
+      await tutorSetsPanel(liveKit, 'transcript');
+      expect(panelIsOpen()).toBe(true);
+
+      await tutorSetsPanel(liveKit, 'closed');
+      await tutorSetsPanel(liveKit, 'closed');
+      expect(panelIsOpen()).toBe(false);
+    });
+
+    it.each(['{"panel":"sidebar"}', 'not json', ''])(
+      'answers a request it does not understand (%j) with an error and leaves the panel alone',
+      async (payload) => {
+        const liveKit = await startLesson();
+
+        // A closed panel stays closed ...
+        await act(async () => {
+          await expect(
+            liveKit.agentCalls('setPanel', payload),
+          ).rejects.toMatchObject({ code: 2001 });
+        });
+        expect(panelIsOpen()).toBe(false);
+
+        // ... and an open one stays open, on its own tab.
+        await userEvent.click(screen.getByRole('button', { name: 'Cuộc nói' }));
+        await act(async () => {
+          await expect(
+            liveKit.agentCalls('setPanel', payload),
+          ).rejects.toMatchObject({ code: 2001 });
+        });
+        expect(panelIsOpen()).toBe(true);
+        expect(screen.getByRole('tab', { name: 'Cuộc nói' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+      },
+    );
+
+    it('leaves the panel closed when a Note arrives', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const liveKit = await startLesson();
+
+      // The room's name, not a fixed one: it follows the Room Tokens issued.
+      backendHasNotes(liveKit.room.name, [
+        noteOf('phrase', 'That makes sense.'),
+      ]);
+      await nextPoll();
+
+      // The badge says there is a Note, in blue; the panel does not move.
+      await waitFor(() => {
+        expect(noteCountBadge('1')).toHaveAttribute('data-variant', 'blue');
+      });
+      expect(panelIsOpen()).toBe(false);
+    });
+
+    it('registers setPanel once for each Conversation, also in strict mode', async () => {
+      const liveKit = createUnconnectedRoom();
+      render(
+        <StrictMode>
+          {withQueryClient(
+            <ConversationPage
+              room={liveKit.room}
+              agentJoinTimeoutMilliseconds={15_000}
+              onEnded={vi.fn()}
+            />,
+          )}
+        </StrictMode>,
+      );
+
+      await pressStart();
+      act(() => {
+        liveKit.agentJoins();
+      });
+      await screen.findByRole('button', { name: 'Tắt mic' });
+      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+      await expect(tutorSetsPanel(liveKit, 'transcript')).resolves.toBe('ok');
+      await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }));
+      await waitFor(() => {
+        expect(liveKit.rpcMethods()).toEqual([]);
+      });
+
+      // The next Conversation, in the same Room.
+      await pressStart();
+      act(() => {
+        liveKit.agentJoins();
+      });
+      await screen.findByRole('button', { name: 'Tắt mic' });
+      expect(liveKit.rpcMethods()).toEqual(['setPanel']);
+      await expect(tutorSetsPanel(liveKit, 'notes')).resolves.toBe('ok');
+      expect(panelIsOpen()).toBe(true);
+    });
   });
 });

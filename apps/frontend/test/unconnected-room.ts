@@ -7,6 +7,7 @@ import {
   RemoteParticipant,
   Room,
   RoomEvent,
+  type RpcInvocationData,
   Track,
   TrackPublication,
   type TextStreamHandler,
@@ -118,6 +119,22 @@ export function createUnconnectedRoom() {
   vi.spyOn(room, 'unregisterTextStreamHandler').mockImplementation((topic) => {
     textStreamHandlers.delete(topic);
   });
+  // Whoever answers each RPC method, as the Room keeps them. A Room refuses a
+  // second registration of one method, and so does this one.
+  const rpcHandlers = new Map<
+    string,
+    (data: RpcInvocationData) => Promise<string>
+  >();
+  vi.spyOn(room, 'registerRpcMethod').mockImplementation((method, handler) => {
+    if (rpcHandlers.has(method)) {
+      throw new Error(`The RPC method ${method} is already registered`);
+    }
+    rpcHandlers.set(method, handler);
+  });
+  vi.spyOn(room, 'unregisterRpcMethod').mockImplementation((method) => {
+    rpcHandlers.delete(method);
+  });
+  let rpcCalls = 0;
   let transcriptionStreams = 0;
   /**
    * A transcription text stream reaches the Room, as LiveKit's agent
@@ -200,6 +217,29 @@ export function createUnconnectedRoom() {
     /** From now on, joining a room never completes. */
     holdConnections(): void {
       connectionsHeld = true;
+    },
+    /** The names of the RPC methods the Room answers now. */
+    rpcMethods: (): readonly string[] => [...rpcHandlers.keys()],
+    /**
+     * The Agent calls the RPC method `method` on the Room, as the LiveKit
+     * server delivers a call: the Room's handler answers with a string, or
+     * with the error it throws. With no handler for the method the call is
+     * refused, as a Room refuses it.
+     */
+    agentCalls(method: string, payload: string): Promise<string> {
+      const handler = rpcHandlers.get(method);
+      if (handler === undefined) {
+        return Promise.reject(
+          new Error(`The Room has no RPC method ${method}`),
+        );
+      }
+      rpcCalls += 1;
+      return handler({
+        requestId: `rpc-${String(rpcCalls)}`,
+        callerIdentity: agent?.identity ?? 'agent',
+        payload,
+        responseTimeout: 5000,
+      });
     },
     /**
      * The Conversation ends without the User: the Agent left and the server

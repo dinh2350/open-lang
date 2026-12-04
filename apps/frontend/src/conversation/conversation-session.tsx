@@ -18,6 +18,7 @@ import { NotesEmpty, NotesPanel, useNoteCount } from './notes-panel';
 import { createRoomTokenSource } from './room-token-source';
 import { SidePanel } from './side-panel';
 import { TranscriptPanel } from './transcript-panel';
+import { usePanelRpc } from './use-panel-rpc';
 import { type PanelId, useSidePanel } from './use-side-panel';
 import { useUnseenNotes } from './use-unseen-notes';
 import './conversation-layout.css';
@@ -83,7 +84,10 @@ export function ConversationSession({
   });
   const agent = useAgent(session);
   const [failure, setFailure] = useState<ConversationFailure | null>(null);
-  const { panel, toggle, close } = useSidePanel();
+  const { panel, toggle, show, close } = useSidePanel();
+  // Before the effect that starts the session: setPanel is there before the
+  // Room joins.
+  usePanelRpc(room, { show, close });
   // The Agent's failed state clears once the room disconnects, so keep it.
   if (agent.state === 'failed' && failure === null) {
     setFailure('agent-unavailable');
