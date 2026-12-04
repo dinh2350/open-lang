@@ -71,6 +71,14 @@ export {
   type StoredNote,
 } from './note.ts';
 export {
+  PANEL_RPC_METHOD,
+  PANEL_VALUES,
+  panelRequestSchema,
+  panelSchema,
+  type Panel,
+  type PanelRequest,
+} from './panel.ts';
+export {
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
   learnerBriefItemSchema,
