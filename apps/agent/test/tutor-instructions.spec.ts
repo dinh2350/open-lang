@@ -82,9 +82,12 @@ describe('The tutor instructions', () => {
 
   it('differs only in the order of the note and the reply', () => {
     const lines = (text: string) => text.split('\n');
-    // setPanel is called in the same place of the turn as saveNote.
+    // setPanel, deleteNote and editNote are called in the same place of the
+    // turn as saveNote.
     const same = (line: string) =>
-      !/saveNote (first|after)|Call setPanel (before|after)/.test(line);
+      !/saveNote (first|after)|Call (setPanel|deleteNote or editNote) (before|after)/.test(
+        line,
+      );
 
     expect(lines(tutorInstructions('before-speaking')).filter(same)).toEqual(
       lines(tutorInstructions('after-speaking')).filter(same),
@@ -141,6 +144,60 @@ describe('The tutor instructions', () => {
         /never when you save a note/i,
       );
     }
+  });
+
+  it('tells the tutor to call deleteNote when the User says they already know a note or asks to remove one', () => {
+    for (const order of ['after-speaking', 'before-speaking'] as const) {
+      expect(tutorInstructions(order)).toMatch(
+        /When the User says they already know a note, or asks you to delete or remove one, call deleteNote with the kind and the English of that note, as you saved them/,
+      );
+    }
+  });
+
+  it('tells the tutor to call editNote when the User asks to change a note, with null for what stays', () => {
+    for (const order of ['after-speaking', 'before-speaking'] as const) {
+      const instructions = tutorInstructions(order);
+
+      expect(instructions).toMatch(
+        /When the User asks you to change a note, call editNote with the kind and the English of that note, as you saved them/,
+      );
+      for (const field of ['newKind', 'newEnglish', 'newMeaning', 'newSaid']) {
+        expect(instructions).toContain(field);
+      }
+      expect(instructions).toMatch(/null for each field to leave/);
+    }
+  });
+
+  it('tells the tutor to say in one sentence what it deleted or changed', () => {
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /Say in one sentence what you deleted or changed/,
+    );
+  });
+
+  it('tells the tutor never to delete or change a note on its own', () => {
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /Never delete or change a note on your own/,
+    );
+  });
+
+  it('tells the tutor to call deleteNote or editNote after it speaks by default, in the same turn', () => {
+    expect(TUTOR_INSTRUCTIONS).toMatch(
+      /Call deleteNote or editNote after you speak, in the same turn as your reply, never alone/,
+    );
+    expect(TUTOR_INSTRUCTIONS).not.toMatch(
+      /Call deleteNote or editNote before you speak/,
+    );
+  });
+
+  it('tells the tutor to call deleteNote or editNote before it speaks when saveNote is called before', () => {
+    const instructions = tutorInstructions('before-speaking');
+
+    expect(instructions).toMatch(
+      /Call deleteNote or editNote before you speak, in the same turn as your reply/,
+    );
+    expect(instructions).not.toMatch(
+      /Call deleteNote or editNote after you speak/,
+    );
   });
 
   it('says a plain request to repeat is not a missed sentence', () => {

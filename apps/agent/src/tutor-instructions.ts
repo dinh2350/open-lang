@@ -34,13 +34,28 @@ const PANEL_ORDER_LINE: Readonly<Record<NoteOrder, string>> = {
 };
 
 /**
+ * The line that orders deleteNote and editNote and the reply. They return
+ * nothing, like saveNote, so a turn made only of the call would leave the User
+ * in silence, and the tutor says in that turn what it deleted or changed. They
+ * follow the order of saveNote, for the same reasons.
+ */
+const NOTE_CHANGE_ORDER_LINE: Readonly<Record<NoteOrder, string>> = {
+  'after-speaking':
+    'Call deleteNote or editNote after you speak, in the same turn as your reply, never alone.',
+  'before-speaking':
+    'Call deleteNote or editNote before you speak, in the same turn as your reply.',
+};
+
+/**
  * The tutor's instructions. The model reads them, so they are in English,
  * one idea per sentence, one sentence per line. The rules do not say when the
- * tutor calls saveNote or setPanel; the note-order line and the panel-order
- * line say when, in the given order. The panel rules say when the tutor opens
- * and closes the side panel: only when the User asks or could not hear.
- * The learner brief, when it has items, adds its lines at the end and changes
- * nothing before them.
+ * tutor calls saveNote, setPanel, deleteNote or editNote; the note-order line,
+ * the panel-order line and the note-change-order line say when, in the given
+ * order. The panel rules say when the tutor opens and closes the side panel:
+ * only when the User asks or could not hear. The note-change rules say when
+ * the tutor deletes or changes a note: only when the User says they already
+ * know it or asks, never on its own. The learner brief, when it has items,
+ * adds its lines at the end and changes nothing before them.
  */
 export function tutorInstructions(
   order: NoteOrder,
@@ -75,6 +90,11 @@ export function tutorInstructions(
     'Never open or close the panel on your own.',
     'Saving a note is not a reason to open the panel: the badge on Ghi chú tells the User there is a new note.',
     PANEL_ORDER_LINE[order],
+    'When the User says they already know a note, or asks you to delete or remove one, call deleteNote with the kind and the English of that note, as you saved them.',
+    'When the User asks you to change a note, call editNote with the kind and the English of that note, as you saved them, then the new value of each field to change (newKind, newEnglish, newMeaning, newSaid) and null for each field to leave.',
+    'Say in one sentence what you deleted or changed.',
+    'Never delete or change a note on your own.',
+    NOTE_CHANGE_ORDER_LINE[order],
     'Do not read your notes aloud.',
     ...learnerBriefInstructions(brief),
   ].join('\n');

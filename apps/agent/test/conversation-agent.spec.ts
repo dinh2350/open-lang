@@ -317,14 +317,33 @@ describe('Agent dispatched into a Conversation room', () => {
     expect(instructions).toBe(tutorInstructions('after-speaking', brief));
   });
 
-  it('gives the tutor saveNote and setPanel', async () => {
+  it('gives the tutor saveNote, deleteNote, editNote and setPanel', async () => {
     const job = await dispatchToRoom(conversationAgent, 'conversation-tools');
     const tools = Object.keys(
       job.session()?.currentAgent.toolCtx.functionTools ?? {},
     );
     await job.end();
 
-    expect(tools).toEqual(['saveNote', 'setPanel']);
+    expect(tools).toEqual(['saveNote', 'deleteNote', 'editNote', 'setPanel']);
+  });
+
+  it('gives the tutor deleteNote and editNote only when the room has a name', async () => {
+    const toolsOf = async (roomName: string) => {
+      const job = await dispatchToRoom(conversationAgent, roomName);
+      const tools = Object.keys(
+        job.session()?.currentAgent.toolCtx.functionTools ?? {},
+      );
+      await job.end();
+      return tools;
+    };
+
+    const named = await toolsOf('conversation-note-tools');
+    // Without a name they would change the Notes of no Conversation.
+    const unnamed = await toolsOf('');
+
+    expect(named).toEqual(expect.arrayContaining(['deleteNote', 'editNote']));
+    expect(unnamed).not.toContain('deleteNote');
+    expect(unnamed).not.toContain('editNote');
   });
 
   it('gives the tutor setPanel alone when the job has no room name', async () => {
@@ -405,6 +424,64 @@ describe('Agent dispatched into a Conversation room', () => {
         `answered ${notes}`,
         `received ${end}`,
         `answered ${end}`,
+      ]);
+    } finally {
+      lookup.mockRestore();
+      await slowBackend.close();
+    }
+  });
+
+  it('sends a save and a delete of one turn one after the other, through one ordered client', async () => {
+    // The tools run side by side when the model calls both in one turn. Their
+    // HTTP calls share the Conversation's chain, so the delete is sent only
+    // once the save has been answered: otherwise it could reach the backend
+    // first, find no Note, and leave the saved one behind.
+    const slowBackend = await startFakeBackend([], { responseDelayMs: 200 });
+    vi.stubEnv('BACKEND_URL', slowBackend.url);
+    const note = {
+      kind: 'word',
+      english: 'homepage',
+      meaning: 'Trang chủ.',
+      said: null,
+    };
+    const lookup = scriptFakeModel([
+      {
+        input: 'bỏ từ đó đi',
+        toolCalls: [
+          { name: 'saveNote', args: note },
+          {
+            name: 'deleteNote',
+            args: { kind: note.kind, english: note.english },
+          },
+        ],
+      },
+    ]);
+    try {
+      const job = await dispatchToRoom(
+        conversationAgent,
+        'conversation-ordered-notes',
+      );
+      job.session()?.generateReply({ userInput: 'bỏ từ đó đi' });
+      const notes = '/api/agent/conversations/conversation-ordered-notes/notes';
+      await vi.waitFor(() => {
+        expect(slowBackend.events).toContain(`answered ${notes}`);
+      });
+      await job.end();
+
+      expect(
+        slowBackend.requests
+          .filter(({ url }) => url === notes)
+          .map(({ method }) => method),
+      ).toEqual(['POST', 'DELETE']);
+      expect(
+        slowBackend.events.filter((event) => !event.endsWith('/turns')),
+      ).toEqual([
+        `received ${notes}`,
+        `answered ${notes}`,
+        `received ${notes}`,
+        `answered ${notes}`,
+        'received /api/agent/conversations/conversation-ordered-notes/end',
+        'answered /api/agent/conversations/conversation-ordered-notes/end',
       ]);
     } finally {
       lookup.mockRestore();

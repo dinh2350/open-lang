@@ -16,6 +16,8 @@ import {
 import { TutorAgent } from './agent.ts';
 import { loadBackendEnvironment } from './agent-environment.ts';
 import { createBackendClient, trackPendingSends } from './backend-client.ts';
+import { createDeleteNoteTool } from './delete-note-tool.ts';
+import { createEditNoteTool } from './edit-note-tool.ts';
 import { createSaveNoteTool } from './note-tool.ts';
 import { createSetPanelTool } from './panel-tool.ts';
 import { type NoteOrder, OPENING_INSTRUCTIONS } from './tutor-instructions.ts';
@@ -92,11 +94,24 @@ export default defineAgent({
     const noteOrder = noteOrderOf(config);
     // Without a room name, the Notes would belong to no Conversation; the
     // panel belongs to the room the job is in, so setPanel is always there.
+    // The three note tools share one client, so their writes keep their order.
     await startConversation(session, {
       room: ctx.room,
       tools: [
         ...(roomName
-          ? [createSaveNoteTool({ backend: pendingSends.client, roomName })]
+          ? [
+              createSaveNoteTool({ backend: pendingSends.client, roomName }),
+              createDeleteNoteTool({
+                backend: pendingSends.client,
+                room: ctx.room,
+                roomName,
+              }),
+              createEditNoteTool({
+                backend: pendingSends.client,
+                room: ctx.room,
+                roomName,
+              }),
+            ]
           : []),
         createSetPanelTool({ room: ctx.room }),
       ],
