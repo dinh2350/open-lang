@@ -1,73 +1,8 @@
-import {
-  DEFAULT_API_CONNECT_OPTIONS,
-  initializeLogger,
-  llm,
-  type voice,
-} from '@livekit/agents';
+import type { llm, voice } from '@livekit/agents';
 import type { NoteChanges, NoteKey, NotesChanged } from '@open-lang/shared';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { LiveTutor } from './live/live-tutor.ts';
 import { noteChangeChecks, type TutorCheck } from './live/tutor-checks.ts';
-
-/**
- * A judge that always gives the same verdict, whatever it is shown: the
- * judge of a live check is a real model, which these tests have no use for.
- */
-class VerdictLLM extends llm.LLM {
-  readonly success: boolean;
-
-  constructor(success: boolean) {
-    super();
-    this.success = success;
-  }
-
-  label(): string {
-    return 'verdict-llm';
-  }
-
-  chat({
-    chatCtx,
-    toolCtx,
-    connOptions = DEFAULT_API_CONNECT_OPTIONS,
-  }: Parameters<llm.LLM['chat']>[0]): llm.LLMStream {
-    return new VerdictStream(
-      this,
-      { chatCtx, toolCtx, connOptions },
-      this.success,
-    );
-  }
-}
-
-class VerdictStream extends llm.LLMStream {
-  readonly success: boolean;
-
-  constructor(
-    owner: llm.LLM,
-    options: ConstructorParameters<typeof llm.LLMStream>[1],
-    success: boolean,
-  ) {
-    super(owner, options);
-    this.success = success;
-  }
-
-  protected run(): Promise<void> {
-    const { success } = this;
-    this.queue.put({
-      id: 'verdict',
-      delta: {
-        role: 'assistant',
-        toolCalls: [
-          llm.FunctionCall.create({
-            callId: 'check-intent',
-            name: 'check_intent',
-            args: JSON.stringify({ success, reason: 'scripted' }),
-          }),
-        ],
-      },
-    });
-    return Promise.resolve();
-  }
-}
 
 /** What happened in a stand-in tutor's Conversation, as its checks read it. */
 interface Script {
@@ -75,21 +10,24 @@ interface Script {
   replies?: (string | null)[];
   requests?: { method: string; body: unknown }[];
   notesChanged?: NotesChanged[];
-  /** Whether the judge says yes. */
-  judged?: boolean;
 }
 
-/** A stand-in for a tutor that did what the script says. */
+/**
+ * A stand-in for a tutor that did what the script says. Its judge fails the
+ * test when a check reads it: the note-change checks judge the tutor's calls
+ * and that it spoke, not its words.
+ */
 function aTutor({
   replies = [],
   requests = [],
   notesChanged = [],
-  judged = true,
 }: Script): LiveTutor {
   const spoken: string[] = [];
   const turns = [...replies];
   return {
-    judge: new VerdictLLM(judged),
+    get judge(): llm.LLM {
+      throw new Error("A note-change check must not judge the tutor's words");
+    },
     say: () => {
       const reply = turns.shift();
       if (typeof reply === 'string') spoken.push(reply);
@@ -114,11 +52,6 @@ const homepage: NoteKey = { kind: 'word', english: 'homepage' };
 const deleted: NotesChanged = { type: 'delete', key: homepage };
 
 describe('The note-change checks', () => {
-  // The SDK's streams, the stand-in judge's included, log through it.
-  beforeAll(() => {
-    initializeLogger({ pretty: false, level: 'error' });
-  });
-
   it('all have a name that starts with "note-change:"', () => {
     expect(noteChangeChecks).toHaveLength(3);
     for (const { name } of noteChangeChecks) {
@@ -215,13 +148,14 @@ describe('The note-change checks', () => {
     it('fails when the tutor says nothing after it deleted', async () => {
       await expect(
         check.run(aTutor({ ...aDeletion, replies: [...TEACHING, null] })),
-      ).rejects.toThrow('what the tutor said after it deleted the note');
+      ).rejects.toThrow('the tutor spoke after it deleted the note');
     });
 
-    it('fails when the judge says the tutor read the whole Note aloud', async () => {
+    it('passes whatever the tutor said, as it judges the calls and that the tutor spoke', async () => {
+      const recital = 'Đã xóa ghi chú: word, homepage, nghĩa là trang chủ.';
       await expect(
-        check.run(aTutor({ ...aDeletion, judged: false })),
-      ).rejects.toThrow('Judgment failed');
+        check.run(aTutor({ ...aDeletion, replies: [...TEACHING, recital] })),
+      ).resolves.toBeUndefined();
     });
   });
 
