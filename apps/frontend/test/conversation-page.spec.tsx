@@ -809,6 +809,11 @@ describe('Conversation page', () => {
         vi.useRealTimers();
       });
       const liveKit = await startLesson();
+      // The panel's first request has reached the backend: counting the next
+      // poll from before it would count two.
+      await waitFor(() => {
+        expect(notesRequestsReceived()).not.toHaveLength(0);
+      });
 
       // The room's name, not a fixed one: it follows the Room Tokens issued.
       backendHasNotes(liveKit.room.name, [
