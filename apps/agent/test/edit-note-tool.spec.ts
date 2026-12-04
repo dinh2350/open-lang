@@ -222,19 +222,48 @@ describe('The editNote tool, called by the model', () => {
     expect(backend.requests).toEqual([]);
   });
 
-  it('refuses a blank new field, naming the field of the tool and not the Note', async () => {
+  it('treats a blank new field as leave it', async () => {
+    // Models often send "" for what should be null: a Note field cannot be
+    // empty, so a blank one is no change, as for saveNote's `said`.
     backend = await startFakeBackend();
     const { room, performRpc } = roomWith([USER]);
 
     const result = await tutorEditing(backend, room, {
       ...nothingToChange,
+      newEnglish: 'x',
       newMeaning: '',
+      newSaid: '   ',
+    });
+
+    result.expect.containsFunctionCallOutput({ isError: false });
+    const changes = { english: 'x' };
+    expect(await editsReceivedBy(backend)).toEqual([
+      expect.objectContaining({ method: 'PATCH', body: { key, changes } }),
+    ]);
+    expect(performRpc).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        payload: JSON.stringify({ type: 'edit', key, changes }),
+      }),
+    );
+  });
+
+  it('refuses an edit whose new fields are all blank, as an edit that changes nothing', async () => {
+    backend = await startFakeBackend();
+    const { room, performRpc } = roomWith([USER]);
+
+    const result = await tutorEditing(backend, room, {
+      ...nothingToChange,
+      newEnglish: '',
+      newMeaning: ' ',
+      newSaid: '\n',
     });
 
     const output = result.expect
       .containsFunctionCallOutput({ isError: true })
       .event().item.output;
-    expect(output).toMatch(/^The note was not changed: newMeaning: /);
+    expect(output).toMatch(
+      /^The note was not changed: changes: A change needs at least one field/,
+    );
     expect(output).not.toContain(key.english);
     expect(performRpc).not.toHaveBeenCalled();
     expect(backend.requests).toEqual([]);

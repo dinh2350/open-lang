@@ -73,6 +73,15 @@ function changesProblem({ path, message }: z.core.$ZodIssue): string {
   return `${name ?? 'changes'}: ${message}`;
 }
 
+/**
+ * Whether the model gave a new value. Models often send "" for what should be
+ * null (see `saveNote`), and no Note field can be empty, so a blank is no
+ * value: it leaves the field as it is, as a null does.
+ */
+function isGiven(value: string | null): value is string {
+  return value !== null && value.trim() !== '';
+}
+
 /** What is wrong with the key. */
 function keyProblem({ path, message }: z.core.$ZodIssue): string {
   return `${path.join('.') || 'note'}: ${message}`;
@@ -104,7 +113,7 @@ export function createEditNoteTool(deps: {
     execute: (args) => {
       // The parsed key holds the kind and the English and nothing else: it is
       // what the backend and the browser receive. The changes are the new
-      // values the model gave; a null leaves its field as it is.
+      // values the model gave; a null or a blank leaves its field as it is.
       const key = noteKeySchema.safeParse(args);
       const changes = noteChangesSchema.safeParse(
         Object.fromEntries(
@@ -113,7 +122,7 @@ export function createEditNoteTool(deps: {
             english: args.newEnglish,
             meaning: args.newMeaning,
             said: args.newSaid,
-          }).filter(([, value]) => value !== null),
+          }).filter(([, value]) => isGiven(value)),
         ),
       );
       if (!key.success || !changes.success) {
