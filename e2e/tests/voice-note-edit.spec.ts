@@ -90,9 +90,11 @@ function noteCountBadge(page: Page): Locator {
 
 /** The Note the tutor keeps changing, as a list item of the panel. */
 function noteItem(page: Page, note: PostedNote): Locator {
+  // A `has` locator is looked up inside each item, so it starts at the page,
+  // not at the panel.
   return notesPanel(page)
     .getByRole('listitem')
-    .filter({ has: englishOf(page, note) });
+    .filter({ has: page.getByText(note.english, { exact: true }) });
 }
 
 /** Posts `notes`, opens Ghi chú, and waits until it shows each of them. */
@@ -272,12 +274,21 @@ test('the tutor edits a Note in place', async ({ page }) => {
   });
   await expect(words).toHaveText(edited);
   await expect(notesPanel(page).getByText(STAKEHOLDER.meaning)).toHaveCount(0);
-  await expect(noteItem(page, STAKEHOLDER).getByText('Mới')).toHaveCount(0);
+  const edits = noteItem(page, STAKEHOLDER);
+  await expect(edits).toHaveCount(1);
+  await expect(edits.getByText('Mới')).toHaveCount(0);
   await saveScreen(page, 'voice-note-edit-edit-at-once');
 
-  await editNote(roomName, keyOf(STAKEHOLDER), changes);
-  await expectTextsFor(words, edited, TWO_POLLS);
-  await expect(notesPanel(page).getByText('Mới')).toHaveCount(0);
+  // From the RPC's change, through the backend's, and two polls on: the Note
+  // keeps its place and its new meaning, and is never marked Mới.
+  await Promise.all([
+    holdsFor(TWO_POLLS, async () => {
+      expect(await edits.count(), 'the edited Note').toBe(1);
+      expect(await edits.getByText('Mới').count(), 'Mới on the edit').toBe(0);
+    }),
+    expectTextsFor(words, edited, TWO_POLLS),
+    editNote(roomName, keyOf(STAKEHOLDER), changes),
+  ]);
   await saveScreen(page, 'voice-note-edit-edit-after-polls');
 });
 
@@ -401,7 +412,8 @@ test('an edit then a delete ends deleted', async ({ page }) => {
   await editNote(roomName, keyOf(ROADMAP), { english: renamed });
   await deleteNote(roomName, { kind: 'word', english: renamed });
 
-  await expect(englishOf(page, ROADMAP)).toBeHidden({
+  // Neither the old English nor the new one: the edit alone is not enough.
+  await expect(notesPanel(page).getByText(/roadmap/)).toHaveCount(0, {
     timeout: NOTES_TIMEOUT,
   });
   await expectHiddenFor(
