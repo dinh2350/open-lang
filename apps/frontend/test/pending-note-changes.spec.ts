@@ -231,6 +231,7 @@ describe('stillPending', () => {
     const server = [
       noteOf('word', 'run by'),
       noteOf('word', 'see off'),
+      noteOf('word', 'give up'),
       noteOf('phrase', 'See you.'),
     ];
     const notDeletedYet = pendingOf(deleted('word', 'run by'));
@@ -240,7 +241,7 @@ describe('stillPending', () => {
     const notReworded = pendingOf(
       edited('phrase', 'See you.', { meaning: 'Hẹn gặp lại' }),
     );
-    const notMoved = pendingOf(edited('word', 'run by', { kind: 'phrase' }));
+    const notMoved = pendingOf(edited('word', 'give up', { kind: 'phrase' }));
 
     expect(
       stillPending(
@@ -257,6 +258,78 @@ describe('stillPending', () => {
     const change = pendingOf(deleted('word', 'RUN BY'));
 
     expect(stillPending(server, [change], RECEIVED_AT)).toEqual([change]);
+  });
+
+  it('keeps a change that finds the Note an earlier change renames', () => {
+    // The delete names the Note by the English the edit gives it, so the
+    // server Notes alone cannot show it until they show the edit.
+    const server = [noteOf('phrase', 'See you.')];
+    const rename = pendingOf(
+      edited('phrase', 'See you.', { english: 'See you soon.' }),
+    );
+    const remove = pendingOf(deleted('phrase', 'See you soon.'));
+
+    expect(stillPending(server, [rename, remove], RECEIVED_AT)).toEqual([
+      rename,
+      remove,
+    ]);
+  });
+
+  it('keeps the delete when the server Notes show the rename but not the delete', () => {
+    const server = [noteOf('phrase', 'See you soon.')];
+    const rename = pendingOf(
+      edited('phrase', 'See you.', { english: 'See you soon.' }),
+    );
+    const remove = pendingOf(deleted('phrase', 'See you soon.'));
+
+    expect(stillPending(server, [rename, remove], RECEIVED_AT)).toEqual([
+      remove,
+    ]);
+  });
+
+  it('drops a change that finds no Note even after the earlier changes', () => {
+    const server = [noteOf('phrase', 'See you.')];
+    const rename = pendingOf(
+      edited('phrase', 'See you.', { english: 'See you soon.' }),
+    );
+    const removeOther = pendingOf(deleted('word', 'run by'));
+
+    expect(stillPending(server, [rename, removeOther], RECEIVED_AT)).toEqual([
+      rename,
+    ]);
+  });
+
+  describe('keeps a change the backend refuses until 10 seconds pass', () => {
+    const server = [noteOf('word', 'run by'), noteOf('word', 'see off')];
+
+    it.each<[string, NotesChanged]>([
+      [
+        'an edit that collides with another Note',
+        edited('word', 'see off', { english: 'Run by!' }),
+      ],
+      // A correction is what the Member said, so it needs the words.
+      [
+        'an edit that is not valid',
+        edited('word', 'see off', { kind: 'correction' }),
+      ],
+    ])('%s', (_reason, refused) => {
+      const change = pendingOf(refused);
+
+      expect(
+        stillPending(
+          server,
+          [change],
+          RECEIVED_AT + PENDING_NOTE_CHANGE_TTL_MILLISECONDS - 1,
+        ),
+      ).toEqual([change]);
+      expect(
+        stillPending(
+          server,
+          [change],
+          RECEIVED_AT + PENDING_NOTE_CHANGE_TTL_MILLISECONDS,
+        ),
+      ).toEqual([]);
+    });
   });
 
   it('keeps the changes the server Notes do not reflect, and drops the others', () => {

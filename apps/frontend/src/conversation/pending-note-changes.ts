@@ -64,33 +64,38 @@ function sameText(a: StoredNote, b: StoredNote): boolean {
 }
 
 /**
- * Whether `serverNotes` already show the change: a delete finds no Note, an
- * edit finds no Note under its key (it was renamed, moved or deleted), or an
- * edit finds a Note that already equals the changed one.
+ * Whether `notes` already show the change: a delete finds no Note, an edit
+ * finds no Note under its key (it was renamed, moved or deleted), or an edit
+ * finds a Note that already equals the changed one.
  */
 function isReflected(
-  serverNotes: readonly StoredNote[],
+  notes: readonly StoredNote[],
   change: NotesChanged,
 ): boolean {
-  const lookup = findNote(serverNotes, change.key);
+  const lookup = findNote(notes, change.key);
   if (lookup.status === 'not-found') return true;
   if (lookup.status !== 'found' || change.type === 'delete') return false;
-  const result = changeNote(serverNotes, change.key, change.changes);
+  const result = changeNote(notes, change.key, change.changes);
   return result.status === 'changed' && sameText(result.note, lookup.note);
 }
 
 /**
  * The changes still worth showing: younger than the TTL and not yet reflected
- * by `serverNotes`.
+ * by `serverNotes`. Each change is judged against the Notes as the changes
+ * kept before it leave them, because it may name a Note by what an earlier
+ * change gave it.
  */
 export function stillPending(
   serverNotes: readonly StoredNote[],
   pending: readonly PendingNoteChange[],
   now: number,
 ): PendingNoteChange[] {
-  return pending.filter(
-    ({ change, receivedAt }) =>
-      now - receivedAt < PENDING_NOTE_CHANGE_TTL_MILLISECONDS &&
-      !isReflected(serverNotes, change),
-  );
+  const kept: PendingNoteChange[] = [];
+  for (const entry of pending) {
+    if (now - entry.receivedAt >= PENDING_NOTE_CHANGE_TTL_MILLISECONDS)
+      continue;
+    const shown = applyPendingChanges(serverNotes, kept);
+    if (!isReflected(shown, entry.change)) kept.push(entry);
+  }
+  return kept;
 }
