@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { NoteChanges, NoteKey } from '@open-lang/shared';
 import type { Page } from '@playwright/test';
 
 /** Where the backend that playwright.config.ts starts listens. */
@@ -119,20 +120,22 @@ export async function roomNameOfNextConversation(page: Page): Promise<string> {
 }
 
 /**
- * Posts to a room's Agent ingest route and checks the status: `turns` are
- * stored at once (`204`); Notes and the end are queued for the backend's
- * worker (`202`), so a test reads them back with a wait.
+ * Sends a request to a room's Agent ingest route and checks the status:
+ * `turns` are stored at once (`204`); Notes, their changes and the end are
+ * queued for the backend's worker (`202`), so a test reads them back with a
+ * wait.
  */
 async function postToAgentIngest(
   roomName: string,
   path: 'turns' | 'notes' | 'end',
   body?: object,
+  method: 'POST' | 'PATCH' | 'DELETE' = 'POST',
 ): Promise<void> {
   const expected = path === 'turns' ? 204 : 202;
   const response = await fetch(
     `${BACKEND_URL}/api/agent/conversations/${encodeURIComponent(roomName)}/${path}`,
     {
-      method: 'POST',
+      method,
       headers: {
         Authorization: `Bearer ${agentApiKey()}`,
         // The end marker has no body, as the Agent sends it.
@@ -143,7 +146,7 @@ async function postToAgentIngest(
   );
   if (response.status !== expected) {
     throw new Error(
-      `POST ${path} for ${roomName} answered ${String(response.status)}: ${await response.text()}`,
+      `${method} ${path} for ${roomName} answered ${String(response.status)}: ${await response.text()}`,
     );
   }
 }
@@ -168,6 +171,30 @@ export async function postNote(
   note: PostedNote,
 ): Promise<void> {
   await postToAgentIngest(roomName, 'notes', note);
+}
+
+/**
+ * Asks the backend to delete the Note `key` names in `roomName`, as the
+ * Agent's `deleteNote` tool does. The worker deletes it a moment later.
+ */
+export async function deleteNote(
+  roomName: string,
+  key: NoteKey,
+): Promise<void> {
+  await postToAgentIngest(roomName, 'notes', key, 'DELETE');
+}
+
+/**
+ * Asks the backend to change the Note `key` names in `roomName`, as the
+ * Agent's `editNote` tool does. The worker changes it a moment later, or
+ * changes nothing when it refuses the change.
+ */
+export async function editNote(
+  roomName: string,
+  key: NoteKey,
+  changes: NoteChanges,
+): Promise<void> {
+  await postToAgentIngest(roomName, 'notes', { key, changes }, 'PATCH');
 }
 
 /**
