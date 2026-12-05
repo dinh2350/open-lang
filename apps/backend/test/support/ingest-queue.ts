@@ -23,6 +23,8 @@ export async function drainIngestQueue(
   const queue = ingestQueueOf(app);
   await vi.waitFor(
     async () => {
+      // Only waiting, active and delayed jobs count: nothing in the queue is
+      // prioritized, paused or waiting for children.
       const counts = await queue.getJobCounts('waiting', 'active', 'delayed');
       if (Object.values(counts).some((count) => count > 0)) {
         throw new Error(

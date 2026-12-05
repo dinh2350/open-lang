@@ -20,7 +20,7 @@ pnpm dev                            # frontend, backend and Agent
 
 Open http://localhost:5173 and register, or sign in as the first Admin (`SEED_ADMIN_EMAIL`) to manage Users. If another Postgres already uses port 5432, set `POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL` in `apps/backend/.env`. The same goes for Redis on port 6379: set `REDIS_PORT` in `.env` and the same port in `REDIS_URL` in `apps/backend/.env`.
 
-Redis holds the queue through which the backend saves the Agent's Notes and the end of a Conversation. The backend refuses to start without `REDIS_URL`. Several git worktrees share one Compose Redis, so `INGEST_QUEUE_PREFIX` (optional, default `open-lang`) names a checkout's queue apart from the others; the end-to-end tests set a unique one on every run.
+Redis holds the queue through which the backend saves the Agent's Notes and the end of a Conversation. The backend refuses to start without `REDIS_URL`. Several git worktrees share one Compose Redis, so `INGEST_QUEUE_PREFIX` (optional, default `open-lang`) names a checkout's queue apart from the others; the end-to-end tests set a unique one on every run. Notes stay in order only while the backend runs as one instance, because the worker that saves them runs inside the API process. Run one backend replica, and stop the old backend before you start the new one instead of rolling the update; splitting the worker into its own process is a later step.
 
 The Agent sends the transcript of each Conversation to the backend at `BACKEND_URL` (see `apps/agent/.env.example`; the default is `http://localhost:3000`). It authenticates with `AGENT_API_KEY`: set the same value in `apps/backend/.env` and `apps/agent/.env` (`openssl rand -base64 48` makes one). Both refuse to start without it.
 
@@ -33,7 +33,7 @@ The backend writes each Conversation's Report with the model `REPORT_PROVIDER` n
 | Command                                 | What it does                                                                                                                                              |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`                              | Runs the frontend, backend and Agent with hot reload.                                                                                                     |
-| `pnpm test`                             | Runs every fast test with coverage. Needs Docker for the backend's Postgres (Testcontainers), but no keys and no LiveKit.                                 |
+| `pnpm test`                             | Runs every fast test with coverage. Needs Docker for the backend's Postgres and Redis (Testcontainers), but no keys and no LiveKit.                       |
 | `pnpm test:e2e`                         | Runs the end-to-end smoke test against Docker Compose.                                                                                                    |
 | `pnpm test:live`                        | Runs the live Agent and backend Report model tests against real Providers; each is skipped without its key.                                               |
 | `pnpm db:migrate`                       | Regenerates the Prisma client and runs `prisma migrate dev`: applies migrations, and creates one after a schema change (`pnpm db:migrate --name <name>`). |

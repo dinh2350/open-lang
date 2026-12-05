@@ -52,6 +52,8 @@ function shownNotes(
   if (notes === undefined || pending.length === 0) {
     return notes;
   }
+  // A guard: a pending change the server already lists is never shown, even
+  // before the hook's cache subscription prunes it from `pending`.
   return applyPendingChanges(notes, stillPending(notes, pending, fetchedAt));
 }
 
