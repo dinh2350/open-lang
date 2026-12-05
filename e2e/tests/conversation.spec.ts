@@ -65,11 +65,12 @@ test('a person registers, starts a Conversation, the Agent joins its room and sh
 
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
-  // Every Astryx button renders an empty status region of its own.
-  await expect(page.getByRole('status').filter({ hasText: /\S/ })).toHaveText(
-    'Gia sư đang nghe bạn nói.',
-    { timeout: AGENT_JOIN_TIMEOUT },
-  );
+  // Pick the Agent's status by its text: for a moment after the room is
+  // joined the microphone is not on yet, and the mic button's own status says
+  // so beside the Agent's, so more than one status has text.
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
+  ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });
   await expect.poll(() => microphoneBytesSent(page)).toBeGreaterThan(0);
 
   await page.getByRole('button', { name: 'Kết thúc' }).click();
