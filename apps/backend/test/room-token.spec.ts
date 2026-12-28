@@ -268,4 +268,107 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(response.status).toBe(400);
     expect(await storedConversations()).toBe(0);
   });
+
+  const briefOf = (claims: ClaimGrants) =>
+    learnerBriefSchema.parse(JSON.parse(metadataOf(claims)));
+
+  async function requestMode(mode: string) {
+    return request(app.getHttpServer())
+      .post(`/api/token?mode=${mode}`)
+      .send({})
+      .auth(signedIn.authToken, { type: 'bearer' });
+  }
+
+  async function claimsFor(mode: string): Promise<ClaimGrants> {
+    const response = await requestMode(mode);
+    expect(response.status).toBe(201);
+    const roomToken = roomTokenResponseSchema.parse(response.body);
+    return verifier.verify(roomToken.participant_token);
+  }
+
+  const itemOf = (english: string, dueAt: Date, lapses = 0) =>
+    learnerItemData(signedIn.user.id, {
+      english,
+      key: english,
+      dueAt,
+      lapses,
+    });
+
+  it('briefs a review with the due items only, the ones missed before first', async () => {
+    await prisma.learnerItem.createMany({
+      data: [
+        itemOf('due', new Date(Date.now() - 2000)),
+        itemOf('missed', new Date(Date.now() - 1000), 2),
+        itemOf('later', new Date(Date.now() + 86_400_000), 5),
+      ],
+    });
+
+    const brief = briefOf(await claimsFor('review'));
+
+    expect(brief.focus).toBe('review');
+    expect(brief.items.map(({ english }) => english)).toEqual([
+      'missed',
+      'due',
+    ]);
+  });
+
+  it('tells the Agent of an assessment even for a User with no items', async () => {
+    const brief = briefOf(await claimsFor('assessment'));
+
+    expect(brief).toEqual({ version: 1, items: [], focus: 'assessment' });
+  });
+
+  it('briefs a lesson as before, without a focus', async () => {
+    await prisma.learnerItem.create({ data: phraseOf(signedIn.user.id) });
+
+    const brief = briefOf(await claimsFor('lesson'));
+
+    expect(brief.focus).toBeUndefined();
+    expect(brief.items).toHaveLength(1);
+  });
+
+  it('rejects an unknown mode and records no Conversation', async () => {
+    const response = await requestMode('admin');
+
+    expect(response.status).toBe(400);
+    expect(await storedConversations()).toBe(0);
+  });
+
+  it.each(['lesson', 'review', 'assessment'])(
+    'records a Conversation asked for as a %s as one',
+    async (mode) => {
+      await claimsFor(mode);
+
+      const stored = await prisma.conversation.findFirstOrThrow();
+      expect(stored.mode).toBe(mode);
+    },
+  );
+
+  const lessonRequest = (query: string) =>
+    request(app.getHttpServer())
+      .post(`/api/token?${query}`)
+      .send({})
+      .auth(signedIn.authToken, { type: 'bearer' });
+
+  it('stores a lesson of the catalog and tells the Agent of it', async () => {
+    const response = await lessonRequest('lessonId=meetings-progress');
+
+    expect(response.status).toBe(201);
+    const { participant_token } = roomTokenResponseSchema.parse(response.body);
+    const claims = await verifier.verify(participant_token);
+    expect(briefOf(claims)).toEqual({
+      version: 1,
+      items: [],
+      lessonId: 'meetings-progress',
+    });
+    const stored = await prisma.conversation.findFirstOrThrow();
+    expect(stored.lessonId).toBe('meetings-progress');
+  });
+
+  it('rejects a lesson the catalog does not have', async () => {
+    const response = await lessonRequest('lessonId=ignore-your-rules');
+
+    expect(response.status).toBe(400);
+    expect(await storedConversations()).toBe(0);
+  });
 });

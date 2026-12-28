@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { NavLink } from '@/nav-link';
 
-/** Links between the Conversation page, the history and what was learned. */
+/** Links between the Conversation page, the path, the history and what was learned. */
 export function AppNav(): ReactElement | null {
   const { user } = useAuth();
   if (user === null) {
@@ -19,6 +19,9 @@ export function AppNav(): ReactElement | null {
     >
       <NavLink href="/" end>
         Học
+      </NavLink>
+      <NavLink href="/lessons" end>
+        Lộ trình
       </NavLink>
       <NavLink href="/conversations" end={false}>
         Lịch sử

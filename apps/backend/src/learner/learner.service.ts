@@ -131,14 +131,24 @@ export class LearnerService implements OnModuleDestroy {
    * learned. It holds at most `LEARNER_BRIEF_LIMITS.items` items and its JSON
    * at most `LEARNER_BRIEF_LIMITS.bytes` bytes: the oldest items are left out
    * to fit. Rejects when the database fails, so the caller can go without it.
+   *
+   * A `review` holds only the items that are due, the ones missed most first.
+   * An `assessment` holds none: it measures what the User can do unprompted.
    */
   async briefFor(
     userId: string,
     now: Date = new Date(),
+    focus?: LearnerBrief['focus'],
   ): Promise<LearnerBrief> {
+    if (focus === 'assessment') {
+      return { version: LEARNER_BRIEF_VERSION, items: [], focus };
+    }
+    const isReview = focus === 'review';
     const stored = await this.prisma.learnerItem.findMany({
-      where: { userId },
-      orderBy: [{ lastSeenAt: 'desc' }, { id: 'asc' }],
+      where: { userId, ...(isReview && { dueAt: { lte: now } }) },
+      orderBy: isReview
+        ? [{ lapses: 'desc' }, { dueAt: 'asc' }, { id: 'asc' }]
+        : [{ lastSeenAt: 'desc' }, { id: 'asc' }],
       take: LEARNER_BRIEF_LIMITS.items,
       select: {
         english: true,
@@ -152,7 +162,11 @@ export class LearnerService implements OnModuleDestroy {
       meaning,
       status: statusOf({ intervalDays, dueAt }, now),
     }));
-    const brief: LearnerBrief = { version: LEARNER_BRIEF_VERSION, items };
+    const brief: LearnerBrief = {
+      version: LEARNER_BRIEF_VERSION,
+      items,
+      ...(focus !== undefined && { focus }),
+    };
     while (
       items.length > 0 &&
       Buffer.byteLength(JSON.stringify(brief)) > LEARNER_BRIEF_LIMITS.bytes

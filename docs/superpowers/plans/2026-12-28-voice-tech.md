@@ -27,7 +27,7 @@
 
 **Unit run:** `pnpm test`
 **Integration run:** `pnpm test`
-**E2E run:** `pnpm test:e2e`
+**E2E run:** `E2E_EVIDENCE_DIR=docs/superpowers/evidence/2026-12-28-voice-tech pnpm test:e2e`
 **E2E evidence:** `docs/superpowers/evidence/2026-12-28-voice-tech/`
 
 ## Quality Gates
@@ -52,17 +52,19 @@
 
 **Interfaces:** Produces `useMyRecording(): {url: string|null, isSupported: boolean}` from the local mic track and `ActiveSpeakersChanged`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - a finished turn gives a url
   - the next turn revokes the old url
   - unmount revokes
   - nothing is sent over the network
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 2: Spike: pronunciation scoring
+
+**Not run:** it needs 20 recordings by the human. See `pronunciation.md` in the spikes folder.
 
 **Files:** `docs/superpowers/evidence/2026-12-28-voice-spikes/pronunciation.md`
 
@@ -76,6 +78,8 @@
 - [ ] Commit
 
 ### Task 3: Spike: interruptions, realtime against pipeline
+
+**Half run:** realtime measured; pipeline hit the model quota. See `turns.md`.
 
 **Files:** `docs/superpowers/evidence/2026-12-28-voice-spikes/turns.md`
 
@@ -92,8 +96,8 @@
 
 No production code.
 
-- [ ] Write one Playwright test per Test Strategy row in `e2e/tests/voice-tech.spec.ts`, from the spec's wording
-- [ ] Run `pnpm test:e2e`; expect PASS
-- [ ] Break each behavior, see its test FAIL, restore
-- [ ] Run `pnpm sonar`; fix every open issue
-- [ ] Commit
+- [x] Write one Playwright test per Test Strategy row in `e2e/tests/voice-tech.spec.ts`, from the spec's wording
+- [x] Run `pnpm test:e2e`; expect PASS
+- [x] Break each behavior, see its test FAIL, restore
+- [x] Run `pnpm sonar`; fix every open issue
+- [ ] Commit (waiting for the human)

@@ -1,5 +1,6 @@
-import type { LearnerBrief } from '@open-lang/shared';
+import { type LearnerBrief, lessonById } from '@open-lang/shared';
 import { learnerBriefInstructions } from './learner-brief.ts';
+import { lessonInstructions } from './lesson-brief.ts';
 import { LESSON_FLOW_LINES } from './lesson-flow.ts';
 
 /** What the tutor says first: it asks the User, in Vietnamese, what to learn today. */
@@ -98,6 +99,7 @@ export function tutorInstructions(
     'Do not read your notes aloud.',
     ...LESSON_FLOW_LINES,
     ...learnerBriefInstructions(brief),
+    ...lessonInstructions(lessonById(brief?.lessonId)),
   ].join('\n');
 }
 

@@ -12,6 +12,22 @@ function oneLine(field: string): string {
   return field.replace(BREAKS_A_LINE, ' ');
 }
 
+/** How a level check goes: the User shows what they can do on their own. */
+const ASSESSMENT_LINES = [
+  'This is a level check, not a lesson.',
+  'Ask five questions in English, one per turn, each harder than the one before.',
+  'Do not correct, hint or teach during the check.',
+  'Save no note during the check.',
+  'After the fifth answer, thank the User in Vietnamese and tell them to press Kết thúc to see the result.',
+];
+
+/** How a review goes, on top of what is said about the items. */
+const REVIEW_LINES = [
+  'This is a review lesson of the items above.',
+  'Take one item at a time, in the order they are listed.',
+  'Ask a short situation so the User recalls the item, do not say it first.',
+];
+
 /**
  * The lines that tell the tutor what the User has already studied, from the
  * learner brief the job came with. They are the end of the tutor's
@@ -22,6 +38,7 @@ function oneLine(field: string): string {
  * it is without a brief.
  */
 export function learnerBriefInstructions(brief: LearnerBrief | null): string[] {
+  if (brief?.focus === 'assessment') return ASSESSMENT_LINES;
   if (brief === null || brief.items.length === 0) return [];
   return [
     'The User has already studied the items below.',
@@ -41,5 +58,6 @@ export function learnerBriefInstructions(brief: LearnerBrief | null): string[] {
         ]
       : []),
     'Do not save a note for an item in the list unless you taught it again.',
+    ...(brief.focus === 'review' ? REVIEW_LINES : []),
   ];
 }

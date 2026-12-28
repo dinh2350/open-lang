@@ -13,6 +13,7 @@ import type {
   ConversationDetail,
   ConversationReport,
   Fluency,
+  Level,
   StoredNote,
 } from '@open-lang/shared';
 import {
@@ -339,10 +340,25 @@ function isEmpty({ overview, strengths, improvements }: Assessment): boolean {
   return overview === '' && strengths.length === 0 && improvements.length === 0;
 }
 
+/** The scores of a level check. */
+function LevelScores({ level }: { readonly level: Level }) {
+  return (
+    <AssessmentList
+      title="Trình độ"
+      items={[
+        `Diễn đạt ${String(level.expression)}/5`,
+        `Từ vựng ${String(level.vocabulary)}/5`,
+        `Ngữ pháp ${String(level.grammar)}/5`,
+      ]}
+    />
+  );
+}
+
 function ReadyAssessment({ report }: { readonly report: ConversationReport }) {
-  const { assessment, fluency } = report;
+  const { assessment, fluency, level } = report;
   return (
     <Stack gap={6}>
+      {level !== undefined && <LevelScores level={level} />}
       {isEmpty(assessment) ? (
         <Text as="p" color="secondary">
           Chưa có đủ nội dung để đánh giá.

@@ -487,4 +487,43 @@ describe('Report generation', () => {
     expect(again.reportStatus).toBe('ready');
     expect(model.inputs).toHaveLength(1);
   });
+
+  const userTurn = () =>
+    ingestTurn(app, ROOM, {
+      itemId: 'u1',
+      role: 'user',
+      text: 'I fix the bug.',
+      startedAt: at(5),
+      endedAt: at(8),
+    });
+
+  it('asks the model for a level of a level check, and keeps it', async () => {
+    const model = new SpyModel();
+    await start(model);
+    await app.get(PrismaService).conversation.update({
+      where: { roomName: ROOM },
+      data: { mode: 'assessment' },
+    });
+    await userTurn();
+
+    const detail = await reportOf();
+
+    expect(model.inputs[0]?.assessLevel).toBe(true);
+    expect(detail.report?.level).toEqual({
+      expression: 3,
+      vocabulary: 3,
+      grammar: 3,
+    });
+  });
+
+  it('gives a lesson no level', async () => {
+    const model = new SpyModel();
+    await start(model);
+    await userTurn();
+
+    const detail = await reportOf();
+
+    expect(model.inputs[0]?.assessLevel).toBeUndefined();
+    expect(detail.report?.level).toBeUndefined();
+  });
 });

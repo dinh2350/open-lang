@@ -1,6 +1,7 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
+import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import type { LearnerItemGroup, LearnerItemView } from '@open-lang/shared';
@@ -62,6 +63,7 @@ export function ProgressPage() {
           headingLevel={2}
         />
       )}
+      {(items.data?.length ?? 0) > 0 && <Link href="/quiz">Làm đố</Link>}
       {GROUPS.map(({ group, title }) => (
         <ItemGroup
           key={group}

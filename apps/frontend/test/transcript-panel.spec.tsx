@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TranscriptPanel } from '@/conversation/transcript-panel';
+import { browserCanRecord } from './fake-recorder';
 import { layOutScrollBox } from './scroll-box';
 import { createUnconnectedRoom } from './unconnected-room';
 
@@ -354,5 +355,41 @@ describe('TranscriptPanel', () => {
     await waitFor(() => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
+  });
+
+  it('offers to record the Member only in a browser that can', () => {
+    renderTranscriptPanel();
+
+    expect(
+      screen.queryByRole('button', { name: 'Ghi giọng tôi' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Nghe lại tôi plays the last turn, and the panel says it stays on this device', async () => {
+    const browser = browserCanRecord();
+    const { liveKit } = renderTranscriptPanel();
+    await act(async () => {
+      await liveKit.room.localParticipant.setMicrophoneEnabled(true);
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ghi giọng tôi' }),
+    );
+    expect(
+      screen.getByText(
+        'Đang giữ lượt bạn vừa nói trên máy này, không gửi đi đâu. Rời buổi học là mất.',
+      ),
+    ).toBeVisible();
+
+    act(() => {
+      liveKit.memberSpeaking(true);
+    });
+    await act(async () => {
+      await liveKit.room.localParticipant.setMicrophoneEnabled(false);
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Nghe lại tôi' }),
+    );
+
+    expect(browser.played).toEqual(['blob:recording-1']);
   });
 });

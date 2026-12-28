@@ -200,6 +200,15 @@ export function createUnconnectedRoom() {
     return Promise.resolve();
   });
 
+  // The microphone's media track, once the User has one; jsdom makes none.
+  vi.spyOn(localParticipant, 'getTrackPublication').mockImplementation(() =>
+    microphoneOn
+      ? ({
+          track: { mediaStreamTrack: { kind: 'audio' } },
+        } as unknown as ReturnType<typeof localParticipant.getTrackPublication>)
+      : undefined,
+  );
+
   // What the User types to the Agent, as `sendText` sends it.
   const sentTexts: { topic: string | undefined; text: string }[] = [];
   const sendText = vi
@@ -213,6 +222,13 @@ export function createUnconnectedRoom() {
   let agent: RemoteParticipant | undefined;
 
   return {
+    /** The LiveKit server hears the User start or stop speaking. */
+    memberSpeaking(speaking: boolean): void {
+      room.emit(
+        RoomEvent.ActiveSpeakersChanged,
+        speaking ? [localParticipant] : [],
+      );
+    },
     /** Every text the User sent, oldest first. */
     sentTexts: (): readonly { topic: string | undefined; text: string }[] =>
       sentTexts,

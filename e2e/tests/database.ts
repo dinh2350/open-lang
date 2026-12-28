@@ -1,11 +1,7 @@
 import { Client } from 'pg';
 
-/**
- * Moves the review of a learner item to yesterday, as a day passing would. The
- * app sets review times from when a Conversation happened, so no request can
- * make an item overdue.
- */
-export async function makeOverdue(english: string): Promise<void> {
+/** Changes exactly one row of the end-to-end database. */
+async function changeOneRow(sql: string, value: string): Promise<void> {
   const connectionString = process.env.E2E_DATABASE_URL;
   if (connectionString === undefined) {
     throw new Error(
@@ -15,16 +11,33 @@ export async function makeOverdue(english: string): Promise<void> {
   const client = new Client({ connectionString });
   await client.connect();
   try {
-    const { rowCount } = await client.query(
-      `UPDATE "LearnerItem" SET "dueAt" = now() - interval '1 day' WHERE english = $1`,
-      [english],
-    );
+    const { rowCount } = await client.query(sql, [value]);
     if (rowCount !== 1) {
       throw new Error(
-        `Expected one item "${english}", found ${String(rowCount)}`,
+        `Expected one row for "${value}", found ${String(rowCount)}`,
       );
     }
   } finally {
     await client.end();
   }
+}
+
+/**
+ * Moves the review of a learner item to yesterday, as a day passing would. The
+ * app sets review times from when a Conversation happened, so no request can
+ * make an item overdue.
+ */
+export async function makeOverdue(english: string): Promise<void> {
+  await changeOneRow(
+    `UPDATE "LearnerItem" SET "dueAt" = now() - interval '1 day' WHERE english = $1`,
+    english,
+  );
+}
+
+/** Moves a Conversation one day back, for what counts days. */
+export async function moveToYesterday(roomName: string): Promise<void> {
+  await changeOneRow(
+    `UPDATE "Conversation" SET "createdAt" = "createdAt" - interval '1 day' WHERE "roomName" = $1`,
+    roomName,
+  );
 }

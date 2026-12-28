@@ -61,3 +61,21 @@
     grid-template-rows: minmax(0, 1fr);
   }
 }
+
+/*
+ * With a lesson's tasks on a phone, they go under a smaller Aura, and the
+ * stage scrolls when the open panel leaves it too little height.
+ */
+@media (max-width: 639px) {
+  .conversation-stage:has(.lesson-tasks) {
+    flex-direction: column;
+    justify-content: safe center;
+    gap: var(--spacing-3);
+    overflow-y: auto;
+  }
+
+  .conversation-stage:has(.lesson-tasks) .agent-aura {
+    flex: none;
+    inline-size: min(12rem, 55cqmin);
+  }
+}

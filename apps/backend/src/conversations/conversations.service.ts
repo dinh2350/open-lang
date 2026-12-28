@@ -13,6 +13,7 @@ import {
   type StoredNote,
   type TurnIngest,
   type User,
+  type LessonMode,
 } from '@open-lang/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
@@ -30,6 +31,7 @@ import { lessonStats } from './lesson-stats.js';
 const summarySelect = {
   roomName: true,
   createdAt: true,
+  lessonId: true,
   turns: { select: { role: true, startedAt: true, endedAt: true } },
   // The content too: a ready Report whose content breaks the contract is shown as failed.
   report: { select: { status: true, content: true } },
@@ -70,9 +72,14 @@ export class ConversationsService {
   ) {}
 
   /** Records a new Conversation of the User, in the room the Room Token names. */
-  async create(user: User, roomName: string): Promise<void> {
+  async create(
+    user: User,
+    roomName: string,
+    mode: LessonMode = 'lesson',
+    lessonId?: string,
+  ): Promise<void> {
     await this.prisma.conversation.create({
-      data: { userId: user.id, roomName },
+      data: { userId: user.id, roomName, mode, lessonId },
     });
   }
 
@@ -313,6 +320,7 @@ function summarize(
   conversation: {
     readonly roomName: string;
     readonly createdAt: Date;
+    readonly lessonId: string | null;
     readonly turns: readonly {
       role: 'agent' | 'user';
       startedAt: Date;
@@ -328,5 +336,6 @@ function summarize(
     durationSeconds: conversationDurationSeconds(conversation.turns),
     reportStatus: report?.status ?? null,
     noteCount: conversation._count.notes,
+    ...(conversation.lessonId !== null && { lessonId: conversation.lessonId }),
   };
 }

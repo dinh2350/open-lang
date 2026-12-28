@@ -1,4 +1,5 @@
 import {
+  type LessonMode,
   type RoomTokenRequest,
   roomTokenResponseSchema,
 } from '@open-lang/shared';
@@ -9,18 +10,31 @@ import type { AuthorizedFetch } from '@/auth/auth-context';
  * A new source of Room Tokens for the signed-in User. It caches the last Room
  * Token until a Conversation uses it.
  */
-export function createRoomTokenSource(authorizedFetch: AuthorizedFetch) {
-  return TokenSource.custom(() => requestRoomToken(authorizedFetch));
+export function createRoomTokenSource(
+  authorizedFetch: AuthorizedFetch,
+  mode: LessonMode = 'lesson',
+  lessonId?: string,
+) {
+  const query = new URLSearchParams({
+    ...(mode !== 'lesson' && { mode }),
+    ...(lessonId !== undefined && { lessonId }),
+  }).toString();
+  const path = query === '' ? '/api/token' : `/api/token?${query}`;
+  return TokenSource.custom(() => requestRoomToken(authorizedFetch, path));
 }
 
 /**
  * Gets a Room Token from the backend's standard token endpoint, with the
  * User's Auth Token. The backend chooses the room, the participant identity
- * and the Agent dispatch itself, so the request carries no field.
+ * and the Agent dispatch itself, so the request carries no field. The User's
+ * choices, the kind of Conversation and the lesson, go in the query of `path`.
  */
-async function requestRoomToken(authorizedFetch: AuthorizedFetch) {
+async function requestRoomToken(
+  authorizedFetch: AuthorizedFetch,
+  path: string,
+) {
   const request: RoomTokenRequest = {};
-  const response = await authorizedFetch('/api/token', {
+  const response = await authorizedFetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),

@@ -43,13 +43,26 @@ export const fluencySchema = z.object({
 
 export type Fluency = z.infer<typeof fluencySchema>;
 
+const scoreSchema = z.number().int().min(1).max(5);
+
+/** What a level check says of the Member's English, each score from 1 to 5. */
+export const levelSchema = z.object({
+  expression: scoreSchema,
+  vocabulary: scoreSchema,
+  grammar: scoreSchema,
+});
+
+export type Level = z.infer<typeof levelSchema>;
+
 /**
  * The Report of one Conversation: the tutor's assessment and the fluency
- * numbers. What the Member learned is in the Conversation's Notes.
+ * numbers, and the level when the Conversation was a level check. What the
+ * Member learned is in the Conversation's Notes.
  */
 export const conversationReportSchema = z.object({
   assessment: assessmentSchema,
   fluency: fluencySchema,
+  level: levelSchema.optional(),
 });
 
 export type ConversationReport = z.infer<typeof conversationReportSchema>;
@@ -62,6 +75,8 @@ export const conversationSummarySchema = z.object({
   reportStatus: reportStatusSchema.nullable(),
   /** How many Notes the Conversation has, so the Member sees which one holds something to look back at. */
   noteCount: z.number().int().min(0),
+  /** The lesson of the path the Conversation was, when it was one. */
+  lessonId: z.string().min(1).optional(),
 });
 
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;

@@ -53,8 +53,9 @@ describe('Conversations of another User', () => {
     backendHasConversation(summaryOf(ROOM), { owner: ADA });
     await userEvent.click(screen.getByRole('link', { name: 'Lịch sử' }));
     await screen.findByRole('table');
-    await signOutAndSignInAs(BEN);
+    // Late from before Ben signs in: the Start screen asks for the history too.
     const { release } = backendAnswersLate();
+    await signOutAndSignInAs(BEN);
 
     await userEvent.click(screen.getByRole('link', { name: 'Lịch sử' }));
 

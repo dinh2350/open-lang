@@ -174,7 +174,11 @@ export class ReportService {
    * with no turns gets an empty assessment without asking the model.
    */
   private async write(conversationId: string): Promise<ConversationReport> {
-    const [turns, notes] = await Promise.all([
+    const [{ mode }, turns, notes] = await Promise.all([
+      this.prisma.conversation.findUniqueOrThrow({
+        where: { id: conversationId },
+        select: { mode: true },
+      }),
       this.prisma.turn.findMany({
         where: { conversationId },
         orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
@@ -192,11 +196,17 @@ export class ReportService {
       });
     }
 
+    const assessLevel = mode === 'assessment';
     const draft = await this.model.draft({
       transcript: turns.map(({ role, text }) => ({ role, text })),
       notes,
+      ...(assessLevel && { assessLevel }),
     });
-    return composeReport(turns, draft);
+    // A level the model offers unasked is not kept.
+    return composeReport(
+      turns,
+      assessLevel ? draft : { assessment: draft.assessment },
+    );
   }
 
   /** Stores the outcome, unless a newer run has taken the Report over meanwhile. */

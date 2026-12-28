@@ -46,5 +46,6 @@ export function composeReport(
       improvements: clampItems(improvements, ASSESSMENT_LIMITS.improvements),
     },
     fluency: computeFluency(turns),
+    ...(draft.level !== undefined && { level: draft.level }),
   };
 }

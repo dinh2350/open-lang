@@ -153,6 +153,26 @@ describe('Report page', () => {
     expect(reportRequestsReceived()).toEqual([]);
   });
 
+  it('shows the three scores of a level check', async () => {
+    openReport(
+      { reportStatus: 'ready' },
+      {
+        report: reportOf({
+          level: { expression: 3, vocabulary: 4, grammar: 2 },
+        }),
+      },
+    );
+
+    const panel = await openAssessment();
+
+    const level = within(panel).getByRole('region', { name: 'Trình độ' });
+    expect(
+      within(level)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Diễn đạt 3/5', 'Từ vựng 4/5', 'Ngữ pháp 2/5']);
+  });
+
   it('leaves out Làm tốt and Cần cải thiện when their lists are empty', async () => {
     openReport(
       { reportStatus: 'ready' },

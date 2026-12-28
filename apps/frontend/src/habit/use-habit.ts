@@ -1,0 +1,35 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/auth/auth-context';
+import { fetchConversations } from '@/conversations/conversations-api';
+import { fetchLearnerItems } from '@/progress/progress-api';
+import { daysSinceLastLesson, streakOf } from './streak';
+
+/**
+ * What the Start panel says about the Member's habit. Nothing of it is needed
+ * to start a lesson, so what cannot be loaded is left out.
+ */
+export function useHabit(): {
+  readonly streak: number;
+  readonly daysAway: number | null;
+  readonly canReview: boolean;
+} {
+  const { user, authorizedFetch } = useAuth();
+  const conversations = useQuery({
+    // The keys name the User, as on the pages that load the same things.
+    queryKey: ['conversations', user?.id],
+    queryFn: () => fetchConversations(authorizedFetch),
+    retry: false,
+  });
+  const items = useQuery({
+    queryKey: ['learner-items', user?.id],
+    queryFn: () => fetchLearnerItems(authorizedFetch),
+    retry: false,
+  });
+  const history = conversations.data?.conversations ?? [];
+  const today = new Date();
+  return {
+    streak: streakOf(history, today),
+    daysAway: daysSinceLastLesson(history, today),
+    canReview: items.data?.some(({ group }) => group === 'due') ?? false,
+  };
+}

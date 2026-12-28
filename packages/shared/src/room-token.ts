@@ -16,6 +16,14 @@ export const roomTokenRequestSchema = z.object({
 
 export type RoomTokenRequest = z.infer<typeof roomTokenRequestSchema>;
 
+/**
+ * The kind of Conversation a User asks for, in the `mode` query of the request:
+ * the one choice about it that is theirs.
+ */
+export const lessonModeSchema = z.enum(['lesson', 'review', 'assessment']);
+
+export type LessonMode = z.infer<typeof lessonModeSchema>;
+
 /** Body of a `201` Room Token response, in LiveKit's standard token endpoint shape. */
 export const roomTokenResponseSchema = z.object({
   server_url: z.string().min(1),

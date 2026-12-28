@@ -13,6 +13,7 @@ import {
   useVoiceAssistant,
 } from '@livekit/components-react';
 import { useMemo, useState } from 'react';
+import { MyRecording } from './my-recording';
 import { TappableWords } from './tappable-words';
 import { useTutorRequest } from './use-ask-tutor';
 import { useStickToBottom } from './use-stick-to-bottom';
@@ -99,6 +100,7 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
           onPressedChange={setIsTextHidden}
         />
       </HStack>
+      <MyRecording />
       {failure !== null && (
         <Banner status="error" role="alert" title={failure} />
       )}

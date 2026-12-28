@@ -1,4 +1,4 @@
-import type { Note } from '@open-lang/shared';
+import { type Level, levelSchema, type Note } from '@open-lang/shared';
 import { z } from 'zod';
 import { answerFromProvider, unfence } from './provider-answer.js';
 import type { Role } from './turn-times.js';
@@ -7,6 +7,8 @@ import type { Role } from './turn-times.js';
 export interface ReportInput {
   readonly transcript: readonly { role: Role; text: string }[];
   readonly notes: readonly Note[];
+  /** The Conversation was a level check: the model also scores the User. */
+  readonly assessLevel?: boolean;
 }
 
 /**
@@ -19,6 +21,7 @@ export interface ReportDraft {
     readonly strengths: readonly string[];
     readonly improvements: readonly string[];
   };
+  readonly level?: Level;
 }
 
 /** The injection token of the configured ReportModel. */
@@ -45,6 +48,8 @@ const assessmentAnswerSchema = z.object({
   overview: z.string(),
   strengths: z.array(z.string()),
   improvements: z.array(z.string()),
+  // A level the model got wrong is left out, so the assessment is still kept.
+  level: levelSchema.optional().catch(undefined),
 });
 
 /**
@@ -78,5 +83,6 @@ export function parseReportDraft(text: string): ReportDraft {
       `The report model answered in the wrong shape: ${z.prettifyError(parsed.error)}`,
     );
   }
-  return { assessment: parsed.data };
+  const { level, ...assessment } = parsed.data;
+  return { assessment, ...(level !== undefined && { level }) };
 }

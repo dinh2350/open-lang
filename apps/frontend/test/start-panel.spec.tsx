@@ -1,11 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { type ComponentProps } from 'react';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { StartPanel } from '@/conversation/start-panel';
+
+function renderStartPanel(
+  props: Partial<ComponentProps<typeof StartPanel>> = {},
+) {
+  const onStart = vi.fn();
+  render(<StartPanel onStart={onStart} {...props} />);
+  return { onStart };
+}
+
+const press = (name: string) =>
+  userEvent.click(screen.getByRole('button', { name }));
 
 describe('StartPanel', () => {
   it('StartPanel shows Bắt đầu and no pickers', () => {
-    render(<StartPanel onStart={vi.fn()} />);
+    renderStartPanel();
 
     expect(
       screen.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
@@ -15,21 +27,81 @@ describe('StartPanel', () => {
         'Bấm Bắt đầu, rồi nói điều bạn cần: một từ, một câu, hay cả đoạn.',
       ),
     ).toBeVisible();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Ôn lại' })).toBeNull();
+    expect(screen.queryByText(/Chuỗi ngày học/)).toBeNull();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByText(/Tình huống/i)).toBeNull();
     expect(screen.queryByText(/tốc độ/i)).toBeNull();
   });
 
-  it('StartPanel calls onStart once per press', async () => {
-    const onStart = vi.fn();
-    render(<StartPanel onStart={onStart} />);
+  it('asks for a lesson, a review or a level check, by the button pressed', async () => {
+    const { onStart } = renderStartPanel({ canReview: true });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
-    expect(onStart).toHaveBeenCalledOnce();
+    await press('Bắt đầu');
+    await press('Ôn lại');
+    await press('Kiểm tra trình độ');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
-    expect(onStart).toHaveBeenCalledTimes(2);
+    expect(onStart.mock.calls).toEqual([
+      ['lesson'],
+      ['review'],
+      ['assessment'],
+    ]);
+  });
+
+  it('shows the streak once there is one', () => {
+    renderStartPanel({ streak: 2 });
+
+    expect(screen.getByText('Chuỗi ngày học: 2 ngày')).toBeVisible();
+  });
+
+  it('suggests a review after a break of three days or more', () => {
+    renderStartPanel({ canReview: true, daysAway: 3 });
+
+    expect(
+      screen.getByText('Bạn nghỉ 3 ngày rồi. Ôn lại một chút trước nhé.'),
+    ).toBeVisible();
+  });
+
+  it('suggests nothing after a short break, or with nothing to review', () => {
+    renderStartPanel({ canReview: true, daysAway: 2 });
+    renderStartPanel({ canReview: false, daysAway: 9 });
+
+    expect(screen.queryByText(/Bạn nghỉ/)).toBeNull();
+  });
+
+  it('downloads a daily reminder at the chosen time', async () => {
+    const files: Blob[] = [];
+    // jsdom has no object URLs.
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL(file: Blob): string {
+          files.push(file);
+          return 'blob:reminder';
+        }
+
+        static revokeObjectURL(): void {
+          // Nothing was made to free.
+        }
+      },
+    );
+    const clicked: string[] = [];
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this.download);
+      });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      click.mockRestore();
+    });
+    renderStartPanel();
+
+    await press('Đặt lịch nhắc');
+    await press('Tải file lịch');
+
+    expect(clicked).toEqual(['nhac-hoc-open-lang.ics']);
+    expect(await files[0]?.text()).toContain('RRULE:FREQ=DAILY');
   });
 });

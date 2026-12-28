@@ -1,12 +1,26 @@
 import {
+  type LessonMode,
+  lessonModeSchema,
+  LESSONS,
   roomTokenRequestSchema,
   type RoomTokenRequest,
   type RoomTokenResponse,
   type User,
 } from '@open-lang/shared';
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { z } from 'zod';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { RoomTokenService } from './room-token.service.js';
+
+/** A lesson of the catalog, so no other text reaches the Agent. */
+const lessonIdSchema = z.enum(LESSONS.map(({ id }) => id));
 
 @Controller('token')
 export class RoomTokenController {
@@ -16,13 +30,17 @@ export class RoomTokenController {
    * LiveKit's standard token endpoint, called by the frontend's token source
    * with the Auth Token of a signed-in User. The body must have the standard
    * request shape, but no field of it is read: the backend chooses them all.
+   * The `mode` and `lessonId` queries are the User's two choices, each of a
+   * fixed set of values.
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   issueRoomToken(
     @Body({ schema: roomTokenRequestSchema }) request: RoomTokenRequest,
     @CurrentUser() user: User,
+    @Query('mode', { schema: lessonModeSchema.optional() }) mode?: LessonMode,
+    @Query('lessonId', { schema: lessonIdSchema.optional() }) lessonId?: string,
   ): Promise<RoomTokenResponse> {
-    return this.roomTokens.issueRoomToken(user);
+    return this.roomTokens.issueRoomToken(user, mode, lessonId);
   }
 }

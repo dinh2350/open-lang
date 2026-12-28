@@ -1,7 +1,9 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Stack } from '@astryxdesign/core/Stack';
+import type { Lesson, LessonMode } from '@open-lang/shared';
 import type { Room } from 'livekit-client';
 import { useRef, useState } from 'react';
+import { useHabit } from '@/habit/use-habit';
 import {
   type ConversationFailure,
   ConversationSession,
@@ -9,6 +11,8 @@ import {
 import { StartPanel } from './start-panel';
 
 interface ConversationPageProps {
+  /** The lesson of the path the Member opened, which Bắt đầu starts. */
+  readonly lesson?: Lesson;
   /** The LiveKit Room each Conversation connects through, one at a time. */
   readonly room: Room;
   /**
@@ -32,12 +36,13 @@ const failureMessages: Record<ConversationFailure, string> = {
 };
 
 /**
- * The Member presses Bắt đầu to begin a Conversation with the tutor in a new
+ * The Member presses Bắt đầu, Ôn lại or Kiểm tra trình độ to begin a Conversation with the tutor in a new
  * private room; Kết thúc leaves it. The Conversation's session exists only
  * from Bắt đầu on, so nothing asks for a Room Token before.
  */
 export function ConversationPage({
   room,
+  lesson,
   agentJoinTimeoutMilliseconds,
   onEnded,
 }: ConversationPageProps) {
@@ -45,15 +50,17 @@ export function ConversationPage({
   // a new Conversation from the last.
   const [attempt, setAttempt] = useState<number | null>(null);
   const [failure, setFailure] = useState<ConversationFailure | null>(null);
+  const [mode, setMode] = useState<LessonMode>('lesson');
   // Set from the press until the Conversation fails or ends, so a second
   // press cannot start a second Conversation, even before the next render.
   const running = useRef(false);
 
-  function start(): void {
+  function start(chosen: LessonMode): void {
     if (running.current) {
       return;
     }
     running.current = true;
+    setMode(chosen);
     setFailure(null);
     setAttempt((previous) => (previous ?? 0) + 1);
   }
@@ -79,6 +86,9 @@ export function ConversationPage({
       {attempt !== null && (
         <ConversationSession
           key={attempt}
+          mode={mode}
+          // A review and a level check are no lesson of the path.
+          lesson={mode === 'lesson' ? lesson : undefined}
           room={room}
           agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
           onFailed={fail}
@@ -100,9 +110,20 @@ export function ConversationPage({
               title={failureMessages[failure]}
             />
           )}
-          <StartPanel onStart={start} />
+          <StartScreen lesson={lesson} onStart={start} />
         </Stack>
       )}
     </main>
   );
+}
+
+/** The Start panel with what is known of the Member's habit. */
+function StartScreen({
+  lesson,
+  onStart,
+}: {
+  readonly lesson: Lesson | undefined;
+  readonly onStart: (mode: LessonMode) => void;
+}) {
+  return <StartPanel lesson={lesson} onStart={onStart} {...useHabit()} />;
 }

@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { LiveKitEnv, RoomTokenResponse, User } from '@open-lang/shared';
+import type {
+  LessonMode,
+  LiveKitEnv,
+  RoomTokenResponse,
+  User,
+} from '@open-lang/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -26,17 +31,21 @@ export class RoomTokenService {
   /**
    * Issues a Room Token for a new Conversation of the User: a new room, the
    * User id as the participant identity, and a dispatch of the Agent whose
-   * metadata is the User's learner brief, when the User has items. It takes
-   * nothing from the client's request, so a client can't join another room,
-   * pose as someone else, dispatch another agent or choose the metadata.
+   * metadata is the User's learner brief, when there is something to tell. The
+   * client chooses only the `mode` and the lesson, so it can't join another
+   * room, pose as someone else, dispatch another agent or write the metadata.
    * The Conversation is recorded before the token is returned. A User's
    * earlier Conversations that were not processed yet are taken in the
    * background, so a missed end marker is made up for at the next one.
    */
-  async issueRoomToken(user: User): Promise<RoomTokenResponse> {
+  async issueRoomToken(
+    user: User,
+    mode: LessonMode = 'lesson',
+    lessonId?: string,
+  ): Promise<RoomTokenResponse> {
     const roomName = `conversation-${randomUUID()}`;
-    await this.conversations.create(user, roomName);
-    const metadata = await this.briefMetadataOf(user);
+    await this.conversations.create(user, roomName, mode, lessonId);
+    const metadata = await this.briefMetadataOf(user, mode, lessonId);
     // Not awaited: the User does not wait for the model; it never rejects.
     void this.learner.processPending(user.id);
 
@@ -72,15 +81,26 @@ export class RoomTokenService {
   }
 
   /**
-   * The User's brief as the dispatch metadata, or undefined when the User has
-   * no items or the brief could not be built: the Conversation goes ahead
+   * The User's brief as the dispatch metadata, or undefined when it says
+   * nothing (no items and no focus) or could not be built: the Conversation goes ahead
    * without it. Only the User id and the error's message (a database error,
    * which carries nothing the User learned) are logged, never the items.
    */
-  private async briefMetadataOf(user: User): Promise<string | undefined> {
+  private async briefMetadataOf(
+    user: User,
+    mode: LessonMode,
+    lessonId: string | undefined,
+  ): Promise<string | undefined> {
     try {
-      const brief = await this.learner.briefFor(user.id);
-      return brief.items.length > 0 ? JSON.stringify(brief) : undefined;
+      const focus = mode === 'lesson' ? undefined : mode;
+      const brief = await this.learner.briefFor(user.id, new Date(), focus);
+      const says =
+        brief.items.length > 0 ||
+        brief.focus === 'assessment' ||
+        lessonId !== undefined;
+      return says
+        ? JSON.stringify({ ...brief, ...(lessonId && { lessonId }) })
+        : undefined;
     } catch (error) {
       this.logger.warn({
         message: 'Could not build the learner brief; dispatching without it',

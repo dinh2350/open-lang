@@ -135,4 +135,35 @@ describe('The learner brief in the tutor instructions', () => {
       'Do not save a note for an item in the list unless you taught it again.',
     );
   });
+
+  const RECALL =
+    'Ask a short situation so the User recalls the item, do not say it first.';
+
+  it('has the tutor make the User recall each item in a review', () => {
+    const lines = learnerBriefInstructions({ ...brief, focus: 'review' });
+
+    expect(lines).toContain(RECALL);
+    expect(lines).toContain('- [learning] deadline = hạn chót');
+  });
+
+  it('adds nothing about a review to a lesson', () => {
+    const lines = learnerBriefInstructions(brief);
+
+    expect(lines).not.toContain(RECALL);
+    expect(lines.join('\n')).not.toContain('review lesson');
+  });
+
+  it('has the tutor run a level check, with or without items', () => {
+    const lines = learnerBriefInstructions({
+      version: 1,
+      items: [],
+      focus: 'assessment',
+    });
+
+    expect(lines).toContain('This is a level check, not a lesson.');
+    expect(lines).toContain(
+      'Ask five questions in English, one per turn, each harder than the one before.',
+    );
+    expect(lines.filter((line) => line.startsWith('- ['))).toHaveLength(0);
+  });
 });

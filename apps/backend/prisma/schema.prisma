@@ -70,6 +70,12 @@ enum ReportStatus {
 
 /// One tutoring session of a User: created with the Room Token, in the room it
 /// names.
+enum ConversationMode {
+  lesson
+  review
+  assessment
+}
+
 model Conversation {
   id               String    @id @default(uuid(7)) @db.Uuid
   userId           String    @db.Uuid
@@ -77,6 +83,10 @@ model Conversation {
   /// The LiveKit room of the Conversation, `conversation-<uuid>`.
   roomName         String    @unique
   createdAt        DateTime  @default(now())
+  /// What the User asked the Conversation to be.
+  mode             ConversationMode @default(lesson)
+  /// The lesson of the catalog the User started, if any.
+  lessonId         String?
   /// When the Agent said it had sent every turn and Note (the end marker);
   /// null while the Conversation runs, or when the Agent never said so.
   endedAt          DateTime?

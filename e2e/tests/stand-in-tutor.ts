@@ -1,4 +1,4 @@
-import { ParticipantKind, Room } from '@livekit/rtc-node';
+import { ParticipantKind, Room, RoomEvent } from '@livekit/rtc-node';
 import {
   NOTES_RPC_METHOD,
   type NotesChanged,
@@ -34,6 +34,11 @@ export interface StandInTutor {
   says(line: string): Promise<void>;
   /** What the User has sent the tutor in text, oldest first. */
   asked(): readonly string[];
+  /**
+   * Waits for the LiveKit server to report that the User is speaking. Call it
+   * before the User can start, as it sees changes only.
+   */
+  hearsUserSpeak(): Promise<void>;
   /** Leaves the room. */
   leave(): Promise<void>;
 }
@@ -90,6 +95,14 @@ export async function joinAsStandInTutor(
       });
     },
     asked: () => asked,
+    hearsUserSpeak: () =>
+      new Promise((resolve) => {
+        room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+          if (speakers.some(({ kind }) => kind === ParticipantKind.STANDARD)) {
+            resolve();
+          }
+        });
+      }),
     leave: () => room.disconnect(),
   };
 }

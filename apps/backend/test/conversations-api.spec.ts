@@ -177,6 +177,36 @@ describe('The Conversation API', () => {
     expect(await listedRooms()).toEqual(['room-turn']);
   });
 
+  it('names the lesson of the path a Conversation was, and no other', async () => {
+    await startConversation(app, ada.user, 'room-lesson');
+    await app.get(PrismaService).conversation.update({
+      where: { roomName: 'room-lesson' },
+      data: { lessonId: 'meetings-progress' },
+    });
+    await startConversation(app, ada.user, 'room-free');
+    for (const room of ['room-lesson', 'room-free']) {
+      await ingestTurn(app, room, {
+        itemId: 'a',
+        role: 'agent',
+        text: 'Morning!',
+        startedAt: at(0),
+      });
+    }
+
+    const response = await request(app.getHttpServer())
+      .get('/api/conversations')
+      .auth(ada.authToken, { type: 'bearer' });
+
+    const { conversations } = conversationListSchema.parse(response.body);
+    const named = Object.fromEntries(
+      conversations.map(({ roomName, lessonId }) => [roomName, lessonId]),
+    );
+    expect(named).toEqual({
+      'room-lesson': 'meetings-progress',
+      'room-free': undefined,
+    });
+  });
+
   it('a Conversation with only notes appears in the list', async () => {
     await startConversation(app, ada.user, 'room-notes');
     await ingestNote(app, 'room-notes', {

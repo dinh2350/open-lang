@@ -33,8 +33,10 @@ export {
   type LiveKitEnv,
 } from './environment.ts';
 export {
+  lessonModeSchema,
   roomTokenRequestSchema,
   roomTokenResponseSchema,
+  type LessonMode,
   type RoomTokenRequest,
   type RoomTokenResponse,
 } from './room-token.ts';
@@ -47,6 +49,7 @@ export {
   conversationStatsSchema,
   conversationSummarySchema,
   fluencySchema,
+  levelSchema,
   reportStatusSchema,
   turnIngestSchema,
   type Assessment,
@@ -56,6 +59,7 @@ export {
   type ConversationStats,
   type ConversationSummary,
   type Fluency,
+  type Level,
   type ReportStatus,
   type TurnIngest,
 } from './conversation-report.ts';
@@ -99,6 +103,13 @@ export {
   type Panel,
   type PanelRequest,
 } from './panel.ts';
+export {
+  LESSON_TOPICS,
+  LESSONS,
+  lessonById,
+  lessonSchema,
+  type Lesson,
+} from './lessons.ts';
 export {
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,

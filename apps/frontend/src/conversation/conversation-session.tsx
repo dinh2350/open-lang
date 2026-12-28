@@ -1,3 +1,4 @@
+import type { Lesson, LessonMode } from '@open-lang/shared';
 import {
   RoomAudioRenderer,
   SessionProvider,
@@ -18,7 +19,10 @@ import { NotesEmpty, NotesPanel, useNoteCount } from './notes-panel';
 import type { PendingNoteChange } from './pending-note-changes';
 import { createRoomTokenSource } from './room-token-source';
 import { SidePanel } from './side-panel';
+import { LessonTasks } from './lesson-tasks';
+import { TextInput } from './text-input';
 import { TranscriptPanel } from './transcript-panel';
+import { useWakeLock } from './use-wake-lock';
 import { useNotesRpc } from './use-notes-rpc';
 import { usePanelRpc } from './use-panel-rpc';
 import { usePendingNoteChanges } from './use-pending-note-changes';
@@ -31,6 +35,10 @@ export type ConversationFailure =
   'microphone-denied' | 'start-failed' | 'agent-unavailable';
 
 interface ConversationSessionProps {
+  /** The lesson of the path this Conversation is, when it is one. */
+  readonly lesson?: Lesson;
+  /** The kind of Conversation the Member asked for. */
+  readonly mode: LessonMode;
   /** The LiveKit Room the Conversation connects through. */
   readonly room: Room;
   /**
@@ -73,13 +81,15 @@ function startFailure(error: unknown): ConversationFailure {
  */
 export function ConversationSession({
   room,
+  mode,
+  lesson,
   agentJoinTimeoutMilliseconds,
   onFailed,
   onEnded,
 }: ConversationSessionProps) {
   const { authorizedFetch } = useAuth();
   const [roomTokenSource] = useState(() =>
-    createRoomTokenSource(authorizedFetch),
+    createRoomTokenSource(authorizedFetch, mode, lesson?.id),
   );
   const session = useSession(roomTokenSource, {
     room,
@@ -93,6 +103,7 @@ export function ConversationSession({
   // there before the Room joins.
   usePanelRpc(room, { show, close });
   useNotesRpc(room, add);
+  useWakeLock();
   // The Agent's failed state clears once the room disconnects, so keep it.
   if (agent.state === 'failed' && failure === null) {
     setFailure('agent-unavailable');
@@ -181,6 +192,7 @@ export function ConversationSession({
         >
           <div className="conversation-stage">
             <AgentAura state={agent.state} audioTrack={agent.microphoneTrack} />
+            {lesson !== undefined && <LessonTasks lesson={lesson} />}
           </div>
           <SidePanel
             panel={panel}
@@ -192,7 +204,12 @@ export function ConversationSession({
             }}
             onClose={close}
             noteCount={noteCount}
-            transcript={<TranscriptPanel isShown={panel === 'transcript'} />}
+            transcript={
+              <>
+                <TranscriptPanel isShown={panel === 'transcript'} />
+                <TextInput />
+              </>
+            }
             notes={<Notes roomName={roomName} pending={pending} />}
           />
         </div>

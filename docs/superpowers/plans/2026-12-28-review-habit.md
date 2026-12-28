@@ -30,7 +30,7 @@
 
 **Unit run:** `pnpm test`
 **Integration run:** `pnpm test`
-**E2E run:** `pnpm test:e2e`
+**E2E run:** `E2E_EVIDENCE_DIR=docs/superpowers/evidence/2026-12-28-review-habit pnpm test:e2e`
 **E2E evidence:** `docs/superpowers/evidence/2026-12-28-review-habit/`
 
 ## Quality Gates
@@ -55,15 +55,15 @@
 
 **Interfaces:** Produces `lessonModeSchema = z.enum(["lesson","review","assessment"])`; `learnerBriefSchema` gains optional `focus`; `LearnerService.briefFor(userId, now, focus?)` returns only due items, `lapses > 0` first.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - `mode=review` metadata has `focus: "review"` and only due items
   - an item missed before comes before one never missed
   - an unknown mode is 400
   - the request body still cannot choose a room or an identity
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 2: Tutor in review
 
@@ -71,13 +71,13 @@
 
 **Interfaces:** Consumes `brief.focus`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - with `focus: "review"` the instructions contain `Ask a short situation so the User recalls the item, do not say it first.`
   - without focus the instructions are unchanged
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 3: Streak and review button
 
@@ -85,14 +85,14 @@
 
 **Interfaces:** Produces `streakOf(conversations: ConversationSummary[], today: Date): number` counting days with a Conversation of 180 s or more, ending today or yesterday. `createRoomTokenSource(fetch, mode)`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - two consecutive days give 2; a gap gives 1; a 60 s Conversation does not count
   - Ôn lại shows only when `/api/learner/items` has a `due` item (needs batch 2 Task 2)
   - after 3 days without a lesson the start panel suggests Ôn lại
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 4: Reminder file
 
@@ -100,14 +100,14 @@
 
 **Interfaces:** Produces `reminderIcs(time: "HH:MM", now: Date): string`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - contains `BEGIN:VEVENT` and `RRULE:FREQ=DAILY`
   - starts today when the time is ahead, else tomorrow
   - lines end with CRLF
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 5: Level check
 
@@ -115,22 +115,22 @@
 
 **Interfaces:** Produces optional `report.level = {expression: 1..5, vocabulary: 1..5, grammar: 1..5}`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - a report without `level` still parses
   - an assessment Conversation asks the report model for a level
   - the fake model returns 3, 3, 3
   - the report page shows `Diễn đạt 3/5`
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 6: End-to-end scenarios
 
 No production code.
 
-- [ ] Write one Playwright test per Test Strategy row in `e2e/tests/review-habit.spec.ts`, from the spec's wording
-- [ ] Run `pnpm test:e2e`; expect PASS
-- [ ] Break each behavior, see its test FAIL, restore
-- [ ] Run `pnpm sonar`; fix every open issue
-- [ ] Commit
+- [x] Write one Playwright test per Test Strategy row in `e2e/tests/review-habit.spec.ts`, from the spec's wording
+- [x] Run `pnpm test:e2e`; expect PASS
+- [x] Break each behavior, see its test FAIL, restore
+- [x] Run `pnpm sonar`; fix every open issue
+- [ ] Commit (waiting for the human)

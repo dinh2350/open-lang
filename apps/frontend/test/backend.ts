@@ -61,12 +61,35 @@ export function roomTokenRequestBodies(): readonly Record<string, unknown>[] {
   return roomTokenBodies;
 }
 
+const roomTokenModesAsked: string[] = [];
+
+/** The kind of Conversation each Room Token request asked for, oldest first. */
+export function roomTokenModes(): readonly string[] {
+  return roomTokenModesAsked;
+}
+
+const roomTokenLessonsAsked: string[] = [];
+
+/** The lesson of each Room Token request that named one, oldest first. */
+export function roomTokenLessons(): readonly string[] {
+  return roomTokenLessonsAsked;
+}
+
 /** The backend's `/api` endpoints, as the browser sees them. */
 export const backend = setupServer(
   ...authHandlers,
   ...adminHandlers,
   ...conversationHandlers,
+  // Nothing taught yet, unless a test says otherwise.
+  http.get('/api/learner/items', () => HttpResponse.json({ items: [] })),
   http.post('/api/token', async ({ request }) => {
+    roomTokenModesAsked.push(
+      new URL(request.url).searchParams.get('mode') ?? 'lesson',
+    );
+    const lessonId = new URL(request.url).searchParams.get('lessonId');
+    if (lessonId !== null) {
+      roomTokenLessonsAsked.push(lessonId);
+    }
     roomTokenBodies.push((await request.json()) as Record<string, unknown>);
     const authorization = request.headers.get('Authorization');
     roomTokenAuthorizations.push(authorization);
@@ -95,6 +118,8 @@ export function resetBackend(): void {
   issuedRoomTokens.length = 0;
   roomTokenAuthorizations.length = 0;
   roomTokenBodies.length = 0;
+  roomTokenModesAsked.length = 0;
+  roomTokenLessonsAsked.length = 0;
   resetAuthBackend();
   resetAdminBackend();
   resetConversationsBackend();

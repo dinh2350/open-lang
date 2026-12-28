@@ -30,6 +30,13 @@ export type LearnerBriefItem = z.infer<typeof learnerBriefItemSchema>;
 export const learnerBriefSchema = z.object({
   version: z.literal(LEARNER_BRIEF_VERSION),
   items: z.array(learnerBriefItemSchema).max(LEARNER_BRIEF_LIMITS.items),
+  /**
+   * What the Conversation is for, when it is not an ordinary lesson. An Agent
+   * that does not know the field drops it and gives a lesson.
+   */
+  focus: z.enum(['review', 'assessment']).optional(),
+  /** The lesson of the path the Conversation is, by its id in the catalog. */
+  lessonId: z.string().min(1).optional(),
 });
 
 export type LearnerBrief = z.infer<typeof learnerBriefSchema>;

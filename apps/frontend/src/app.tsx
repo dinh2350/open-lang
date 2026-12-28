@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Room } from 'livekit-client';
+import { lessonById } from '@open-lang/shared';
 import { useState } from 'react';
-import { Route, Routes, useNavigate } from 'react-router';
+import { Route, Routes, useNavigate, useSearchParams } from 'react-router';
 import { AdminNav } from './admin/admin-nav';
 import { RequireAdmin } from './admin/require-admin';
 import { UsersPage } from './admin/users-page';
@@ -14,6 +15,8 @@ import { ConversationPage } from './conversation/conversation-page';
 import { AppNav } from './conversations/app-nav';
 import { HistoryPage } from './conversations/history-page';
 import { ReportPage } from './conversations/report-page';
+import { PathPage } from './lessons/path-page';
+import { QuizPage } from './lessons/quiz-page';
 import { ProgressPage } from './progress/progress-page';
 import { ThemeModeProvider } from './theme/theme-mode-provider';
 import './app.css';
@@ -25,10 +28,25 @@ interface AppProps {
   readonly agentJoinTimeoutMilliseconds: number;
 }
 
+/** The Conversation page, for the lesson of the path the address names. */
+function ConversationRoute({ room, agentJoinTimeoutMilliseconds }: AppProps) {
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
+  return (
+    <ConversationPage
+      room={room}
+      agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
+      lesson={lessonById(query.get('lesson') ?? undefined)}
+      onEnded={(roomName) => {
+        void navigate(`/conversations/${roomName}`);
+      }}
+    />
+  );
+}
+
 /** Every page of the app, inside the router that `main.tsx` or a test provides. */
 export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
   const [queryClient] = useState(() => new QueryClient());
-  const navigate = useNavigate();
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeModeProvider>
@@ -46,19 +64,18 @@ export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
                   <Route
                     path="/"
                     element={
-                      <ConversationPage
+                      <ConversationRoute
                         room={room}
                         agentJoinTimeoutMilliseconds={
                           agentJoinTimeoutMilliseconds
                         }
-                        onEnded={(roomName) => {
-                          void navigate(`/conversations/${roomName}`);
-                        }}
                       />
                     }
                   />
                   <Route path="/conversations" element={<HistoryPage />} />
                   <Route path="/progress" element={<ProgressPage />} />
+                  <Route path="/lessons" element={<PathPage />} />
+                  <Route path="/quiz" element={<QuizPage />} />
                   <Route
                     path="/conversations/:roomName"
                     element={<ReportPage />}

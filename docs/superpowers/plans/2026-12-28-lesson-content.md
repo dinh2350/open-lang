@@ -30,7 +30,7 @@
 
 **Unit run:** `pnpm test`
 **Integration run:** `pnpm test`
-**E2E run:** `pnpm test:e2e`
+**E2E run:** `E2E_EVIDENCE_DIR=docs/superpowers/evidence/2026-12-28-lesson-content pnpm test:e2e`
 **E2E evidence:** `docs/superpowers/evidence/2026-12-28-lesson-content/`
 
 ## Quality Gates
@@ -55,14 +55,14 @@
 
 **Interfaces:** Produces `lessonSchema = {id, topic, title, goal, sentences: 3..6 of {english, meaning}, tasks: 2..3 strings}`, `LESSONS`, `lessonById(id)`. Topics: meetings, work chat, small talk, four lessons each.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - every lesson parses
   - ids are unique
   - each topic has four lessons
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 2: Lesson in the Conversation
 
@@ -70,15 +70,15 @@
 
 **Interfaces:** Produces dispatch metadata `{...brief, lessonId}`; `lessonInstructions(lesson): string[]`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - a known id is stored and sent
   - an unknown id is 400
   - the instructions list each sentence on one line and say `Teach these sentences in order.`
   - no lessonId leaves the instructions unchanged
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 3: Path page
 
@@ -86,15 +86,15 @@
 
 **Interfaces:** Consumes `LESSONS` and `ConversationSummary.lessonId`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - lessons are grouped by topic
   - a lesson with a 180 s Conversation shows `Đã xong`
   - any lesson can be opened
   - the lesson screen lists its tasks as checkboxes
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 4: Text input
 
@@ -102,13 +102,13 @@
 
 **Interfaces:** Consumes `useAskTutor` (batch 2 Task 4).
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - Enter sends and clears
   - an empty line sends nothing
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 5: Quizzes
 
@@ -116,21 +116,21 @@
 
 **Interfaces:** Produces `buildQuiz(items: LearnerItemView[], random: () => number): {prompt: string, choices: string[], answer: number}[]`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - four distinct choices with the answer among them
   - fewer than 4 items gives `[]`
   - the listening quiz calls `speechSynthesis.speak` with the English
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 6: End-to-end scenarios
 
 No production code.
 
-- [ ] Write one Playwright test per Test Strategy row in `e2e/tests/lesson-content.spec.ts`, from the spec's wording
-- [ ] Run `pnpm test:e2e`; expect PASS
-- [ ] Break each behavior, see its test FAIL, restore
-- [ ] Run `pnpm sonar`; fix every open issue
-- [ ] Commit
+- [x] Write one Playwright test per Test Strategy row in `e2e/tests/lesson-content.spec.ts`, from the spec's wording
+- [x] Run `pnpm test:e2e`; expect PASS
+- [x] Break each behavior, see its test FAIL, restore
+- [x] Run `pnpm sonar`; fix every open issue
+- [ ] Commit (waiting for the human)

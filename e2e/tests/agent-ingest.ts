@@ -97,13 +97,13 @@ export function dispatchMetadataOfToken(jwt: string): string | undefined {
 }
 
 /**
- * Waits for the Room Token the page gets once Bắt đầu is pressed, and gives
- * the room it names. Start waiting before pressing Bắt đầu.
+ * Waits for the Room Token the page gets once a button that starts a
+ * Conversation is pressed. Start waiting before pressing it.
  */
-export async function roomNameOfNextConversation(page: Page): Promise<string> {
+export async function nextRoomToken(page: Page): Promise<string> {
   const response = await page.waitForResponse(
     (candidate) =>
-      candidate.url().endsWith('/api/token') &&
+      new URL(candidate.url()).pathname === '/api/token' &&
       candidate.request().method() === 'POST' &&
       candidate.ok(),
   );
@@ -114,9 +114,14 @@ export async function roomNameOfNextConversation(page: Page): Promise<string> {
     'participant_token' in body &&
     typeof body.participant_token === 'string'
   ) {
-    return roomNameOfToken(body.participant_token);
+    return body.participant_token;
   }
   throw new Error('The Room Token response has no participant_token.');
+}
+
+/** The room of the next Room Token the page gets, as `nextRoomToken` waits. */
+export async function roomNameOfNextConversation(page: Page): Promise<string> {
+  return roomNameOfToken(await nextRoomToken(page));
 }
 
 /**
