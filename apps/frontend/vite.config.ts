@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@': path.resolve(import.meta.dirname, 'src') },
     },
+    // Imported only when a lesson starts: found that late, the dev server would
+    // reload the page and end the Conversation.
+    optimizeDeps: { include: ['@interviewflowai/talking-avatar'] },
     build: {
       rolldownOptions: {
         // Keeps `/*! @license */` comments in the minified bundle: the code

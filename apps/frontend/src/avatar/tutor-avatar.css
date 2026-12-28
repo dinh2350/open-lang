@@ -1,0 +1,127 @@
+/* The character in a window onto the place the lesson happens. */
+.tutor-avatar {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  flex: none;
+  inline-size: min(100cqw, 27rem);
+  block-size: min(100cqh, 34rem);
+  border-radius: 1.75rem;
+  box-shadow: 0 1.5rem 3rem -1.5rem #0b1b3a80;
+}
+
+/* A little low, so there is air above the hair and the shoulders run out. */
+.tutor-avatar-figure {
+  position: absolute;
+  inset: 7.5% 0 -7.5%;
+  transform-origin: 50% 100%;
+}
+
+/* The library moves the face; the head and shoulders lean with the talk. */
+@media (prefers-reduced-motion: no-preference) {
+  .tutor-avatar-figure {
+    scale: 1.03;
+    transition:
+      rotate 0.7s ease-in-out,
+      translate 0.7s ease-in-out;
+    animation: tutor-breathes 4.5s ease-in-out infinite alternate;
+  }
+
+  .tutor-avatar[data-state='listening'] .tutor-avatar-figure {
+    rotate: 1.4deg;
+  }
+
+  .tutor-avatar[data-state='thinking'] .tutor-avatar-figure {
+    rotate: -1.6deg;
+    translate: 0 -0.6%;
+  }
+
+  .tutor-avatar[data-state='speaking'] .tutor-avatar-figure {
+    animation-name: tutor-talks;
+    animation-duration: 1.7s;
+  }
+}
+
+@keyframes tutor-breathes {
+  to {
+    transform: scaleY(1.008);
+  }
+}
+
+@keyframes tutor-talks {
+  from {
+    transform: rotate(-0.7deg);
+  }
+
+  to {
+    transform: rotate(0.7deg) translateY(0.5%);
+  }
+}
+
+/* Sized like the window, out of sight, while the character loads. */
+.tutor-avatar-loading {
+  position: absolute;
+  inline-size: 27rem;
+  block-size: 34rem;
+  visibility: hidden;
+}
+
+/*
+ * The place, out of focus behind the character. The softness is in the
+ * gradients: a blur filter under a moving canvas costs a phone too much.
+ */
+.tutor-avatar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.tutor-avatar[data-backdrop='study']::before {
+  background:
+    radial-gradient(circle at 80% 18%, #fff3d6 0 5%, transparent 24%),
+    linear-gradient(#0000 66%, #8a6a52 70%),
+    repeating-linear-gradient(90deg, #b9cde8 0, #a9bfde 2.7rem, #b9cde8 5.4rem);
+}
+
+.tutor-avatar[data-backdrop='meeting']::before {
+  background:
+    linear-gradient(#0000 16%, #f4f7fb 22% 50%, #0000 56%),
+    linear-gradient(#0000 70%, #6b5445 74%),
+    linear-gradient(120deg, #7f95b8, #5a7096);
+}
+
+.tutor-avatar[data-backdrop='call']::before {
+  background:
+    radial-gradient(circle at 20% 25%, #7fd4ff66 0 8%, transparent 34%),
+    radial-gradient(circle at 85% 60%, #a78bfa66 0 8%, transparent 36%),
+    linear-gradient(160deg, #1d2a4d, #0f1730);
+}
+
+.tutor-avatar[data-backdrop='office']::before {
+  background:
+    linear-gradient(#0000 10%, #cfe8ff 16% 56%, #0000 62%),
+    linear-gradient(#0000 72%, #3f3a36 76%),
+    repeating-linear-gradient(90deg, #d9d3c8 0, #b8b0a2 3.75rem, #d9d3c8 7.5rem);
+}
+
+.tutor-avatar[data-backdrop='cafe']::before {
+  background:
+    radial-gradient(circle at 18% 22%, #ffd59a 0 4%, transparent 20%),
+    radial-gradient(circle at 82% 16%, #ffe7b8 0 3%, transparent 17%),
+    linear-gradient(#0000 64%, #6b4330 68%),
+    repeating-linear-gradient(90deg, #4f7a78 0, #426a69 2.4rem, #4f7a78 4.8rem);
+}
+
+/* On a phone with tasks under it, the character gives them room. */
+@media (max-width: 639px) {
+  .conversation-stage:has(.lesson-tasks) .tutor-avatar {
+    inline-size: min(100cqw, 14rem);
+    block-size: min(60cqh, 15rem);
+  }
+}
+
+/* Room between the character and the lesson's tasks. */
+.conversation-stage:has(.tutor-avatar) {
+  gap: var(--spacing-6);
+}

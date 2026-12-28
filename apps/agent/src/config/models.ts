@@ -21,6 +21,12 @@ export const DEFAULT_REALTIME_VOICE = {
   google: 'Kore',
 } as const;
 
+/** Each Provider's voice for a man's part in a role play. */
+export const MAN_VOICE = {
+  openai: 'cedar',
+  google: 'Puck',
+} as const;
+
 /** Default speech-to-text model of each Provider in Pipeline mode. */
 export const DEFAULT_STT_MODEL = {
   // OpenAI's recommended model for live transcription, and its replacement

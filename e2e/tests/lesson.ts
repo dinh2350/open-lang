@@ -71,3 +71,37 @@ export function transcriptButton(page: Page): Locator {
 export function notesButton(page: Page): Locator {
   return page.getByRole('button', { name: /^Ghi chú/ });
 }
+
+/**
+ * Makes WebGL name a GPU as its renderer, as on a machine with one: headless
+ * Chromium draws WebGL in software (SwiftShader), where the Aura stays still.
+ * Only `UNMASKED_RENDERER_WEBGL` changes; every other parameter is the real one.
+ */
+export async function pretendToHaveAGpu(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const UNMASKED_RENDERER_WEBGL = 0x9246;
+    for (const context of [
+      WebGLRenderingContext,
+      WebGL2RenderingContext,
+    ] as const) {
+      const getParameter = Reflect.get(context.prototype, 'getParameter') as (
+        this: WebGLRenderingContextBase,
+        parameter: number,
+      ) => unknown;
+      function withAGpu(
+        this: WebGLRenderingContextBase,
+        parameter: number,
+      ): unknown {
+        if (parameter === UNMASKED_RENDERER_WEBGL) {
+          return 'Mock Hardware GPU';
+        }
+        return getParameter.call(this, parameter);
+      }
+      Object.defineProperty(context.prototype, 'getParameter', {
+        configurable: true,
+        writable: true,
+        value: withAGpu,
+      });
+    }
+  });
+}

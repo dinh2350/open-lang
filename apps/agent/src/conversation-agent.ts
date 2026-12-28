@@ -22,6 +22,7 @@ import { createSaveNoteTool } from './note-tool.ts';
 import { createSetPanelTool } from './panel-tool.ts';
 import { type NoteOrder, OPENING_INSTRUCTIONS } from './tutor-instructions.ts';
 import { recordTranscript } from './transcript-recorder.ts';
+import { voiceOfLesson } from './voice-of-lesson.ts';
 import { serializeNoteWrites } from './write-queue.ts';
 
 /**
@@ -72,7 +73,9 @@ export default defineAgent({
     // brief, or with one that has no items, the Conversation is the same
     // lesson as ever.
     const brief = parseLearnerBrief(ctx.job.metadata);
-    const session = new voice.AgentSession(createSessionOptions(config));
+    const session = new voice.AgentSession(
+      createSessionOptions(voiceOfLesson(config, brief)),
+    );
     session.on(voice.AgentSessionEventTypes.Close, (event) => {
       logger.info({ roomName, reason: event.reason }, 'Conversation ended');
       // One session per job: once it closes (the User left, say), the job

@@ -13,7 +13,7 @@ import {
 } from 'livekit-client';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
-import { AgentAura } from '@/aura/agent-aura';
+import { TutorAvatar } from '@/avatar/tutor-avatar';
 import { ControlsBar } from './controls-bar';
 import { NotesEmpty, NotesPanel, useNoteCount } from './notes-panel';
 import type { PendingNoteChange } from './pending-note-changes';
@@ -178,6 +178,9 @@ export function ConversationSession({
     };
   }, [room]);
 
+  // Whether the tutor's character plays the voice, instead of the room.
+  const [isVoiceTaken, setIsVoiceTaken] = useState(false);
+
   const noteCount = useNoteCount(roomName, pending);
   const hasUnseenNotes = useUnseenNotes(noteCount, panel === 'notes');
 
@@ -192,7 +195,12 @@ export function ConversationSession({
           data-panel-open={String(panel !== null)}
         >
           <div className="conversation-stage">
-            <AgentAura state={agent.state} audioTrack={agent.microphoneTrack} />
+            <TutorAvatar
+              state={agent.state}
+              audioTrack={agent.microphoneTrack}
+              lessonId={lesson?.id}
+              onVoiceTaken={setIsVoiceTaken}
+            />
             {lesson !== undefined && <LessonTasks lesson={lesson} />}
           </div>
           <SidePanel
@@ -223,7 +231,8 @@ export function ConversationSession({
           onEnd={() => void finish()}
         />
       </div>
-      <RoomAudioRenderer />
+      {/* Silent, not muted: muting would stop the voice being sent. */}
+      <RoomAudioRenderer volume={isVoiceTaken ? 0 : 1} />
     </SessionProvider>
   );
 }

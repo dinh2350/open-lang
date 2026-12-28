@@ -1,16 +1,11 @@
 import type { AgentState, TrackReference } from '@livekit/components-react';
-import {
-  type ReactElement,
-  useCallback,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import type { ThemeMode } from '@/theme/theme-mode';
 import { useThemeMode } from '@/theme/theme-mode-provider';
 import { AURA_FRAGMENT_SHADER } from './aura-shader';
 import { ShaderCanvas } from './shader-canvas';
 import { type AuraAnimation, useAuraAnimation } from './use-aura-animation';
+import { useReducedMotion } from './use-reduced-motion';
 import type { Uniforms } from './webgl-program';
 import './agent-aura.css';
 
@@ -28,24 +23,6 @@ const LOOK = {
   uVariance: 0.1,
   uSmoothing: 1,
 } as const;
-
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-function subscribeToReducedMotion(onChange: () => void): () => void {
-  if (typeof globalThis.matchMedia !== 'function') return () => undefined;
-  const query = globalThis.matchMedia(REDUCED_MOTION_QUERY);
-  query.addEventListener('change', onChange);
-  return () => {
-    query.removeEventListener('change', onChange);
-  };
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof globalThis.matchMedia === 'function' &&
-    globalThis.matchMedia(REDUCED_MOTION_QUERY).matches
-  );
-}
 
 /** The shader's uniforms for one frame of `animation`, in the light or dark `mode`. */
 function uniformsOf(animation: AuraAnimation, mode: ThemeMode): Uniforms {
@@ -78,10 +55,7 @@ export function AgentAura({
   readonly audioTrack: TrackReference | undefined;
 }): ReactElement {
   const { mode } = useThemeMode();
-  const prefersStill = useSyncExternalStore(
-    subscribeToReducedMotion,
-    prefersReducedMotion,
-  );
+  const prefersStill = useReducedMotion();
   const [isSoftware, setIsSoftware] = useState(false);
   const [isUnavailable, setIsUnavailable] = useState(false);
   const isStill = prefersStill || isSoftware;

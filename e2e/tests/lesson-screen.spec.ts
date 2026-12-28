@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   notesButton,
+  pretendToHaveAGpu,
   saveScreen,
   startConversation,
   statusLine,
@@ -282,40 +283,6 @@ test('Cuộc nói and Ghi chú open and close the panel, and mic and Kết thúc
     page.getByRole('heading', { name: 'Hôm nay bạn học được gì' }),
   ).toBeVisible();
 });
-
-/**
- * Makes WebGL name a GPU as its renderer, as on a machine with one: headless
- * Chromium draws WebGL in software (SwiftShader), where the Aura stays still.
- * Only `UNMASKED_RENDERER_WEBGL` changes; every other parameter is the real one.
- */
-async function pretendToHaveAGpu(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const UNMASKED_RENDERER_WEBGL = 0x9246;
-    for (const context of [
-      WebGLRenderingContext,
-      WebGL2RenderingContext,
-    ] as const) {
-      const getParameter = Reflect.get(context.prototype, 'getParameter') as (
-        this: WebGLRenderingContextBase,
-        parameter: number,
-      ) => unknown;
-      function withAGpu(
-        this: WebGLRenderingContextBase,
-        parameter: number,
-      ): unknown {
-        if (parameter === UNMASKED_RENDERER_WEBGL) {
-          return 'Mock Hardware GPU';
-        }
-        return getParameter.call(this, parameter);
-      }
-      Object.defineProperty(context.prototype, 'getParameter', {
-        configurable: true,
-        writable: true,
-        value: withAGpu,
-      });
-    }
-  });
-}
 
 test('the aura stays still when the browser draws WebGL in software, even with motion allowed', async ({
   page,
