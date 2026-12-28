@@ -30,7 +30,7 @@
 
 **Unit run:** `pnpm test`
 **Integration run:** `pnpm test`
-**E2E run:** `pnpm test:e2e`
+**E2E run:** `E2E_EVIDENCE_DIR=docs/superpowers/evidence/2026-12-28-lesson-screens pnpm test:e2e`
 **E2E evidence:** `docs/superpowers/evidence/2026-12-28-lesson-screens/`
 
 ## Quality Gates
