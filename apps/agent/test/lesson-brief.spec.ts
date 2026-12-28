@@ -75,6 +75,23 @@ describe('A lesson of the path in the tutor instructions', () => {
     expect(lessonInstructions(lessonById(id))[0]).toContain(line);
   });
 
+  it('sets aside the rule to explain in Vietnamese from stage 2 on only', () => {
+    const plain = tutorInstructions('after-speaking');
+    expect(plain).toContain('\nExplain in Vietnamese.\n');
+    const setsAside = [
+      'greetings-first-meeting',
+      'polite-email-request',
+      'handling-complaints-needs',
+      'presenting-open',
+    ].map((id) =>
+      lessonInstructions(lessonById(id))[0].startsWith(
+        'In this lesson, this replaces the rule "Explain in Vietnamese."',
+      ),
+    );
+
+    expect(setsAside).toEqual([false, true, true, true]);
+  });
+
   it('says nothing of a stage for a lesson beside the office path', () => {
     expect(lessonInstructions(lesson)[0]).toContain('The User opened');
   });

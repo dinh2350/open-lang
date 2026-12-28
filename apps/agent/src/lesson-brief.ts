@@ -13,12 +13,16 @@ const oneLine = (text: string) => text.replace(BREAKS_A_LINE, ' ');
 const isTest = (lesson: Lesson | LessonContent): lesson is Lesson =>
   'id' in lesson && isTopicTest(lesson);
 
+/** From stage 2 on the tutor explains less in Vietnamese than its rules say. */
+const REPLACES =
+  'In this lesson, this replaces the rule "Explain in Vietnamese."';
+
 /** How much Vietnamese the tutor speaks at each stage of the office path. */
 const STAGE_LINES: Readonly<Record<Stage, string>> = {
   1: 'This User is a beginner. Explain everything in Vietnamese. Keep your English sentences short and slow.',
-  2: 'Give directions in simple English. Explain mistakes in Vietnamese.',
-  3: 'Speak mostly English. Use Vietnamese only when the User is stuck, or where a line below asks for it.',
-  4: 'Speak English at a normal speed. Use Vietnamese only when the User asks, or where a line below asks for it.',
+  2: `${REPLACES} Give directions in simple English. Explain mistakes in Vietnamese.`,
+  3: `${REPLACES} Speak mostly English. Use Vietnamese only when the User is stuck, or where a line below asks for it.`,
+  4: `${REPLACES} Speak English at a normal speed. Use Vietnamese only when the User asks, or where a line below asks for it.`,
 };
 
 const stageOf = (lesson: Lesson | LessonContent): Stage | undefined =>
