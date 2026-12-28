@@ -104,4 +104,21 @@ describe('Lộ trình page', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: task }));
     expect(screen.getByRole('checkbox', { name: task })).toBeChecked();
   });
+
+  it('ends each topic with a test by voice, marked once taken', async () => {
+    didLesson('test-meetings', 180);
+    openPath();
+
+    const meetings = await screen.findByRole('region', { name: 'Họp' });
+    expect(await within(meetings).findByText('Đã kiểm tra')).toBeVisible();
+    await userEvent.click(
+      within(meetings).getByRole('link', { name: 'Kiểm tra chủ đề' }),
+    );
+    expect(await screen.findByText('Bài: Kiểm tra: Họp')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+
+    await vi.waitFor(() => {
+      expect(roomTokenLessons()).toEqual(['test-meetings']);
+    });
+  });
 });

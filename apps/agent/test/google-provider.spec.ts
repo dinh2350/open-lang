@@ -412,4 +412,26 @@ describe('Agent configuration with Google refuses to start the Agent, naming the
       );
     },
   );
+
+  it("waits through a learner's pause before Gemini takes the turn", async () => {
+    // Left at the default, the tutor talked over every sentence with a pause
+    // of two seconds or more.
+    const liveApi = await startFakeRealtimeApi();
+    onTestFinished(() => liveApi.close());
+    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', liveApi.baseUrl);
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    const options = createSessionOptions(loadAgentConfig(realtimeWithGoogle));
+
+    const connection = await liveApi.connect(options.llm);
+
+    expect(connection.firstMessage).toHaveProperty(
+      'setup.realtimeInputConfig.automaticActivityDetection',
+      {
+        endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
+        silenceDurationMs: 2000,
+      },
+    );
+  });
 });

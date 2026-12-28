@@ -4,6 +4,7 @@ import {
   LESSON_TOPICS,
   lessonById,
   lessonSchema,
+  TOPIC_TESTS,
 } from '../src/lessons.ts';
 
 describe('The lesson catalog', () => {
@@ -36,5 +37,21 @@ describe('The lesson catalog', () => {
     expect(lessonById(first.id)).toBe(first);
     expect(lessonById('no-such-lesson')).toBeUndefined();
     expect(lessonById(undefined)).toBeUndefined();
+  });
+
+  it('has a test of each topic, over all its sentences', () => {
+    expect(TOPIC_TESTS.map(({ id }) => id)).toEqual([
+      'test-meetings',
+      'test-work-chat',
+      'test-small-talk',
+    ]);
+    for (const test of TOPIC_TESTS) {
+      expect(test.sentences).toEqual(
+        LESSONS.filter(({ topic }) => topic === test.topic).flatMap(
+          ({ sentences }) => sentences,
+        ),
+      );
+      expect(lessonById(test.id)).toBe(test);
+    }
   });
 });

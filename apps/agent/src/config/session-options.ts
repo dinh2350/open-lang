@@ -1,4 +1,9 @@
-import { Behavior, ThinkingLevel } from '@google/genai';
+import {
+  Behavior,
+  EndSensitivity,
+  type RealtimeInputConfig,
+  ThinkingLevel,
+} from '@google/genai';
 import {
   inference,
   type llm,
@@ -20,6 +25,18 @@ import type {
 } from './agent-config.ts';
 import { fakeProviderSessionOptions } from './fake-provider.ts';
 import { DEFAULT_STT_MODEL } from './models.ts';
+
+/**
+ * How long Gemini Live waits in silence before it takes the User's turn. A
+ * learner stops to find a word; at the default the tutor talked over them.
+ * Longer waits through longer pauses, and every reply starts that much later.
+ */
+const GEMINI_TURN_END: RealtimeInputConfig = {
+  automaticActivityDetection: {
+    endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_LOW,
+    silenceDurationMs: 2000,
+  },
+};
 
 /**
  * Turns the Agent's configuration into the models of its AgentSession. No
@@ -133,6 +150,7 @@ const PLUGINS: { readonly [P in Provider]: Plugin<P> } = {
           model,
           voice,
           ...credentials,
+          realtimeInputConfig: GEMINI_TURN_END,
           ...(declaresNonBlockingTools(credentials)
             ? { toolBehavior: Behavior.NON_BLOCKING }
             : {}),

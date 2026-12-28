@@ -371,4 +371,12 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(response.status).toBe(400);
     expect(await storedConversations()).toBe(0);
   });
+
+  it('takes the test of a topic as it takes a lesson', async () => {
+    const response = await lessonRequest('lessonId=test-meetings');
+
+    expect(response.status).toBe(201);
+    const stored = await prisma.conversation.findFirstOrThrow();
+    expect(stored.lessonId).toBe('test-meetings');
+  });
 });

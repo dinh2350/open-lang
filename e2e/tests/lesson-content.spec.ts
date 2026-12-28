@@ -128,3 +128,20 @@ test('a right answer of the quiz is marked right', async ({ page }) => {
   await expect(page.getByText('Đúng rồi!')).toBeVisible();
   await saveScreen(page, 'quiz');
 });
+
+test('the test that ends a topic is named to the tutor', async ({ page }) => {
+  await registerAndOpenStart(page);
+  await page.getByRole('link', { name: 'Lộ trình' }).click();
+  await page
+    .getByRole('region', { name: 'Họp' })
+    .getByRole('link', { name: 'Kiểm tra chủ đề' })
+    .click();
+  await expect(page.getByText('Bài: Kiểm tra: Họp')).toBeVisible();
+
+  const token = nextRoomToken(page);
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+
+  expect(
+    JSON.parse(dispatchMetadataOfToken(await token) ?? 'null') as unknown,
+  ).toMatchObject({ lessonId: 'test-meetings' });
+});

@@ -4,7 +4,12 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { type Lesson, LESSON_TOPICS, LESSONS } from '@open-lang/shared';
+import {
+  type Lesson,
+  LESSON_TOPICS,
+  LESSONS,
+  TOPIC_TESTS,
+} from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
@@ -44,6 +49,7 @@ export function PathPage() {
           key={topic.id}
           title={topic.title}
           lessons={LESSONS.filter((lesson) => lesson.topic === topic.id)}
+          topicTest={TOPIC_TESTS.find((test) => test.topic === topic.id)}
           done={done}
         />
       ))}
@@ -54,9 +60,11 @@ export function PathPage() {
 function Topic({
   title,
   lessons,
+  topicTest,
   done,
 }: {
   readonly title: string;
+  readonly topicTest: Lesson | undefined;
   readonly lessons: readonly Lesson[];
   readonly done: ReadonlySet<string | undefined>;
 }) {
@@ -75,6 +83,14 @@ function Topic({
           />
         ))}
       </Stack>
+      {topicTest !== undefined && (
+        <HStack gap={2} align="center">
+          <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
+          {done.has(topicTest.id) && (
+            <Badge variant="success" label="Đã kiểm tra" />
+          )}
+        </HStack>
+      )}
     </Stack>
   );
 }

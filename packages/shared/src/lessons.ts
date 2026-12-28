@@ -327,7 +327,33 @@ export const LESSONS: readonly Lesson[] = [
   },
 ];
 
-/** The lesson with this id, if the catalog has one. */
+/** What the id of the test of a topic starts with. */
+const TOPIC_TEST_PREFIX = 'test-';
+
+/**
+ * The test that ends each topic, by voice. It is started like a lesson and
+ * holds every sentence of the topic, so it is longer than one.
+ */
+export const TOPIC_TESTS: readonly Lesson[] = LESSON_TOPICS.map((topic) => ({
+  id: `${TOPIC_TEST_PREFIX}${topic.id}`,
+  topic: topic.id,
+  title: `Kiểm tra: ${topic.title}`,
+  goal: 'Nói lại được các câu của chủ đề mà không được nhắc trước.',
+  sentences: LESSONS.filter((lesson) => lesson.topic === topic.id).flatMap(
+    ({ sentences }) => sentences,
+  ),
+  tasks: [
+    'Nói bằng tiếng Anh mỗi tình huống gia sư đưa ra',
+    'Nghe gia sư tóm tắt câu nào cần ôn lại',
+  ],
+}));
+
+/** Whether this lesson is the test of a topic. */
+export function isTopicTest({ id }: Lesson): boolean {
+  return id.startsWith(TOPIC_TEST_PREFIX);
+}
+
+/** The lesson or topic test with this id, if the catalog has one. */
 export function lessonById(id: string | undefined): Lesson | undefined {
-  return LESSONS.find((lesson) => lesson.id === id);
+  return [...LESSONS, ...TOPIC_TESTS].find((lesson) => lesson.id === id);
 }

@@ -106,7 +106,9 @@ export {
 export {
   LESSON_TOPICS,
   LESSONS,
+  isTopicTest,
   lessonById,
+  TOPIC_TESTS,
   lessonSchema,
   type Lesson,
 } from './lessons.ts';

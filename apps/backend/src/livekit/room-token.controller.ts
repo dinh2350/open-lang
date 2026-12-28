@@ -2,6 +2,7 @@ import {
   type LessonMode,
   lessonModeSchema,
   LESSONS,
+  TOPIC_TESTS,
   roomTokenRequestSchema,
   type RoomTokenRequest,
   type RoomTokenResponse,
@@ -20,7 +21,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { RoomTokenService } from './room-token.service.js';
 
 /** A lesson of the catalog, so no other text reaches the Agent. */
-const lessonIdSchema = z.enum(LESSONS.map(({ id }) => id));
+const lessonIdSchema = z.enum([...LESSONS, ...TOPIC_TESTS].map(({ id }) => id));
 
 @Controller('token')
 export class RoomTokenController {
