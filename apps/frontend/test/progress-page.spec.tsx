@@ -93,4 +93,38 @@ describe('Đã học page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Đã học' }),
     ).toBeVisible();
   });
+
+  it('shows the lessons of each week and what is forgotten most', async () => {
+    browserIsSignedInAs(ADA, PASSWORD);
+    backendHasItems([item('deadline', 'due')]);
+    // Monday and Wednesday of one week, and the week before.
+    const at = (day: number) => new Date(2026, 11, day, 9).toISOString();
+    backend.use(
+      http.get('/api/learner/progress', () =>
+        HttpResponse.json({
+          lessons: [
+            { at: at(14), spokenSeconds: 60 },
+            { at: at(21), spokenSeconds: 90 },
+            { at: at(23), spokenSeconds: null },
+          ],
+          missed: [{ english: 'follow up', meaning: 'theo dõi', lapses: 3 }],
+        }),
+      ),
+    );
+
+    renderApp('/progress');
+
+    const weeks = await screen.findByRole('region', { name: 'Theo tuần' });
+    expect(
+      within(weeks)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual([
+      'Tuần 21/12: 2 buổi · nói 2 phút',
+      'Tuần 14/12: 1 buổi · nói 1 phút',
+    ]);
+    const missed = screen.getByRole('region', { name: 'Hay quên' });
+    expect(missed).toHaveTextContent('follow up');
+    expect(missed).toHaveTextContent('quên 3 lần');
+  });
 });

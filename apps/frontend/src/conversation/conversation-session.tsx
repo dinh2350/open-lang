@@ -1,4 +1,4 @@
-import type { Lesson, LessonMode } from '@open-lang/shared';
+import type { LessonMode } from '@open-lang/shared';
 import {
   RoomAudioRenderer,
   SessionProvider,
@@ -29,6 +29,7 @@ import { usePendingNoteChanges } from './use-pending-note-changes';
 import { type PanelId, useSidePanel } from './use-side-panel';
 import { useUnseenNotes } from './use-unseen-notes';
 import './conversation-layout.css';
+import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 
 /** Why a Conversation could not go on. */
 export type ConversationFailure =
@@ -36,7 +37,7 @@ export type ConversationFailure =
 
 interface ConversationSessionProps {
   /** The lesson of the path this Conversation is, when it is one. */
-  readonly lesson?: Lesson;
+  readonly lesson?: ChosenLesson;
   /** The kind of Conversation the Member asked for. */
   readonly mode: LessonMode;
   /** The LiveKit Room the Conversation connects through. */

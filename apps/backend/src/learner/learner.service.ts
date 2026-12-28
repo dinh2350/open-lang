@@ -5,6 +5,9 @@ import {
   type LearnerBrief,
   type NoteKind,
   type LearnerItemView,
+  PROGRESS_MISSED_ITEMS,
+  PROGRESS_WEEKS,
+  type Progress,
 } from '@open-lang/shared';
 import {
   Inject,
@@ -12,6 +15,7 @@ import {
   Logger,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { lessonStats } from '../conversations/lesson-stats.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { messageOf } from '../message-of.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -89,6 +93,8 @@ function matchesOf(
   }
   return matched;
 }
+
+const MILLISECONDS_PER_DAY = 86_400_000;
 
 /** Keeps each User's learner items: what the tutor taught, and when to bring it back. */
 @Injectable()
@@ -200,6 +206,43 @@ export class LearnerService implements OnModuleDestroy {
       group: dueAt <= now ? 'due' : statusOf({ intervalDays, dueAt }, now),
       dueAt: dueAt.toISOString(),
     }));
+  }
+
+  /**
+   * The User's lessons of the last weeks, those they spoke in, and the items
+   * they forgot most.
+   */
+  async progressFor(userId: string, now: Date = new Date()): Promise<Progress> {
+    const since = new Date(
+      now.getTime() - PROGRESS_WEEKS * 7 * MILLISECONDS_PER_DAY,
+    );
+    const [conversations, missed] = await Promise.all([
+      this.prisma.conversation.findMany({
+        where: {
+          userId,
+          createdAt: { gte: since },
+          turns: { some: { role: 'user' } },
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          createdAt: true,
+          turns: { select: { role: true, startedAt: true, endedAt: true } },
+        },
+      }),
+      this.prisma.learnerItem.findMany({
+        where: { userId, lapses: { gt: 0 } },
+        orderBy: [{ lapses: 'desc' }, { english: 'asc' }],
+        take: PROGRESS_MISSED_ITEMS,
+        select: { english: true, meaning: true, lapses: true },
+      }),
+    ]);
+    return {
+      lessons: conversations.map(({ createdAt, turns }) => ({
+        at: createdAt.toISOString(),
+        spokenSeconds: lessonStats(turns).spokenSeconds,
+      })),
+      missed,
+    };
   }
 
   /** Waits for the runs in progress, so none is cut off by the shutdown. */

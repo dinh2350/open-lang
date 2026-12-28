@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import type {
-  LessonMode,
-  LiveKitEnv,
-  RoomTokenResponse,
-  User,
+import {
+  lessonContentSchema,
+  type LessonMode,
+  type LiveKitEnv,
+  type RoomTokenResponse,
+  type User,
+  USER_LESSON_ID,
+  type UserLesson,
 } from '@open-lang/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -14,6 +17,7 @@ import {
 } from 'livekit-server-sdk';
 import { ConversationsService } from '../conversations/conversations.service.js';
 import { LearnerService } from '../learner/learner.service.js';
+import { UserLessonsService } from '../learner/user-lessons.service.js';
 import { messageOf } from '../message-of.js';
 
 const ROOM_TOKEN_TTL = '10m';
@@ -26,6 +30,7 @@ export class RoomTokenService {
     private readonly config: ConfigService<LiveKitEnv, true>,
     private readonly conversations: ConversationsService,
     private readonly learner: LearnerService,
+    private readonly lessons: UserLessonsService,
   ) {}
 
   /**
@@ -43,9 +48,14 @@ export class RoomTokenService {
     mode: LessonMode = 'lesson',
     lessonId?: string,
   ): Promise<RoomTokenResponse> {
+    // A written lesson is read first: `404` leaves no Conversation behind.
+    const lesson =
+      lessonId !== undefined && USER_LESSON_ID.test(lessonId)
+        ? await this.lessons.find(user.id, lessonId)
+        : undefined;
     const roomName = `conversation-${randomUUID()}`;
     await this.conversations.create(user, roomName, mode, lessonId);
-    const metadata = await this.briefMetadataOf(user, mode, lessonId);
+    const metadata = await this.briefMetadataOf(user, mode, lessonId, lesson);
     // Not awaited: the User does not wait for the model; it never rejects.
     void this.learner.processPending(user.id);
 
@@ -90,6 +100,7 @@ export class RoomTokenService {
     user: User,
     mode: LessonMode,
     lessonId: string | undefined,
+    lesson: UserLesson | undefined,
   ): Promise<string | undefined> {
     try {
       const focus = mode === 'lesson' ? undefined : mode;
@@ -99,7 +110,12 @@ export class RoomTokenService {
         brief.focus === 'assessment' ||
         lessonId !== undefined;
       return says
-        ? JSON.stringify({ ...brief, ...(lessonId && { lessonId }) })
+        ? JSON.stringify({
+            ...brief,
+            ...(lessonId && { lessonId }),
+            // The schema drops the id, which `lessonId` already carries.
+            ...(lesson && { lesson: lessonContentSchema.parse(lesson) }),
+          })
         : undefined;
     } catch (error) {
       this.logger.warn({

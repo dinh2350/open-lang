@@ -6,11 +6,27 @@ import { createLearnerModel } from './create-learner-model.js';
 import { LEARNER_MODEL, type LearnerModel } from './learner-model.js';
 import { LearnerController } from './learner.controller.js';
 import { LearnerService } from './learner.service.js';
+import {
+  createLessonWriter,
+  LESSON_WRITER,
+  type LessonWriter,
+} from './lesson-writer.js';
+import { ChatController } from './chat.controller.js';
+import { CHAT_TUTOR, type ChatTutor, createChatTutor } from './chat-tutor.js';
+import { TranslateController } from './translate.controller.js';
+import { createTranslator, TRANSLATOR, type Translator } from './translator.js';
+import { UserLessonsController } from './user-lessons.controller.js';
+import { UserLessonsService } from './user-lessons.service.js';
 
 /** Keeps the learner profile, judged by the model `LEARNER_PROVIDER` names. */
 @Module({
   imports: [PrismaModule],
-  controllers: [LearnerController],
+  controllers: [
+    LearnerController,
+    UserLessonsController,
+    TranslateController,
+    ChatController,
+  ],
   providers: [
     {
       provide: LEARNER_MODEL,
@@ -25,8 +41,48 @@ import { LearnerService } from './learner.service.js';
           GOOGLE_API_KEY: config.get('GOOGLE_API_KEY', { infer: true }),
         }),
     },
+    {
+      provide: LESSON_WRITER,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<BackendEnv, true>): LessonWriter =>
+        createLessonWriter({
+          LEARNER_PROVIDER: config.getOrThrow('LEARNER_PROVIDER', {
+            infer: true,
+          }),
+          LEARNER_MODEL: config.get('LEARNER_MODEL', { infer: true }),
+          OPENAI_API_KEY: config.get('OPENAI_API_KEY', { infer: true }),
+          GOOGLE_API_KEY: config.get('GOOGLE_API_KEY', { infer: true }),
+        }),
+    },
+    {
+      provide: TRANSLATOR,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<BackendEnv, true>): Translator =>
+        createTranslator({
+          LEARNER_PROVIDER: config.getOrThrow('LEARNER_PROVIDER', {
+            infer: true,
+          }),
+          LEARNER_MODEL: config.get('LEARNER_MODEL', { infer: true }),
+          OPENAI_API_KEY: config.get('OPENAI_API_KEY', { infer: true }),
+          GOOGLE_API_KEY: config.get('GOOGLE_API_KEY', { infer: true }),
+        }),
+    },
+    {
+      provide: CHAT_TUTOR,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<BackendEnv, true>): ChatTutor =>
+        createChatTutor({
+          LEARNER_PROVIDER: config.getOrThrow('LEARNER_PROVIDER', {
+            infer: true,
+          }),
+          LEARNER_MODEL: config.get('LEARNER_MODEL', { infer: true }),
+          OPENAI_API_KEY: config.get('OPENAI_API_KEY', { infer: true }),
+          GOOGLE_API_KEY: config.get('GOOGLE_API_KEY', { infer: true }),
+        }),
+    },
     LearnerService,
+    UserLessonsService,
   ],
-  exports: [LearnerService],
+  exports: [LearnerService, UserLessonsService],
 })
 export class LearnerModule {}

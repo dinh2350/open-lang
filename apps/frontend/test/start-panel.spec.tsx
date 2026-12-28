@@ -104,4 +104,19 @@ describe('StartPanel', () => {
     expect(clicked).toEqual(['nhac-hoc-open-lang.ics']);
     expect(await files[0]?.text()).toContain('RRULE:FREQ=DAILY');
   });
+
+  it('suggests a level check to someone who has had no lesson', () => {
+    renderStartPanel({ isNew: true });
+
+    expect(
+      screen.getByText('Mới bắt đầu? Hãy kiểm tra trình độ trước.'),
+    ).toBeVisible();
+  });
+
+  it('shows the points earned', () => {
+    renderStartPanel({ streak: 2, xp: 33 });
+
+    expect(screen.getByText('Chuỗi ngày học: 2 ngày · 33 XP')).toBeVisible();
+    expect(screen.queryByText(/Mới bắt đầu/)).toBeNull();
+  });
 });

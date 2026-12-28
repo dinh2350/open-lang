@@ -116,4 +116,22 @@ describe('Đố page', () => {
 
     expect(screen.queryByRole('button', { name: 'Đố nghe' })).toBeNull();
   });
+
+  it('Ghép cặp ends once every phrase has its meaning', async () => {
+    backendHasWords(WORDS);
+    openQuiz();
+    await screen.findByTestId('quiz-prompt');
+    await press('Ghép cặp');
+
+    await press('deadline');
+    await press('Nghĩa blocker');
+    expect(screen.getByText('Chưa khớp, thử lại.')).toBeVisible();
+
+    for (const word of WORDS) {
+      await press(word);
+      await press(`Nghĩa ${word}`);
+    }
+
+    expect(screen.getByText('Ghép đúng hết rồi!')).toBeVisible();
+  });
 });

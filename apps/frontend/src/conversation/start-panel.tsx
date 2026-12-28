@@ -3,8 +3,9 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import type { Lesson, LessonMode } from '@open-lang/shared';
+import type { LessonMode } from '@open-lang/shared';
 import { Reminder } from '@/habit/reminder';
+import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 
 const MAXIMUM_WIDTH = 480;
 /** After this many days without a lesson, a review comes first. */
@@ -12,13 +13,17 @@ const BREAK_DAYS = 3;
 
 interface StartPanelProps {
   /** The lesson of the path that Bắt đầu starts, when one was opened. */
-  readonly lesson?: Lesson;
+  readonly lesson?: ChosenLesson;
   /** Called each time the Member asks for a Conversation of a kind. */
   readonly onStart: (mode: LessonMode) => void;
   /** The days in a row with a lesson. */
   readonly streak?: number;
   /** The days since the last lesson; null before the first one. */
   readonly daysAway?: number | null;
+  /** The points the Member has earned. */
+  readonly xp?: number;
+  /** The Member has had no lesson yet. */
+  readonly isNew?: boolean;
   /** Whether something the tutor taught is due for review. */
   readonly canReview?: boolean;
 }
@@ -33,7 +38,10 @@ export function StartPanel({
   streak = 0,
   daysAway = null,
   canReview = false,
+  xp = 0,
+  isNew = false,
 }: StartPanelProps) {
+  const points = xp > 0 ? ` · ${String(xp)} XP` : '';
   const afterBreak = canReview && daysAway !== null && daysAway >= BREAK_DAYS;
   return (
     <Stack gap={6} width="100%" maxWidth={MAXIMUM_WIDTH}>
@@ -52,9 +60,10 @@ export function StartPanel({
         )}
         {streak > 0 && (
           <Text as="p" weight="bold">
-            {`Chuỗi ngày học: ${String(streak)} ngày`}
+            {`Chuỗi ngày học: ${String(streak)} ngày${points}`}
           </Text>
         )}
+        {isNew && <Text as="p">Mới bắt đầu? Hãy kiểm tra trình độ trước.</Text>}
         {afterBreak && (
           <Text as="p">
             {`Bạn nghỉ ${String(daysAway)} ngày rồi. Ôn lại một chút trước nhé.`}

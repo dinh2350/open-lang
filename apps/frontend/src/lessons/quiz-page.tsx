@@ -9,9 +9,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchLearnerItems } from '@/progress/progress-api';
+import { Matching } from './matching';
 import { buildQuiz, type Question, QUIZ_CHOICES } from './quiz';
 
-type QuizKind = 'vocabulary' | 'listening';
+type QuizKind = 'vocabulary' | 'listening' | 'matching';
 
 /** A number from 0 to 1, for the order of questions and answers. */
 function random(): number {
@@ -78,39 +79,43 @@ function Quizzes({ items }: { readonly items: readonly LearnerItemView[] }) {
       </Text>
     );
   }
-  const canSpeak = 'speechSynthesis' in globalThis;
+  const kinds: readonly { kind: QuizKind; label: string }[] = [
+    { kind: 'vocabulary', label: 'Đố từ vựng' },
+    ...('speechSynthesis' in globalThis
+      ? [{ kind: 'listening' as const, label: 'Đố nghe' }]
+      : []),
+    { kind: 'matching', label: 'Ghép cặp' },
+  ];
   return (
     <>
-      {canSpeak && (
-        <HStack gap={2}>
+      <HStack gap={2} wrap="wrap">
+        {kinds.map((option) => (
           <Button
-            label="Đố từ vựng"
-            variant={kind === 'vocabulary' ? 'primary' : 'secondary'}
+            key={option.kind}
+            label={option.label}
+            variant={kind === option.kind ? 'primary' : 'secondary'}
             onClick={() => {
-              setKind('vocabulary');
+              setKind(option.kind);
             }}
           />
-          <Button
-            label="Đố nghe"
-            variant={kind === 'listening' ? 'primary' : 'secondary'}
-            onClick={() => {
-              setKind('listening');
-            }}
-          />
-        </HStack>
+        ))}
+      </HStack>
+      {kind === 'matching' ? (
+        <Matching items={items} random={random} />
+      ) : (
+        <QuizRun key={kind} kind={kind} items={items} />
       )}
-      <QuizRun key={kind} kind={kind} items={items} />
     </>
   );
 }
 
 /** One pass through the questions, then the score. */
-function QuizRun({
+export function QuizRun({
   kind,
   items,
 }: {
   readonly kind: QuizKind;
-  readonly items: readonly LearnerItemView[];
+  readonly items: readonly Pick<LearnerItemView, 'english' | 'meaning'>[];
 }) {
   // Built once, so loading the items again does not change the questions.
   const [quiz, setQuiz] = useState(() => buildQuiz(items, random));

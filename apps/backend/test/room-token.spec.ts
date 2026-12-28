@@ -379,4 +379,46 @@ describe('POST /api/token (Room Token endpoint)', () => {
     const stored = await prisma.conversation.findFirstOrThrow();
     expect(stored.lessonId).toBe('test-meetings');
   });
+
+  async function writtenLessonOf(userId: string): Promise<string> {
+    const { id } = await prisma.userLesson.create({
+      data: {
+        userId,
+        content: {
+          title: 'Xin nghỉ phép',
+          goal: 'Xin nghỉ.',
+          sentences: [
+            { english: 'I need Friday off.', meaning: 'Mình nghỉ thứ Sáu.' },
+            { english: 'Lan will cover.', meaning: 'Lan làm thay.' },
+            { english: 'See you Monday.', meaning: 'Hẹn thứ Hai.' },
+          ],
+          tasks: ['Xin nghỉ', 'Bàn giao'],
+        },
+      },
+    });
+    return `mine-${id}`;
+  }
+
+  it("tells the Agent the sentences of the User's own written lesson", async () => {
+    const lessonId = await writtenLessonOf(signedIn.user.id);
+
+    const response = await lessonRequest(`lessonId=${lessonId}`);
+
+    expect(response.status).toBe(201);
+    const { participant_token } = roomTokenResponseSchema.parse(response.body);
+    const brief = briefOf(await verifier.verify(participant_token));
+    expect(brief.lessonId).toBe(lessonId);
+    expect(brief.lesson?.title).toBe('Xin nghỉ phép');
+    expect(brief.lesson?.sentences).toHaveLength(3);
+  });
+
+  it("does not give a User another User's written lesson", async () => {
+    const grace = await registerUser(app, 'grace@example.test');
+    const lessonId = await writtenLessonOf(grace.user.id);
+
+    const response = await lessonRequest(`lessonId=${lessonId}`);
+
+    expect(response.status).toBe(404);
+    expect(await storedConversations()).toBe(0);
+  });
 });

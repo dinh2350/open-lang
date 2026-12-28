@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/auth-context';
 import { fetchConversations } from '@/conversations/conversations-api';
 import { fetchLearnerItems } from '@/progress/progress-api';
-import { daysSinceLastLesson, streakOf } from './streak';
+import { daysSinceLastLesson, streakOf, xpOf } from './streak';
 
 /**
  * What the Start panel says about the Member's habit. Nothing of it is needed
@@ -12,6 +12,9 @@ export function useHabit(): {
   readonly streak: number;
   readonly daysAway: number | null;
   readonly canReview: boolean;
+  readonly xp: number;
+  /** The history is loaded and holds no lesson yet. */
+  readonly isNew: boolean;
 } {
   const { user, authorizedFetch } = useAuth();
   const conversations = useQuery({
@@ -29,6 +32,8 @@ export function useHabit(): {
   const today = new Date();
   return {
     streak: streakOf(history, today),
+    xp: xpOf(history),
+    isNew: conversations.data !== undefined && history.length === 0,
     daysAway: daysSinceLastLesson(history, today),
     canReview: items.data?.some(({ group }) => group === 'due') ?? false,
   };

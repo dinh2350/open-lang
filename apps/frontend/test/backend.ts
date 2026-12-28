@@ -81,6 +81,10 @@ export const backend = setupServer(
   ...adminHandlers,
   ...conversationHandlers,
   // Nothing taught yet, unless a test says otherwise.
+  http.get('/api/lessons/mine', () => HttpResponse.json({ lessons: [] })),
+  http.get('/api/learner/progress', () =>
+    HttpResponse.json({ lessons: [], missed: [] }),
+  ),
   http.get('/api/learner/items', () => HttpResponse.json({ items: [] })),
   http.post('/api/token', async ({ request }) => {
     roomTokenModesAsked.push(

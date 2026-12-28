@@ -15,6 +15,7 @@ import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchConversations } from '@/conversations/conversations-api';
 import { LESSON_SECONDS } from '@/habit/streak';
+import { MyLessons } from './my-lessons';
 
 /**
  * The path of work-English lessons, by topic. Any lesson can be opened; one
@@ -44,6 +45,11 @@ export function PathPage() {
       style={{ marginInline: 'auto' }}
     >
       <Heading level={1}>Lộ trình</Heading>
+      <HStack gap={4}>
+        <Link href="/words">Kho từ</Link>
+        <Link href="/chat">Hỏi gia sư</Link>
+      </HStack>
+      <MyLessons />
       {LESSON_TOPICS.map((topic) => (
         <Topic
           key={topic.id}

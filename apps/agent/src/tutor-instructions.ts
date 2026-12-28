@@ -99,7 +99,8 @@ export function tutorInstructions(
     'Do not read your notes aloud.',
     ...LESSON_FLOW_LINES,
     ...learnerBriefInstructions(brief),
-    ...lessonInstructions(lessonById(brief?.lessonId)),
+    // A written lesson comes whole; one of the catalog by its id only.
+    ...lessonInstructions(brief?.lesson ?? lessonById(brief?.lessonId)),
   ].join('\n');
 }
 

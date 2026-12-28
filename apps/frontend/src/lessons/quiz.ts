@@ -28,7 +28,7 @@ function shuffled<T>(values: readonly T[], random: () => number): T[] {
  * meanings than a question offers.
  */
 export function buildQuiz(
-  items: readonly LearnerItemView[],
+  items: readonly Pick<LearnerItemView, 'english' | 'meaning'>[],
   random: () => number,
 ): Question[] {
   const meanings = [...new Set(items.map(({ meaning }) => meaning))];
@@ -41,4 +41,25 @@ export function buildQuiz(
     const choices = shuffled([meaning, ...others], random);
     return { prompt: english, choices, answer: choices.indexOf(meaning) };
   });
+}
+
+/**
+ * Four phrases with different meanings to pair up, and the meanings in an
+ * order of their own. The Member has at least that many: the page checks.
+ */
+export function matchingPairs(
+  items: readonly LearnerItemView[],
+  random: () => number,
+): { pairs: LearnerItemView[]; meanings: string[] } {
+  const byMeaning = new Map(
+    shuffled(items, random).map((item) => [item.meaning, item]),
+  );
+  const pairs = [...byMeaning.values()].slice(0, QUIZ_CHOICES);
+  return {
+    pairs,
+    meanings: shuffled(
+      pairs.map(({ meaning }) => meaning),
+      random,
+    ),
+  };
 }

@@ -1,6 +1,6 @@
 import type { ConversationSummary } from '@open-lang/shared';
 import { describe, expect, it } from 'vitest';
-import { daysSinceLastLesson, streakOf } from '@/habit/streak';
+import { daysSinceLastLesson, streakOf, xpOf } from '@/habit/streak';
 
 /** A Conversation that began at this local time and lasted `seconds`. */
 function lesson(
@@ -27,9 +27,26 @@ describe('streakOf', () => {
     expect(streakOf([lesson(27), lesson(26)], TODAY)).toBe(2);
   });
 
-  it('stops at a day without a lesson', () => {
-    expect(streakOf([lesson(28), lesson(26)], TODAY)).toBe(1);
-    expect(streakOf([lesson(26)], TODAY)).toBe(0);
+  it('stops at two days in a row without a lesson', () => {
+    expect(streakOf([lesson(28), lesson(25)], TODAY)).toBe(1);
+    expect(streakOf([lesson(25)], TODAY)).toBe(0);
+  });
+
+  it('forgives one missed day, which is not counted', () => {
+    expect(streakOf([lesson(28), lesson(26), lesson(25)], TODAY)).toBe(3);
+    expect(streakOf([lesson(26)], TODAY)).toBe(1);
+  });
+
+  it('forgives only one day in any seven', () => {
+    // Missed: 26 and 23.
+    const near = [28, 27, 25, 24, 22].map((day) => lesson(day));
+    // Missed: 26 and 18.
+    const far = [28, 27, 25, 24, 23, 22, 21, 20, 19, 17].map((day) =>
+      lesson(day),
+    );
+
+    expect(streakOf(near, TODAY)).toBe(4);
+    expect(streakOf(far, TODAY)).toBe(10);
   });
 
   it('counts a day once however many lessons it has', () => {
@@ -58,5 +75,17 @@ describe('daysSinceLastLesson', () => {
 
   it('is null before the first lesson', () => {
     expect(daysSinceLastLesson([], TODAY)).toBeNull();
+  });
+});
+
+describe('xpOf', () => {
+  it('gives ten points a lesson and one a whole minute', () => {
+    expect(
+      xpOf([lesson(28, { seconds: 200 }), lesson(27, { seconds: 600 })]),
+    ).toBe(33);
+  });
+
+  it('gives nothing for a try under three minutes', () => {
+    expect(xpOf([lesson(28, { seconds: 179 })])).toBe(0);
   });
 });

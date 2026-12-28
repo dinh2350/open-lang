@@ -1,6 +1,6 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Stack } from '@astryxdesign/core/Stack';
-import type { Lesson, LessonMode } from '@open-lang/shared';
+import type { LessonMode } from '@open-lang/shared';
 import type { Room } from 'livekit-client';
 import { useRef, useState } from 'react';
 import { useHabit } from '@/habit/use-habit';
@@ -9,10 +9,11 @@ import {
   ConversationSession,
 } from './conversation-session';
 import { StartPanel } from './start-panel';
+import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 
 interface ConversationPageProps {
   /** The lesson of the path the Member opened, which Bắt đầu starts. */
-  readonly lesson?: Lesson;
+  readonly lesson?: ChosenLesson;
   /** The LiveKit Room each Conversation connects through, one at a time. */
   readonly room: Room;
   /**
@@ -122,7 +123,7 @@ function StartScreen({
   lesson,
   onStart,
 }: {
-  readonly lesson: Lesson | undefined;
+  readonly lesson: ChosenLesson | undefined;
   readonly onStart: (mode: LessonMode) => void;
 }) {
   return <StartPanel lesson={lesson} onStart={onStart} {...useHabit()} />;

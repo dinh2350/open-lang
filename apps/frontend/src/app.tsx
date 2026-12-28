@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Room } from 'livekit-client';
-import { lessonById } from '@open-lang/shared';
 import { useState } from 'react';
 import { Route, Routes, useNavigate, useSearchParams } from 'react-router';
 import { AdminNav } from './admin/admin-nav';
@@ -11,14 +10,17 @@ import { AuthProvider } from './auth/auth-context';
 import { RegisterPage } from './auth/register-page';
 import { RequireSignedIn } from './auth/require-signed-in';
 import { SignInPage } from './auth/sign-in-page';
+import { ChatPage } from './chat/chat-page';
 import { ConversationPage } from './conversation/conversation-page';
 import { AppNav } from './conversations/app-nav';
 import { HistoryPage } from './conversations/history-page';
 import { ReportPage } from './conversations/report-page';
 import { PathPage } from './lessons/path-page';
 import { QuizPage } from './lessons/quiz-page';
+import { useChosenLesson } from './lessons/use-chosen-lesson';
 import { ProgressPage } from './progress/progress-page';
 import { ThemeModeProvider } from './theme/theme-mode-provider';
+import { WordsPage } from './words/words-page';
 import './app.css';
 
 interface AppProps {
@@ -32,11 +34,12 @@ interface AppProps {
 function ConversationRoute({ room, agentJoinTimeoutMilliseconds }: AppProps) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
+  const lesson = useChosenLesson(query.get('lesson'));
   return (
     <ConversationPage
       room={room}
       agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
-      lesson={lessonById(query.get('lesson') ?? undefined)}
+      lesson={lesson}
       onEnded={(roomName) => {
         void navigate(`/conversations/${roomName}`);
       }}
@@ -76,6 +79,8 @@ export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
                   <Route path="/progress" element={<ProgressPage />} />
                   <Route path="/lessons" element={<PathPage />} />
                   <Route path="/quiz" element={<QuizPage />} />
+                  <Route path="/words" element={<WordsPage />} />
+                  <Route path="/chat" element={<ChatPage />} />
                   <Route
                     path="/conversations/:roomName"
                     element={<ReportPage />}

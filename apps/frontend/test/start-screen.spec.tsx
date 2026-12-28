@@ -57,7 +57,9 @@ describe('Start screen', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Chuỗi ngày học: 2 ngày')).toBeVisible();
+    expect(
+      await screen.findByText('Chuỗi ngày học: 2 ngày · 26 XP'),
+    ).toBeVisible();
   });
 
   it('offers Ôn lại when an item is due, and asks for a review', async () => {

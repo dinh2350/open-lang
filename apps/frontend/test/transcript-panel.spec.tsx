@@ -2,8 +2,10 @@ import { RoomContext } from '@livekit/components-react';
 import { lineSaying } from './line-text';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TranscriptPanel } from '@/conversation/transcript-panel';
+import { backend } from './backend';
 import { browserCanRecord } from './fake-recorder';
 import { layOutScrollBox } from './scroll-box';
 import { createUnconnectedRoom } from './unconnected-room';
@@ -391,5 +393,70 @@ describe('TranscriptPanel', () => {
     );
 
     expect(browser.played).toEqual(['blob:recording-1']);
+  });
+
+  it('Dịch shows the meaning under a line of the tutor', async () => {
+    backend.use(
+      http.post('/api/translate', () =>
+        HttpResponse.json({ meaning: 'Bạn khoẻ không?' }),
+      ),
+    );
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', 'How are you?');
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Dịch' }));
+
+    expect(await screen.findByText('Bạn khoẻ không?')).toBeVisible();
+  });
+
+  it('says so when a line cannot be translated', async () => {
+    backend.use(
+      http.post('/api/translate', () => HttpResponse.json({}, { status: 502 })),
+    );
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', 'How are you?');
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Dịch' }));
+
+    expect(await screen.findByText('Không dịch được.')).toBeVisible();
+  });
+
+  it('Tập câu này lights the words as the Member reads them', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', 'Could you help me?');
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Tập câu này' }),
+    );
+    const card = screen.getByRole('region', { name: 'Đọc câu này' });
+    const lit = () =>
+      [...card.querySelectorAll('[data-said="true"]')].map(
+        (word) => word.textContent,
+      );
+    expect(lit()).toEqual([]);
+
+    act(() => {
+      liveKit.memberSays('segment-2', 'Could you', { final: false });
+    });
+
+    await waitFor(() => {
+      expect(lit()).toEqual(['Could', 'you']);
+    });
+    act(() => {
+      liveKit.memberSays('segment-2', 'Could you help me');
+    });
+    expect(await within(card).findByText('Đọc đủ câu rồi!')).toBeVisible();
+
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Đóng thẻ' }),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Đọc câu này' }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { NOTE_LIMITS } from './note.ts';
+import { lessonContentSchema } from './user-lessons.ts';
 
 /** The version of the brief the backend writes and the Agent reads. */
 export const LEARNER_BRIEF_VERSION = 1;
@@ -37,6 +38,8 @@ export const learnerBriefSchema = z.object({
   focus: z.enum(['review', 'assessment']).optional(),
   /** The lesson of the path the Conversation is, by its id in the catalog. */
   lessonId: z.string().min(1).optional(),
+  /** A lesson written for the User, which the Agent has no catalog of. */
+  lesson: lessonContentSchema.optional(),
 });
 
 export type LearnerBrief = z.infer<typeof learnerBriefSchema>;

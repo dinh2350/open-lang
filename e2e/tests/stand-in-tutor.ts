@@ -32,6 +32,8 @@ export interface StandInTutor {
   notesChanged(change: NotesChanged): Promise<string>;
   /** Says a line, which the User's browser shows as the tutor's. */
   says(line: string): Promise<void>;
+  /** Writes down a line as the User's, as the Agent does with what it hears. */
+  hears(line: string): Promise<void>;
   /** What the User has sent the tutor in text, oldest first. */
   asked(): readonly string[];
   /**
@@ -51,7 +53,9 @@ export async function joinAsStandInTutor(
     identity: 'stand-in-tutor',
     ttl: '5m',
   });
-  token.addGrant({ roomJoin: true, room: roomName });
+  // As the Agent's token: the server then lets it send what it heard on the
+  // User's behalf.
+  token.addGrant({ roomJoin: true, room: roomName, agent: true });
   const room = new Room();
   await room.connect(LIVEKIT_URL, await token.toJwt());
 
@@ -79,20 +83,39 @@ export async function joinAsStandInTutor(
     });
   }
 
+  /** Sends a transcription, on the User's behalf when `senderIdentity` is theirs. */
+  async function transcribe(
+    line: string,
+    senderIdentity?: string,
+  ): Promise<void> {
+    lines += 1;
+    // `streamText`, as the Agent does: it carries `senderIdentity`.
+    const writer = await room.localParticipant?.streamText({
+      topic: 'lk.transcription',
+      attributes: {
+        'lk.segment_id': `stand-in-${String(lines)}`,
+        'lk.transcription_final': 'true',
+      },
+      ...(senderIdentity !== undefined && { senderIdentity }),
+    });
+    await writer?.write(line);
+    await writer?.close();
+  }
+
   return {
     setPanel: async (panel) =>
       callUser(PANEL_RPC_METHOD, JSON.stringify({ panel })),
     notesChanged: async (change) =>
       callUser(NOTES_RPC_METHOD, JSON.stringify(change)),
-    says: async (line) => {
-      lines += 1;
-      await room.localParticipant?.sendText(line, {
-        topic: 'lk.transcription',
-        attributes: {
-          'lk.segment_id': `stand-in-${String(lines)}`,
-          'lk.transcription_final': 'true',
-        },
-      });
+    says: (line) => transcribe(line),
+    hears: async (line) => {
+      const user = [...room.remoteParticipants.values()].find(
+        ({ kind }) => kind === ParticipantKind.STANDARD,
+      );
+      if (user === undefined) {
+        throw new Error(`The User is not in the room ${roomName}.`);
+      }
+      await transcribe(line, user.identity);
     },
     asked: () => asked,
     hearsUserSpeak: () =>

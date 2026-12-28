@@ -34,10 +34,17 @@ export async function makeOverdue(english: string): Promise<void> {
   );
 }
 
-/** Moves a Conversation one day back, for what counts days. */
-export async function moveToYesterday(roomName: string): Promise<void> {
+/** Moves a Conversation `days` back, for what counts days. */
+export async function moveDaysBack(
+  roomName: string,
+  days: number,
+): Promise<void> {
   await changeOneRow(
-    `UPDATE "Conversation" SET "createdAt" = "createdAt" - interval '1 day' WHERE "roomName" = $1`,
+    `UPDATE "Conversation" SET "createdAt" = "createdAt" - make_interval(days => ${String(Math.trunc(days))}) WHERE "roomName" = $1`,
     roomName,
   );
+}
+
+export function moveToYesterday(roomName: string): Promise<void> {
+  return moveDaysBack(roomName, 1);
 }

@@ -1,4 +1,4 @@
-import type { LearnerItemList, User } from '@open-lang/shared';
+import type { LearnerItemList, Progress, User } from '@open-lang/shared';
 import { Controller, Get } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { LearnerService } from './learner.service.js';
@@ -12,5 +12,11 @@ export class LearnerController {
   @Get('items')
   async items(@CurrentUser() user: User): Promise<LearnerItemList> {
     return { items: await this.learner.itemsFor(user.id) };
+  }
+
+  /** What the User did lately and what they forget most. */
+  @Get('progress')
+  progress(@CurrentUser() user: User): Promise<Progress> {
+    return this.learner.progressFor(user.id);
   }
 }

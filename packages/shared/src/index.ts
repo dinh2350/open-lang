@@ -113,6 +113,25 @@ export {
   type Lesson,
 } from './lessons.ts';
 export {
+  LESSON_GOAL_LIMIT,
+  lessonContentSchema,
+  MAX_USER_LESSONS,
+  USER_LESSON_ID,
+  userLessonListSchema,
+  userLessonSchema,
+  writeLessonRequestSchema,
+  type LessonContent,
+  type UserLesson,
+  type UserLessonList,
+  type WriteLessonRequest,
+} from './user-lessons.ts';
+export {
+  PROGRESS_MISSED_ITEMS,
+  PROGRESS_WEEKS,
+  progressSchema,
+  type Progress,
+} from './progress.ts';
+export {
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
   learnerBriefItemSchema,
@@ -131,3 +150,19 @@ export {
   type LearnerItemList,
   type LearnerItemView,
 } from './learner-items.ts';
+export {
+  TRANSLATION_LIMIT,
+  translateRequestSchema,
+  translationSchema,
+  type TranslateRequest,
+  type Translation,
+} from './translation.ts';
+export {
+  CHAT_LIMITS,
+  chatMessageSchema,
+  chatReplySchema,
+  chatRequestSchema,
+  type ChatMessage,
+  type ChatReply,
+  type ChatRequest,
+} from './chat.ts';

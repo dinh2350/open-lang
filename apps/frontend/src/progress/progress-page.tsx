@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchLearnerItems } from './progress-api';
+import { ProgressOverview } from './progress-overview';
 
 /** The groups of the page, in the order the User should look at them. */
 const GROUPS: readonly { group: LearnerItemGroup; title: string }[] = [
@@ -64,6 +65,7 @@ export function ProgressPage() {
         />
       )}
       {(items.data?.length ?? 0) > 0 && <Link href="/quiz">Làm đố</Link>}
+      <ProgressOverview />
       {GROUPS.map(({ group, title }) => (
         <ItemGroup
           key={group}

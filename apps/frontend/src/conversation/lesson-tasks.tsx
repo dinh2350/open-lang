@@ -1,11 +1,12 @@
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import type { Lesson } from '@open-lang/shared';
+
 import { useState } from 'react';
+import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 
 /** The lesson's tasks on screen, which the Member ticks as they do them. */
-export function LessonTasks({ lesson }: { readonly lesson: Lesson }) {
+export function LessonTasks({ lesson }: { readonly lesson: ChosenLesson }) {
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   return (
     <Stack gap={2} align="start" className="lesson-tasks">

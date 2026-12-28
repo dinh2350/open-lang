@@ -13,7 +13,9 @@ import {
   useVoiceAssistant,
 } from '@livekit/components-react';
 import { useMemo, useState } from 'react';
+import { LineActions } from './line-actions';
 import { MyRecording } from './my-recording';
+import { SentenceCard } from './sentence-card';
 import { TappableWords } from './tappable-words';
 import { useTutorRequest } from './use-ask-tutor';
 import { useStickToBottom } from './use-stick-to-bottom';
@@ -87,6 +89,11 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
   const { ref, isAtBottom, scrollToBottom } = useStickToBottom(lines, isShown);
   const [isTextHidden, setIsTextHidden] = useState(false);
   const { ask, failure } = useTutorRequest();
+  // The sentence being practised, and how many lines there were when it was:
+  // what the Member says after that is compared with it.
+  const [card, setCard] = useState<{ sentence: string; from: number } | null>(
+    null,
+  );
   const askMeaning = (word: string) => {
     ask(`Từ "${word}" nghĩa là gì?`);
   };
@@ -101,6 +108,19 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
         />
       </HStack>
       <MyRecording />
+      {card !== null && (
+        <SentenceCard
+          sentence={card.sentence}
+          said={lines
+            .slice(card.from)
+            .filter((line) => line.isMember)
+            .map((line) => line.text)
+            .join(' ')}
+          onClose={() => {
+            setCard(null);
+          }}
+        />
+      )}
       {failure !== null && (
         <Banner status="error" role="alert" title={failure} />
       )}
@@ -136,6 +156,14 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
                     <TappableWords text={text} onWord={askMeaning} />
                   )}
                 </Text>
+                {!isMember && !isLive && !isTextHidden && (
+                  <LineActions
+                    text={text}
+                    onPractise={() => {
+                      setCard({ sentence: text, from: lines.length });
+                    }}
+                  />
+                )}
               </Stack>
             ))}
           </Stack>
