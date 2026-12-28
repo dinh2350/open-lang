@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Đợt 3: ôn đúng chỗ yếu và giữ nhịp</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Chờ bạn duyệt · 2026-12-28 · chưa có code</p>
+        <h1>Đợt 3: ôn đúng chỗ yếu và giữ nhịp</h1>
+      </header>
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          Thêm buổi “Ôn lại” lấy đúng mục đến hạn và mục từng quên, chuỗi ngày
+          học, nhắc lịch bằng file lịch, và đánh giá trình độ đơn giản. Cần để
+          ý: phải bật model thật cho đánh giá và hồ sơ trước, nếu không phần
+          “chỗ yếu” không có dữ liệu.
+        </p>
+      </section>
+      <section id="overview">
+        <h2>Trước và sau</h2>
+        <figure>
+          <p>
+            <b>Trước:</b> Mỗi buổi giống nhau; không biết mình yếu gì; không có
+            lý do quay lại.
+          </p>
+          <p>
+            <b>Sau:</b> Có nút Ôn lại khi có mục đến hạn; thấy chuỗi ngày; đặt
+            lịch nhắc; biết trình độ ước lượng.
+          </p>
+        </figure>
+      </section>
+      <section id="structure">
+        <h2>File</h2>
+        <pre
+          class="tree"
+        >packages/shared/src/<span class="mod">learner-brief.ts</span>, <span class="mod">room-token.ts</span>, <span class="mod">conversation-report.ts</span>
+apps/backend/src/livekit/<span class="mod">room-token.controller.ts</span>, <span class="mod">room-token.service.ts</span>
+apps/backend/src/learner/<span class="mod">learner.service.ts</span>; prisma/<span class="mod">schema.prisma</span>
+apps/agent/src/<span class="mod">learner-brief.ts</span>, <span class="mod">tutor-instructions.ts</span>
+apps/frontend/src/<span class="mod">conversation/start-panel.tsx</span>, <span class="add">habit/streak.ts</span>, <span class="add">habit/reminder-ics.ts</span></pre>
+        <p class="legend">
+          <span class="add">mới</span> <span class="mod">đổi</span>
+        </p>
+      </section>
+      <section id="review">
+        <h2>Để bạn xem</h2>
+        <div class="group fact">
+          <h3>Đã xác nhận</h3>
+          <ul>
+            <li>
+              Backend cố ý không nhận gì từ client khi cấp Room Token (<a
+                href="#e-brief"
+                >Room Token không nhận gì từ client</a
+              >)
+            </li>
+            <li>
+              Model đánh giá và hồ sơ đang là giả (<a href="#e-report"
+                >Model đánh giá và hồ sơ đang là fake</a
+              >)
+            </li>
+            <li>
+              Speak tính streak theo ngày có học (<a href="#e-streak"
+                >Streak của Speak</a
+              >)
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Mình tự quyết, bạn đổi được</h3>
+          <ul>
+            <li>
+              Client chỉ được chọn một trong hai giá trị mode (lesson, review,
+              assessment); mọi thứ khác backend vẫn tự quyết.
+            </li>
+            <li>
+              Chuỗi ngày tính ở trình duyệt từ lịch sử, theo giờ máy; một ngày
+              tính khi có buổi dài từ 3 phút.
+            </li>
+            <li>Nhắc học bằng file .ics thêm vào lịch, không làm push.</li>
+            <li>Nghỉ từ 3 ngày thì gợi ý Ôn lại trước.</li>
+          </ul>
+        </div>
+        <div class="group human">
+          <h3>Câu hỏi bạn quyết (kèm mặc định mình đề xuất)</h3>
+          <ul>
+            <li>
+              Nhắc qua lịch đủ chưa?
+              <b>Mặc định: đủ; push cần máy chủ lên mạng trước.</b>
+            </li>
+            <li>Có cần đóng băng chuỗi? <b>Mặc định: không.</b></li>
+            <li>
+              Trình độ hiện theo CEFR hay điểm 1–5?
+              <b>Mặc định: ba điểm 1–5 (diễn đạt, từ vựng, ngữ pháp).</b>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section id="design">
+        <h2>Thiết kế</h2>
+        <h3>Mục tiêu</h3>
+        <ul>
+          <li>Buổi sau dùng lại đúng cái mình từng sai.</li>
+          <li>Có lý do mở lại mỗi ngày mà không bị ép.</li>
+        </ul>
+        <h3>Không làm</h3>
+        <ul>
+          <li>Leagues, XP, push notification, đóng băng chuỗi.</li>
+        </ul>
+        <h3>Coi là thất bại nếu</h3>
+        <ul>
+          <li>Chuỗi ngày thành áp lực.</li>
+          <li>Buổi ôn hỏi lại thứ đã thạo.</li>
+          <li>Điểm trình độ nhảy lung tung giữa các buổi.</li>
+        </ul>
+        <h3>Các cách làm</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Cách</th>
+              <th>Được và mất</th>
+              <th>Chọn</th>
+            </tr>
+            <tr>
+              <td>mode trên query, backend kiểm enum</td>
+              <td>Nhỏ; nới nhẹ nguyên tắc không nhận gì từ client</td>
+              <td>Chọn</td>
+            </tr>
+            <tr>
+              <td>Người học nói “ôn bài” trong buổi</td>
+              <td>
+                Không đổi API; phụ thuộc model, brief hiện không có ngày đến hạn
+              </td>
+              <td>Không</td>
+            </tr>
+            <tr>
+              <td>Web push</td>
+              <td>Nhắc tốt hơn; cần service worker, khoá, bộ hẹn giờ</td>
+              <td>Để sau</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Buổi Ôn lại</h3>
+        <ul>
+          <li>
+            Brief thêm trường focus: review; chỉ gồm mục đến hạn, mục từng quên
+            đứng trước.
+          </li>
+          <li>Gia sư hỏi theo tình huống để người học tự nhớ ra câu.</li>
+          <li>Không có mục đến hạn thì không hiện nút.</li>
+        </ul>
+        <h3>Chuỗi ngày và nhắc</h3>
+        <ul>
+          <li>Hiện ở màn hình bắt đầu.</li>
+          <li>Nút Đặt lịch nhắc: chọn giờ, tải file lịch lặp hằng ngày.</li>
+        </ul>
+        <h3>Đánh giá trình độ</h3>
+        <ul>
+          <li>mode=assessment: gia sư hỏi 5 câu tăng dần.</li>
+          <li>Report thêm level tuỳ chọn; report cũ vẫn đọc được.</li>
+        </ul>
+        <h3>Kiểm chứng</h3>
+        <ul>
+          <li>Có mục quá hạn: thấy nút Ôn lại và gia sư hỏi đúng mục đó.</li>
+          <li>Học hai ngày liền: chuỗi là 2.</li>
+          <li>Tải file lịch và mở được trong ứng dụng lịch.</li>
+          <li>Làm đánh giá: báo cáo có ba điểm.</li>
+        </ul>
+        <p>
+          Unit, integration và e2e đều có; chi tiết ở plan. Phần model làm theo
+          lời dặn chỉ kiểm được bằng buổi học thật.
+        </p>
+        <h3>Để người làm quyết</h3>
+        <ul>
+          <li>Cách vẽ chuỗi ngày.</li>
+        </ul>
+      </section>
+      <section id="evidence">
+        <h2>Bằng chứng</h2>
+        <article id="e-brief">
+          <h3>Room Token không nhận gì từ client</h3>
+          <p class="src">
+            apps/backend/src/livekit/room-token.service.ts (đọc 2026-12-28) ·
+            2026-12-28
+          </p>
+          <blockquote>
+            It takes nothing from the client’s request, so a client can’t join
+            another room, pose as someone else, dispatch another agent or choose
+            the metadata.
+          </blockquote>
+        </article>
+        <article id="e-report">
+          <h3>Model đánh giá và hồ sơ đang là fake</h3>
+          <p class="src">
+            apps/backend/.env (grep REPORT_PROVIDER, LEARNER_PROVIDER: 0 dòng,
+            2026-12-27) · 2026-12-28
+          </p>
+          <blockquote>
+            Không có dòng nào đặt hai biến, nên dùng mặc định fake.
+          </blockquote>
+        </article>
+        <article id="e-streak">
+          <h3>Streak của Speak</h3>
+          <p class="src">
+            <a
+              href="https://help.speak.com/en/articles/11645358-streak-101-how-streaks-work-how-to-keep-them"
+              >Speak: Streak 101</a
+            >
+            · 2026-12-28
+          </p>
+          <blockquote>
+            A streak in Speak tracks how many consecutive days you’ve completed
+            a lesson.
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

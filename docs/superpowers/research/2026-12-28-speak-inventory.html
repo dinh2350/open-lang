@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Speak: kiểm kê tính năng</title>
+    <style>
+      :root {
+        --bg: #f3efe6;
+        --card: #fffdf8;
+        --ink: #18241f;
+        --line: #dcd5c6;
+        --acc: #1c4fd6;
+        --g: #e9e5da;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111416;
+          --card: #1a1f22;
+          --ink: #e8eaee;
+          --line: #2d3438;
+          --acc: #8fb0ff;
+          --g: #252c30;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.6 'Avenir Next',
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1150px;
+        margin: auto;
+        padding: 28px 18px 80px;
+      }
+      a {
+        color: var(--acc);
+      }
+      .s {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 760px;
+        background: var(--card);
+      }
+      td,
+      th {
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+        vertical-align: top;
+        text-align: left;
+      }
+      .g th {
+        background: var(--g);
+      }
+      .co {
+        color: #127a4d;
+        font-weight: 600;
+      }
+      .mp {
+        color: #a86200;
+        font-weight: 600;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 3px 13px;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .k {
+        background: var(--card);
+        border-left: 5px solid var(--acc);
+        padding: 4px 18px;
+        border-radius: 0 12px 12px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Speak có gì: bảng kiểm kê 50 tính năng</h1>
+      <p>
+        Ngày 28/12/2026. Nguồn là trang công khai của Speak, tức là
+        <b>hãng tự mô tả</b>; mình chưa dùng thử. “open-lang” so với code hiện
+        tại. “Công sức” là mình ước lượng thô. ·
+        <a href="speak-preview/index.html">Xem ảnh và video</a>
+      </p>
+      <div class="k">
+        <p>
+          <b>Speak hỗ trợ người Việt học tiếng Anh</b> bằng tiếng mẹ đẻ (<a
+            href="https://help.speak.com/en/articles/8880569-what-languages-can-i-learn-with-speak"
+            >trợ giúp</a
+          >), nên bạn dùng thử được ngay bằng tiếng Việt.
+        </p>
+      </div>
+      <p>
+        <button data-f="all" aria-pressed="true">Tất cả</button>
+        <button data-f="ch">Chưa có</button>
+        <button data-f="mp">Một phần</button> <button data-f="co">Đã có</button>
+        <button data-f="easy">Chưa đủ và công sức nhỏ</button>
+      </p>
+      <div class="s">
+        <table>
+          <tr>
+            <th>Tính năng</th>
+            <th>Làm gì</th>
+            <th>Gói</th>
+            <th>open-lang</th>
+            <th>Công sức</th>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Lộ trình và nội dung</th>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Đường bài học theo unit, cấp độ</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11430473-explore-your-new-home-screen"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Biết đang ở đâu, bài tiếp theo là gì; nhảy bài, học lại</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Giáo trình do người soạn</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11396732-how-does-speak-curate-its-content-and-curriculum"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Đội thiết kế bài viết và duyệt, có AI hỗ trợ</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Video giáo viên song ngữ</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/how-speak-reinvents-language-learning"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Phần “Learn”, chữ hiện theo lời</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Khoá tự tạo</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/15176053-what-are-custom-courses"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Mô tả mục tiêu, app lập unit; sửa, xoá được</td>
+            <td>Plus (bản khác xem thử 1 khoá)</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Bài riêng trong unit</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11727854-how-to-create-your-own-lessons-course-custom-lessons"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Trả lời vài câu, app soạn bài về đời mình (thử nghiệm)</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Luyện nói</th>
+          </tr>
+          <tr data-k="mp" data-e="Vừa">
+            <td>
+              <b>Thẻ nói (Speaking drill)</b><br /><small
+                ><a href="https://www.speak.com/blog/matching-v2"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Đọc câu, chữ sáng dần khi nói đúng</td>
+            <td>Cả hai gói</td>
+            <td class="mp">Một phần</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Tutor Lesson</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11966855-what-are-tutor-lessons"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Gia sư giảng, ra câu, bảo nói lại; hỏi ngược được</td>
+            <td>Cả hai gói</td>
+            <td class="mp">Một phần</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="mp" data-e="Vừa">
+            <td>
+              <b>Live Tutor Lesson</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/live-tutor-lessons-powered-by-openais-gpt-live-1"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Bản mới: tự đưa gợi ý khi người học ngập ngừng</td>
+            <td>Không nói rõ</td>
+            <td class="mp">Một phần</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Nhỏ">
+            <td>
+              <b>Quick Q&A sau bài</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/speak-subscription-pricing-comparison"
+                  >so sánh gói</a
+                ></small
+              >
+            </td>
+            <td>Hỏi, người học nghe hiểu rồi trả lời</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Huấn luyện phát âm</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/5358417-what-s-the-difference-between-premium-and-premium-pl"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>
+              Chấm từng âm, chạm từ bất kỳ để luyện (chỉ người học tiếng Anh)
+            </td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Bài từ vựng 1 phút</b><br /><small
+                ><a href="https://www.speak.com/blog/winter-2025"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Không cần nói</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Jump-in: 1.000 từ, động từ</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7969186-what-are-hands-free-mode-and-i-can-t-speak-mode"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Bài ngắn dạng đố</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Hội thoại</th>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Nhập vai có nhiệm vụ</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/13182402-free-talk-immersive-roleplay"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Tình huống, nhân vật, mục tiêu cần hoàn thành</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa (đã bỏ 24/11)</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="mp" data-e="Vừa">
+            <td>
+              <b>Tự tạo tình huống, chọn nhân vật</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/13182402-free-talk-immersive-roleplay"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Kèm cảnh và trang phục</td>
+            <td>Không nói rõ</td>
+            <td class="mp">Một phần (nói chủ đề)</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Tình huống cộng đồng</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7969167-how-can-i-save-lines-and-words"
+                  >ảnh trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Người dùng chia sẻ, thả tim</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Ngắt lời, gợi ý theo yêu cầu</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/13182402-free-talk-immersive-roleplay"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Trong nhập vai nhập tâm</td>
+            <td>Không nói rõ</td>
+            <td class="mp">Một phần (hỏi bằng giọng)</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="co" data-e="-">
+            <td>
+              <b>Gọi gia sư AI</b><br /><small
+                ><a href="https://www.speak.com/blog/speak-ai-tutor-call"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Nói tự do 8–10 phút, nhớ buổi trước, hỏi tiếng mẹ đẻ được</td>
+            <td>Plus: 15 cuộc/tháng; Premium: thử 1</td>
+            <td class="co">Có (lõi)</td>
+            <td>—</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Hẹn giờ gọi</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/your-tutor-is-one-call-away-introducing-ai-tutor-call"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Đến giờ app gọi/nhắc</td>
+            <td>Plus</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Chat với Speak Tutor</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11396739-what-is-speak-tutor"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Hỏi ngữ pháp, chơi từ, xin bài</td>
+            <td>P, giới hạn/ngày</td>
+            <td class="mp">Một phần (chỉ giọng)</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Hỗ trợ trong lúc học</th>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Ẩn chữ, dịch, nghe lại</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/13182402-free-talk-immersive-roleplay"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Nút trên từng câu</td>
+            <td>Không nói rõ</td>
+            <td class="mp">Một phần</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Chỉnh tốc độ, tua 5 giây</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7969186-what-are-hands-free-mode-and-i-can-t-speak-mode"
+                  >ảnh trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Trên video bài</td>
+            <td>Cả hai gói</td>
+            <td class="mp">Một phần (bảo nói chậm)</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="co" data-e="-">
+            <td>
+              <b>Rảnh tay</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7969186-what-are-hands-free-mode-and-i-can-t-speak-mode"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Không phải bấm Tiếp</td>
+            <td>Không nói rõ</td>
+            <td class="co">Có</td>
+            <td>—</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>“Không nói được lúc này”, gõ phím</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7969186-what-are-hands-free-mode-and-i-can-t-speak-mode"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Nghe hoặc gõ thay vì nói</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Chạy nền (Live Activity)</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11966855-what-are-tutor-lessons"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Vẫn nói chuyện khi mở app khác (thử nghiệm)</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Sửa lỗi và ôn</th>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Sửa tại chỗ kèm Retry</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/speak-subscription-pricing-comparison"
+                  >so sánh gói</a
+                ></small
+              >
+            </td>
+            <td>Giải thích, cho nói lại đúng lượt đó</td>
+            <td>Premium giới hạn; Plus không</td>
+            <td class="mp">Một phần</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="mp" data-e="Nhỏ">
+            <td>
+              <b>Tóm tắt sau buổi</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/your-tutor-is-one-call-away-introducing-ai-tutor-call"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Số câu, số phút, lỗi, từ mới, toàn bộ lời thoại</td>
+            <td>Cả hai gói</td>
+            <td class="mp">Một phần</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="mp" data-e="Vừa">
+            <td>
+              <b>Smart Review</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/5358417-what-s-the-difference-between-premium-and-premium-pl"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Ôn cách quãng; có chế độ chỉ nghe</td>
+            <td>Cả hai gói</td>
+            <td class="mp">Một phần</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Nhỏ">
+            <td>
+              <b>Ôn lại unit sau khi nghỉ</b><br /><small
+                ><a href="https://www.speak.com/blog/winter-2025"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Ôn nhanh khi quay lại</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Bài “Made for you”</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11565779-what-are-made-for-you-custom-lessons"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Từ lỗi trong bài, trong hội thoại, từ yếu, sở thích</td>
+            <td>Premium 3/ngày; Plus không giới hạn</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="co" data-e="-">
+            <td>
+              <b>Lưu câu, từ, lịch sử</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7969167-how-can-i-save-lines-and-words"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Đánh dấu để xem lại</td>
+            <td>Cả hai gói</td>
+            <td class="co">Có (ghi chú, lịch sử)</td>
+            <td>—</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Tiến bộ và giữ nhịp</th>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Speak Level</b><br /><small
+                ><a href="https://www.speak.com/blog/winter-2025"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Đo trình độ nói, kỹ năng đã đạt (đang triển khai)</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="mp" data-e="Vừa">
+            <td>
+              <b>Báo cáo học sâu cá nhân</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/speak-subscription-pricing-comparison"
+                  >so sánh gói</a
+                ></small
+              >
+            </td>
+            <td>Phân tích cách nói và tiến độ</td>
+            <td>Plus</td>
+            <td class="mp">Một phần (đánh giá mỗi buổi)</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Streak, đóng băng, cứu streak</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/11645358-streak-101-how-streaks-work-how-to-keep-them"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Giữ chuỗi ngày, có lưới an toàn</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Leagues, XP</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/12554257-what-are-leagues"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Đua tuần, nhóm tối đa 30 người, 10 hạng, tắt được</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="ch" data-e="-">
+            <td>
+              <b>Thử thách 21 ngày, Wrapped</b><br /><small
+                ><a href="https://www.speak.com/blog/21-day-challenge"
+                  >blog</a
+                ></small
+              >
+            </td>
+            <td>Sự kiện và tổng kết năm</td>
+            <td>—</td>
+            <td class="ch">Chưa</td>
+            <td>—</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Nhắc học</b><br /><small
+                ><a href="https://www.speak.com/">trang chủ</a></small
+              >
+            </td>
+            <td>Thông báo</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Tài khoản và kinh doanh</th>
+          </tr>
+          <tr data-k="ch" data-e="-">
+            <td>
+              <b>Hai gói trả phí, dùng thử 7 ngày</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/speak-subscription-pricing-comparison"
+                  >so sánh gói</a
+                ></small
+              >
+            </td>
+            <td>
+              Đài Loan 07/2026: NT$3.490 và NT$5.990 mỗi năm. Giá Việt Nam: chưa
+              biết
+            </td>
+            <td>—</td>
+            <td class="ch">Chưa</td>
+            <td>—</td>
+          </tr>
+          <tr data-k="ch" data-e="-">
+            <td>
+              <b>Giới thiệu bạn bè, mã khuyến mãi, tặng gói</b><br /><small
+                ><a
+                  href="https://help.speak.com/en/articles/7949095-what-is-the-referral-program"
+                  >trợ giúp</a
+                ></small
+              >
+            </td>
+            <td>Giảm và thưởng 10 USD với gói năm</td>
+            <td>—</td>
+            <td class="ch">Chưa</td>
+            <td>—</td>
+          </tr>
+          <tr data-k="mp" data-e="Lớn">
+            <td>
+              <b>Bản doanh nghiệp</b><br /><small
+                ><a href="https://www.speak.com/b2b">b2b</a></small
+              >
+            </td>
+            <td>Trang quản trị, nội dung riêng, theo dõi</td>
+            <td>—</td>
+            <td class="mp">Một phần (trang Admin)</td>
+            <td>Lớn</td>
+          </tr>
+          <tr class="g">
+            <th colspan="6">Tìm thấy ở lượt đọc nốt</th>
+          </tr>
+          <tr data-k="ch" data-e="Nhỏ">
+            <td>
+              <b>Một câu nói 3 vòng</b><br /><small
+                ><a href="https://www.speak.com/blog/japanese-self-study-guide"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>
+              Đọc theo, rồi bù chữ bị che, rồi chỉ nhìn nghĩa mà nói cả câu (mô
+              tả ở khoá tiếng Nhật)
+            </td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="ch" data-e="Nhỏ">
+            <td>
+              <b>Thay từ trong mẫu câu</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/chatgpt-vs-ai-english-tutor"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>Giữ mẫu câu, đổi từ; một mẫu nói 10–15 lần trở lên</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Nhỏ</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Đố nghe và ghép cặp</b><br /><small
+                ><a href="https://www.speak.com/blog/japanese-self-study-guide"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>Nhận từ mới bằng nghe và bấm chọn trước khi nói</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Bài kiểm tra cuối unit</b><br /><small
+                ><a href="https://www.speak.com/blog/japanese-self-study-guide"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>Câu cuối bắt nói để hoàn thành một việc</td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Đánh giá trình độ đầu vào</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/chatgpt-vs-ai-english-tutor"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>5–10 phút, theo diễn đạt, từ vựng, ngữ pháp, rồi gợi ý bài</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Nghe lại giọng mình</b><br /><small
+                ><a href="https://www.speak.com/b2b">b2b</a></small
+              >
+            </td>
+            <td>
+              Phát lại bản ghi để so phát âm (lời người dùng doanh nghiệp kể)
+            </td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Danh sách mục tiêu khi nhập vai</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/computex-2026-english-speaking"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>Màn hình hiện việc cần làm, ví dụ “mời khách xem demo”</td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Vừa">
+            <td>
+              <b>Chạm từ để xem nghĩa</b><br /><small
+                ><a href="https://www.speak.com/blog/japanese-self-study-guide"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>
+              Hãng nói có; một bài khác của hãng nói trong hội thoại thì không
+            </td>
+            <td>Không nói rõ</td>
+            <td class="ch">Chưa</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Khoá theo chủ đề</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/business-english-speaking-guide"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>
+              Tiếng Anh công việc A2–B2, gần 40 tình huống công sở, IELTS, sự
+              kiện
+            </td>
+            <td>Cả hai gói</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+          <tr data-k="mp" data-e="Vừa">
+            <td>
+              <b>Theo dõi độ thạo từ vựng</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/speak-learning-method-review"
+                  >blog tiếng Trung</a
+                ></small
+              >
+            </td>
+            <td>Số câu đã nói, giờ học, từ mới / quen / thạo</td>
+            <td>Không nói rõ</td>
+            <td class="mp">Một phần (có dữ liệu, chưa có màn hình)</td>
+            <td>Vừa</td>
+          </tr>
+          <tr data-k="ch" data-e="Lớn">
+            <td>
+              <b>Thi đua theo đội, báo cáo tuần</b><br /><small
+                ><a
+                  href="https://www.speak.com/blog/hanwha-aerospace-ai-english-training-case-study"
+                  >blog tiếng Nhật</a
+                ></small
+              >
+            </td>
+            <td>Bản doanh nghiệp</td>
+            <td>—</td>
+            <td class="ch">Chưa</td>
+            <td>Lớn</td>
+          </tr>
+        </table>
+      </div>
+      <h2>Bài học kỹ thuật đáng giá nhất cho open-lang</h2>
+      <p>Từ các bài kỹ sư Speak viết. Số liệu do họ tự đo.</p>
+      <ol>
+        <li>
+          <b>Đừng để model giọng nói vừa nói vừa làm mọi việc.</b> Bản đầu của
+          tính năng gọi gia sư dùng một model speech-to-speech trong phòng
+          LiveKit, giống open-lang. Gọi công cụ lúc được lúc không, tham số bịa.
+          Họ tách ra: model nhận dạng giọng để nghe, vài model nhỏ để phán đoán,
+          model giọng chỉ nói và <b>không có công cụ nào</b>.
+          <a
+            href="https://www.speak.com/blog/the-architecture-behind-ai-tutor-call"
+            >Bài</a
+          >
+        </li>
+        <li>
+          <b>Sửa nhầm làm người học nản.</b> Lúc đầu khoảng 25% lần sửa là sửa
+          câu vốn đúng; có bộ phán đoán riêng thì còn 2%.
+          <a
+            href="https://www.speak.com/blog/the-architecture-behind-ai-tutor-call"
+            >Bài</a
+          >
+        </li>
+        <li>
+          <b>Máy nhận dạng giọng tự “sửa hộ” lỗi của người học</b>, nên gia sư
+          không thấy lỗi để sửa.
+          <a
+            href="https://www.speak.com/blog/when-speech-recognition-gets-too-helpful-for-language-learning"
+            >Bài</a
+          >
+        </li>
+        <li>
+          <b>Người học hay ngập ngừng giữa câu</b>, nên bộ phát hiện hết lượt
+          nói cho người bản ngữ cắt lời họ. Speak tự huấn luyện bộ riêng.
+          <a
+            href="https://www.speak.com/blog/the-architecture-behind-ai-tutor-call"
+            >Bài</a
+          >
+        </li>
+        <li>
+          <b>Nhận dạng giọng người học:</b> trong phép đo của họ, Whisper tốt
+          nhất, Gemini đứng gần.
+          <a href="https://www.speak.com/blog/speakbench">SpeakBench</a>
+        </li>
+        <li>
+          <b>Chỉ sửa khi đáng sửa.</b> Câu vẫn truyền đạt được mà sửa thì làm
+          đứt mạch và mất tự tin.
+          <a
+            href="https://www.speak.com/blog/live-tutor-lessons-powered-by-openais-gpt-live-1"
+            >Bài</a
+          >
+        </li>
+      </ol>
+      <h2>Đã đọc tới đâu</h2>
+      <p>
+        Tải 96 trang. Đã đọc các bài về tính năng, cách dạy, doanh nghiệp, công
+        ty và phần lớn trang trợ giúp. <b>Chưa đọc:</b> trang thanh toán, hoàn
+        tiền, tài khoản, điều khoản giới thiệu, và 7 bài tuyển dụng, văn hoá kỹ
+        thuật. Phần còn lại của bài phỏng vấn là mẹo, không xem kỹ. Tính năng
+        đang thử nghiệm, chỉ có ở một số nước hoặc chỉ thấy trong app vẫn có thể
+        sót.
+      </p>
+    </main>
+    <script>
+      document.querySelectorAll('button').forEach(
+        (b) =>
+          (b.onclick = () => {
+            document
+              .querySelectorAll('button')
+              .forEach((x) => x.setAttribute('aria-pressed', x === b));
+            const f = b.dataset.f;
+            document
+              .querySelectorAll('tr[data-k]')
+              .forEach(
+                (r) =>
+                  (r.hidden = !(
+                    f === 'all' ||
+                    r.dataset.k === f ||
+                    (f === 'easy' &&
+                      r.dataset.k !== 'co' &&
+                      r.dataset.e === 'Nhỏ')
+                  )),
+              );
+          }),
+      );
+    </script>
+  </body>
+</html>

@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Đợt 4: lộ trình bài, bài tập không cần nói, gõ chữ</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Chờ bạn duyệt · 2026-12-28 · chưa có code</p>
+        <h1>Đợt 4: lộ trình bài, bài tập không cần nói, gõ chữ</h1>
+      </header>
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          Một danh mục bài tiếng Anh công sở do AI soạn và bạn duyệt, hiện thành
+          lộ trình; mỗi bài có câu mẫu và nhiệm vụ. Thêm đố nghe và từ vựng từ
+          mục đã học, và ô gõ chữ khi không nói được. Cần để ý: chất lượng bài
+          là rủi ro chính, không phải code.
+        </p>
+      </section>
+      <section id="overview">
+        <h2>Trước và sau</h2>
+        <figure>
+          <p>
+            <b>Trước:</b> Mở lên chỉ có nút Bắt đầu, không biết học gì tiếp.
+          </p>
+          <p>
+            <b>Sau:</b> Có lộ trình, bấm vào bài để học; luyện được cả khi phải
+            im lặng.
+          </p>
+        </figure>
+      </section>
+      <section id="structure">
+        <h2>File</h2>
+        <pre
+          class="tree"
+        >packages/shared/src/<span class="add">lessons.ts</span>, <span class="mod">learner-brief.ts</span>
+apps/backend/src/livekit/<span class="mod">room-token.service.ts</span>; prisma/<span class="mod">schema.prisma</span> (Conversation.lessonId)
+apps/agent/src/<span class="add">lesson-brief.ts</span>, <span class="mod">conversation-agent.ts</span>
+apps/frontend/src/<span class="add">lessons/path-page.tsx</span>, <span class="add">lessons/quiz-page.tsx</span>, <span class="add">conversation/text-input.tsx</span>, <span class="mod">conversation/side-panel.tsx</span></pre>
+        <p class="legend">
+          <span class="add">mới</span> <span class="mod">đổi</span>
+        </p>
+      </section>
+      <section id="review">
+        <h2>Để bạn xem</h2>
+        <div class="group fact">
+          <h3>Đã xác nhận</h3>
+          <ul>
+            <li>
+              Gõ chữ tới được Agent mà không cần API mới (<a href="#e-text"
+                >Agent nhận chữ gõ qua lk.chat</a
+              >)
+            </li>
+            <li>
+              Luyện câu theo vòng là cách Speak dùng (<a href="#e-drill"
+                >Luyện một câu nhiều vòng</a
+              >)
+            </li>
+            <li>
+              Metadata dispatch do backend quyết (<a href="#e-brief"
+                >Room Token không nhận gì từ client</a
+              >)
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Mình tự quyết, bạn đổi được</h3>
+          <ul>
+            <li>
+              Bài là dữ liệu tĩnh trong packages/shared, không phải bảng trong
+              DB; sửa bài là sửa code.
+            </li>
+            <li>Metadata chỉ gửi lessonId; Agent tự tra danh mục.</li>
+            <li>
+              Bắt đầu với 3 chủ đề × 4 bài (họp, email và chat, small talk).
+            </li>
+            <li>
+              Đố nghe dùng giọng đọc của trình duyệt (speechSynthesis), không
+              tốn API.
+            </li>
+            <li>Nhiệm vụ hiện trên màn hình, người học tự đánh dấu.</li>
+          </ul>
+        </div>
+        <div class="group human">
+          <h3>Câu hỏi bạn quyết (kèm mặc định mình đề xuất)</h3>
+          <ul>
+            <li>
+              Chủ đề đầu tiên?
+              <b>Mặc định: họp, nhắn tin công việc, small talk.</b>
+            </li>
+            <li>
+              Khoá tự tạo (mô tả mục tiêu, AI lập bài)?
+              <b>Mặc định: chưa; hiện đã nói chủ đề được bằng giọng.</b>
+            </li>
+            <li>
+              Ai duyệt bài?
+              <b>Mặc định: bạn duyệt từng chủ đề trước khi hiện.</b>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section id="design">
+        <h2>Thiết kế</h2>
+        <h3>Mục tiêu</h3>
+        <ul>
+          <li>Mở app là biết bài tiếp theo.</li>
+          <li>Vẫn tự do nói chủ đề khác.</li>
+        </ul>
+        <h3>Không làm</h3>
+        <ul>
+          <li>Video giáo viên; bài cộng đồng; khoá IELTS.</li>
+        </ul>
+        <h3>Coi là thất bại nếu</h3>
+        <ul>
+          <li>Bài nghe như sách giáo khoa.</li>
+          <li>Lộ trình khoá người học không cho nhảy bài.</li>
+        </ul>
+        <h3>Các cách làm</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Cách</th>
+              <th>Được và mất</th>
+              <th>Chọn</th>
+            </tr>
+            <tr>
+              <td>Danh mục tĩnh trong repo</td>
+              <td>
+                Duyệt bằng diff, không cần trang quản trị; thêm bài phải deploy
+              </td>
+              <td>Chọn</td>
+            </tr>
+            <tr>
+              <td>Model sinh bài lúc học</td>
+              <td>Không phải soạn; không duyệt được, khó test</td>
+              <td>Không</td>
+            </tr>
+            <tr>
+              <td>Bảng DB và trang Admin soạn bài</td>
+              <td>Linh hoạt; nhiều code cho một người dùng</td>
+              <td>Không</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Lộ trình</h3>
+        <ul>
+          <li>
+            Lesson gồm id, topic, title, goal, sentences (3–6), tasks (2–3).
+          </li>
+          <li>Bài xong khi có buổi học dài từ 3 phút gắn lessonId.</li>
+          <li>Bấm bài nào cũng học được.</li>
+        </ul>
+        <h3>Không nói được</h3>
+        <ul>
+          <li>Ô gõ chữ dưới ngăn Cuộc nói.</li>
+          <li>Đố từ vựng: chọn nghĩa đúng trong 4.</li>
+          <li>Đố nghe: nghe câu, chọn nghĩa.</li>
+          <li>Cuối chủ đề: một bài kiểm tra bằng giọng.</li>
+        </ul>
+        <h3>Kiểm chứng</h3>
+        <ul>
+          <li>Bấm bài “Báo tiến độ”: gia sư dạy đúng các câu của bài.</li>
+          <li>Học xong: bài có dấu xong.</li>
+          <li>Gõ một câu: gia sư trả lời.</li>
+          <li>Có từ 4 mục đã học: làm được đố từ vựng.</li>
+        </ul>
+        <p>
+          Unit, integration và e2e đều có; chi tiết ở plan. Phần model làm theo
+          lời dặn chỉ kiểm được bằng buổi học thật.
+        </p>
+        <h3>Để người làm quyết</h3>
+        <ul>
+          <li>Lời văn từng bài (bạn duyệt).</li>
+        </ul>
+      </section>
+      <section id="evidence">
+        <h2>Bằng chứng</h2>
+        <article id="e-text">
+          <h3>Agent nhận chữ gõ qua lk.chat</h3>
+          <p class="src">
+            <a href="https://docs.livekit.io/agents/multimodality/text/"
+              >LiveKit: Text and transcriptions</a
+            >
+            · 2026-12-28
+          </p>
+          <blockquote>
+            Your agent monitors the lk.chat text stream topic for incoming text
+            messages from its linked participant.
+          </blockquote>
+        </article>
+        <article id="e-drill">
+          <h3>Luyện một câu nhiều vòng</h3>
+          <p class="src">
+            <a href="https://www.speak.com/blog/japanese-self-study-guide"
+              >Speak: khoá tiếng Nhật</a
+            >
+            · 2026-12-28
+          </p>
+          <blockquote>
+            第一輪照著說，第二輪把被遮住的字補上再說，第三輪只看中文，說出整句日文。
+          </blockquote>
+        </article>
+        <article id="e-brief">
+          <h3>Room Token không nhận gì từ client</h3>
+          <p class="src">
+            apps/backend/src/livekit/room-token.service.ts (đọc 2026-12-28) ·
+            2026-12-28
+          </p>
+          <blockquote>
+            It takes nothing from the client’s request, so a client can’t join
+            another room, pose as someone else, dispatch another agent or choose
+            the metadata.
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

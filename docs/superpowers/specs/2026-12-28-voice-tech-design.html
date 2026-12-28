@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Đợt 5: công nghệ giọng nói</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Chờ bạn duyệt · 2026-12-28 · chưa có code</p>
+        <h1>Đợt 5: công nghệ giọng nói</h1>
+      </header>
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          Ba việc khó: nghe lại giọng mình, chấm phát âm, và đỡ cắt lời khi ngập
+          ngừng. Nghe lại làm ngay được. Hai việc kia phải thử nghiệm đo đạc
+          trước rồi mới quyết có làm không. Cần để ý: chấm sai tệ hơn không
+          chấm.
+        </p>
+      </section>
+      <section id="overview">
+        <h2>Trước và sau</h2>
+        <figure>
+          <p>
+            <b>Trước:</b> Không nghe lại được mình; không biết phát âm sai đâu;
+            đôi khi bị cắt lời.
+          </p>
+          <p>
+            <b>Sau:</b> Nghe lại câu vừa nói; có số liệu để quyết chấm phát âm
+            và kiến trúc giọng.
+          </p>
+        </figure>
+      </section>
+      <section id="structure">
+        <h2>File</h2>
+        <pre
+          class="tree"
+        >apps/frontend/src/conversation/<span class="add">use-my-recording.ts</span>, <span class="mod">controls-bar.tsx</span>
+docs/superpowers/evidence/<span class="add">2026-12-28-voice-spikes/</span></pre>
+        <p class="legend">
+          <span class="add">mới</span> <span class="mod">đổi</span>
+        </p>
+      </section>
+      <section id="review">
+        <h2>Để bạn xem</h2>
+        <div class="group fact">
+          <h3>Đã xác nhận</h3>
+          <ul>
+            <li>
+              ASR có thể che lỗi của người học (<a href="#e-asr"
+                >Nhận dạng giọng che mất lỗi</a
+              >)
+            </li>
+            <li>
+              Ngưỡng ngắt lượt cho người bản ngữ cắt lời người học (<a
+                href="#e-pause"
+                >Người học ngập ngừng bị cắt lời</a
+              >)
+            </li>
+            <li>
+              Speak tách nghe, phán đoán, nói vì công cụ chạy không ổn (<a
+                href="#e-tools"
+                >Công cụ trong model giọng nói không ổn định</a
+              >)
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Mình tự quyết, bạn đổi được</h3>
+          <ul>
+            <li>
+              Bản ghi giữ trong bộ nhớ trình duyệt, mất khi rời trang, không tải
+              lên đâu.
+            </li>
+            <li>
+              Spike trước, code sản phẩm sau, và cần bạn duyệt một spec riêng
+              cho phần đó.
+            </li>
+            <li>
+              Chạy nền trên điện thoại: chỉ giữ màn hình sáng (Wake Lock); web
+              không hứa chạy nền.
+            </li>
+          </ul>
+        </div>
+        <div class="group human">
+          <h3>Câu hỏi bạn quyết (kèm mặc định mình đề xuất)</h3>
+          <ul>
+            <li>
+              Chấp nhận gửi ghi âm cho dịch vụ ngoài để chấm phát âm không?
+              <b
+                >Mặc định: chỉ dùng câu thu mẫu của chính bạn trong spike, chưa
+                đưa vào app.</b
+              >
+            </li>
+            <li>
+              Ngân sách cho dịch vụ chấm?
+              <b>Mặc định: chỉ dùng hạng miễn phí khi thử.</b>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section id="design">
+        <h2>Thiết kế</h2>
+        <h3>Mục tiêu</h3>
+        <ul>
+          <li>Nghe lại và so với câu mẫu.</li>
+          <li>Quyết định chấm phát âm bằng số đo, không bằng cảm giác.</li>
+        </ul>
+        <h3>Không làm</h3>
+        <ul>
+          <li>Lưu ghi âm trên máy chủ; tự huấn luyện model.</li>
+        </ul>
+        <h3>Coi là thất bại nếu</h3>
+        <ul>
+          <li>Báo sai phát âm cho câu nói đúng.</li>
+          <li>Ghi âm khi người học không biết.</li>
+        </ul>
+        <h3>Các cách làm</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Cách</th>
+              <th>Được và mất</th>
+              <th>Chọn</th>
+            </tr>
+            <tr>
+              <td>MediaRecorder tại trình duyệt</td>
+              <td>Đơn giản, riêng tư; mất khi tải lại</td>
+              <td>Chọn cho nghe lại</td>
+            </tr>
+            <tr>
+              <td>Lưu trên máy chủ</td>
+              <td>Xem lại được; phải xử lý riêng tư và dung lượng</td>
+              <td>Không</td>
+            </tr>
+            <tr>
+              <td>Chế độ Pipeline có sẵn</td>
+              <td>Kiểm soát được từng bước; trễ hơn</td>
+              <td>Đo trong spike</td>
+            </tr>
+            <tr>
+              <td>Giữ Gemini Live</td>
+              <td>Trễ thấp; công cụ và ngắt lời khó chỉnh</td>
+              <td>Đang dùng</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Nghe lại</h3>
+        <ul>
+          <li>
+            Nút “Nghe lại tôi” phát lượt nói gần nhất, chỉ khi đã bật ghi.
+          </li>
+          <li>Có chữ báo đang giữ bản ghi trên máy.</li>
+        </ul>
+        <h3>Spike phát âm</h3>
+        <ul>
+          <li>20 câu bạn đọc, một nửa cố ý sai âm cuối.</li>
+          <li>So 2–3 cách chấm: bắt đúng bao nhiêu, báo nhầm bao nhiêu.</li>
+          <li>Đạt khi bắt từ 70% và báo nhầm dưới 10%.</li>
+        </ul>
+        <h3>Spike ngắt lời</h3>
+        <ul>
+          <li>10 câu có ngập ngừng 1–3 giây, chạy realtime và pipeline.</li>
+          <li>Đo số lần bị cắt và độ trễ trả lời.</li>
+        </ul>
+        <h3>Kiểm chứng</h3>
+        <ul>
+          <li>Nói một câu, bấm Nghe lại: nghe đúng câu đó.</li>
+          <li>Có hai bảng số liệu spike và một đề xuất.</li>
+        </ul>
+        <p>
+          Nghe lại có đủ unit, integration, e2e. Spike không có test: kết quả là
+          số đo.
+        </p>
+        <h3>Để người làm quyết</h3>
+        <ul>
+          <li>Công cụ đo trong spike.</li>
+        </ul>
+      </section>
+      <section id="evidence">
+        <h2>Bằng chứng</h2>
+        <article id="e-asr">
+          <h3>Nhận dạng giọng che mất lỗi</h3>
+          <p class="src">
+            <a
+              href="https://www.speak.com/blog/when-speech-recognition-gets-too-helpful-for-language-learning"
+              >Speak: khi ASR quá tốt bụng</a
+            >
+            · 2026-12-28
+          </p>
+          <blockquote>
+            If the model removes the "uh," repairs the grammar, or snaps a
+            mispronounced word back to the target, it deletes the evidence the
+            learner needed.
+          </blockquote>
+        </article>
+        <article id="e-pause">
+          <h3>Người học ngập ngừng bị cắt lời</h3>
+          <p class="src">
+            <a
+              href="https://www.speak.com/blog/building-speaks-voice-agent-platform"
+              >Speak: Voice Agent Platform</a
+            >
+            · 2026-12-28
+          </p>
+          <blockquote>
+            Standard ASR and turn detection systems typically assume that if the
+            user pauses for 300-500ms, it signals the end of an utterance.
+          </blockquote>
+        </article>
+        <article id="e-tools">
+          <h3>Công cụ trong model giọng nói không ổn định</h3>
+          <p class="src">
+            <a
+              href="https://www.speak.com/blog/the-architecture-behind-ai-tutor-call"
+              >Speak: kiến trúc AI Tutor Call</a
+            >
+            · 2026-12-28
+          </p>
+          <blockquote>
+            All of these were tool calls, and we just could not get the model to
+            do tool calls reliably.
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
