@@ -4,11 +4,13 @@ import type { BackendEnv } from '../config/env.schema.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { createLearnerModel } from './create-learner-model.js';
 import { LEARNER_MODEL, type LearnerModel } from './learner-model.js';
+import { LearnerController } from './learner.controller.js';
 import { LearnerService } from './learner.service.js';
 
 /** Keeps the learner profile, judged by the model `LEARNER_PROVIDER` names. */
 @Module({
   imports: [PrismaModule],
+  controllers: [LearnerController],
   providers: [
     {
       provide: LEARNER_MODEL,

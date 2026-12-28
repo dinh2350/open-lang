@@ -1,7 +1,8 @@
 import { RoomContext } from '@livekit/components-react';
+import { lineSaying } from './line-text';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TranscriptPanel } from '@/conversation/transcript-panel';
 import { layOutScrollBox } from './scroll-box';
 import { createUnconnectedRoom } from './unconnected-room';
@@ -102,7 +103,7 @@ describe('TranscriptPanel', () => {
       liveKit.agentIs('speaking');
       liveKit.agentSays('segment-1', 'Hi! How was');
     });
-    const agentLine = await screen.findByText('Hi! How was');
+    const agentLine = await screen.findByText(lineSaying('Hi! How was'));
     expect(agentLine.closest('li')).toHaveTextContent('Đang nói');
 
     act(() => {
@@ -142,7 +143,9 @@ describe('TranscriptPanel', () => {
     act(() => {
       liveKit.agentSays('segment-1', 'Hi! How was your weekend?');
     });
-    expect(await screen.findByText('Hi! How was your weekend?')).toBeVisible();
+    expect(
+      await screen.findByText(lineSaying('Hi! How was your weekend?')),
+    ).toBeVisible();
     expect(scrollDownButton()).toBeVisible();
 
     box.scrollTo(800);
@@ -155,7 +158,7 @@ describe('TranscriptPanel', () => {
     act(() => {
       liveKit.agentSays('segment-1', 'Hi! How was your weekend?');
     });
-    await screen.findByText('Hi! How was your weekend?');
+    await screen.findByText(lineSaying('Hi! How was your weekend?'));
     box.scrollTo(100);
 
     box.growTo(1300);
@@ -174,7 +177,7 @@ describe('TranscriptPanel', () => {
     act(() => {
       liveKit.agentSays('segment-1', 'Hi! How was your weekend?');
     });
-    await screen.findByText('Hi! How was your weekend?');
+    await screen.findByText(lineSaying('Hi! How was your weekend?'));
     box.scrollTo(100);
     box.growTo(1300);
     act(() => {
@@ -195,7 +198,7 @@ describe('TranscriptPanel', () => {
     act(() => {
       liveKit.agentSays('segment-1', 'Hi! How was your weekend?');
     });
-    await screen.findByText('Hi! How was your weekend?');
+    await screen.findByText(lineSaying('Hi! How was your weekend?'));
     expect(box.scrollTop()).toBe(800);
 
     box.growTo(1300);
@@ -216,12 +219,140 @@ describe('TranscriptPanel', () => {
     act(() => {
       liveKit.agentSays('segment-1', 'Hi! How was your weekend?');
     });
-    await screen.findByText('Hi! How was your weekend?');
+    await screen.findByText(lineSaying('Hi! How was your weekend?'));
     expect(box.scrollTop()).toBe(0);
 
     box.show();
     show();
 
     expect(box.scrollTop()).toBe(1100);
+  });
+
+  it('Ẩn chữ hides every line from view and from screen readers, and Hiện chữ brings them back', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', 'Hi! How was your weekend?');
+    });
+    act(() => {
+      liveKit.memberSays('segment-2', 'It was great.');
+    });
+    await screen.findByText('It was great.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ẩn chữ' }));
+
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(screen.getByText('It was great.').closest('ol')).toHaveClass(
+      'transcript-lines-hidden',
+    );
+    const show = screen.getByRole('button', { name: 'Hiện chữ' });
+    expect(show).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(show);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('It was great.').closest('ol')).not.toHaveClass(
+      'transcript-lines-hidden',
+    );
+    expect(screen.getByRole('button', { name: 'Ẩn chữ' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('hides a line that arrives while the text is hidden', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    await userEvent.click(screen.getByRole('button', { name: 'Ẩn chữ' }));
+
+    act(() => {
+      liveKit.agentSays('segment-1', 'What did you do?');
+    });
+
+    const line = await screen.findByText(lineSaying('What did you do?'));
+    expect(line.closest('ol')).toHaveClass('transcript-lines-hidden');
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('sends the word the Member taps in a line of the tutor, without its punctuation', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', 'Can you meet the deadline, Lan?');
+    });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'deadline' }),
+    );
+
+    expect(liveKit.sentTexts()).toEqual([
+      { topic: 'lk.chat', text: 'Từ "deadline" nghĩa là gì?' },
+    ]);
+    expect(
+      screen.getByText(lineSaying('Can you meet the deadline, Lan?')),
+    ).toBeVisible();
+  });
+
+  it('gives every part of a line its own key, so React reports nothing', async () => {
+    const errors = vi.spyOn(console, 'error');
+    onTestFinished(() => {
+      errors.mockRestore();
+    });
+    const { liveKit } = renderTranscriptPanel();
+
+    act(() => {
+      liveKit.agentSays('segment-1', 'Nearly there');
+    });
+    await screen.findByRole('button', { name: 'there' });
+
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('keeps a contraction and a hyphenated word whole', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', "Don't skip the follow-up.");
+    });
+
+    expect(await screen.findByRole('button', { name: "Don't" })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'follow-up' })).toBeVisible();
+  });
+
+  it('offers no word to tap in the Member lines, or while the text is hidden', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.memberSays('segment-1', 'Yesterday I fix.');
+    });
+    act(() => {
+      liveKit.agentSays('segment-2', 'Nearly.');
+    });
+    await screen.findByRole('button', { name: 'Nearly' });
+    expect(
+      screen.queryByRole('button', { name: 'Yesterday' }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ẩn chữ' }));
+
+    expect(screen.queryByText('Nearly', { selector: 'button *' })).toBeNull();
+  });
+
+  it('says Không gửi được when a tapped word cannot be sent, until one can', async () => {
+    const { liveKit } = renderTranscriptPanel();
+    act(() => {
+      liveKit.agentSays('segment-1', 'Nearly there.');
+    });
+    liveKit.failSendingTexts();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Nearly' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Không gửi được. Hãy thử lại.',
+    );
+
+    liveKit.failSendingTexts(false);
+    await userEvent.click(screen.getByRole('button', { name: 'there' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });

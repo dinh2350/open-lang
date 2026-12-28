@@ -14,6 +14,7 @@ import { ConversationPage } from './conversation/conversation-page';
 import { AppNav } from './conversations/app-nav';
 import { HistoryPage } from './conversations/history-page';
 import { ReportPage } from './conversations/report-page';
+import { ProgressPage } from './progress/progress-page';
 import { ThemeModeProvider } from './theme/theme-mode-provider';
 import './app.css';
 
@@ -57,6 +58,7 @@ export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
                     }
                   />
                   <Route path="/conversations" element={<HistoryPage />} />
+                  <Route path="/progress" element={<ProgressPage />} />
                   <Route
                     path="/conversations/:roomName"
                     element={<ReportPage />}

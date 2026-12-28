@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { lineSaying } from './line-text';
 import userEvent from '@testing-library/user-event';
 import { ConnectionState } from 'livekit-client';
 import { StrictMode } from 'react';
@@ -272,7 +273,7 @@ describe('Conversation page', () => {
       (await screen.findAllByRole('button')).map(
         (button) => button.textContent,
       ),
-    ).toEqual(['Tắt mic', 'Cuộc nói', 'Ghi chú', 'Kết thúc']);
+    ).toEqual(['Tắt mic', 'Nói chậm lại', 'Cuộc nói', 'Ghi chú', 'Kết thúc']);
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(screen.queryAllByRole('heading')).toEqual([]);
@@ -298,7 +299,9 @@ describe('Conversation page', () => {
       'true',
     );
     expect(screen.getByText('Chữ của cuộc nói sẽ hiện ở đây.')).toBeVisible();
-    expect(await screen.findByText('That makes sense.')).not.toBeVisible();
+    expect(
+      await screen.findByText(lineSaying('That makes sense.')),
+    ).not.toBeVisible();
 
     await userEvent.click(notesButton);
     expect(notesButton).toHaveAttribute('aria-expanded', 'true');
@@ -307,7 +310,7 @@ describe('Conversation page', () => {
       'aria-selected',
       'true',
     );
-    expect(screen.getByText('That makes sense.')).toBeVisible();
+    expect(screen.getByText(lineSaying('That makes sense.'))).toBeVisible();
     expect(
       screen.getByText('Chữ của cuộc nói sẽ hiện ở đây.'),
     ).not.toBeVisible();
@@ -315,7 +318,7 @@ describe('Conversation page', () => {
     await userEvent.click(notesButton);
     expect(notesButton).toHaveAttribute('aria-expanded', 'false');
     expect(panelIsOpen()).toBe(false);
-    expect(screen.getByText('That makes sense.')).not.toBeVisible();
+    expect(screen.getByText(lineSaying('That makes sense.'))).not.toBeVisible();
 
     await userEvent.click(transcriptButton);
     await userEvent.click(transcriptButton);
@@ -358,7 +361,9 @@ describe('Conversation page', () => {
       liveKit.memberSays('segment-2', 'It was great.');
     });
     const transcriptIsThere = () => {
-      expect(screen.getByText('Hi! How was your weekend?')).toBeVisible();
+      expect(
+        screen.getByText(lineSaying('Hi! How was your weekend?')),
+      ).toBeVisible();
       expect(screen.getByText('It was great.')).toBeVisible();
     };
 
@@ -388,6 +393,51 @@ describe('Conversation page', () => {
       globalThis.dispatchEvent(new Event('resize'));
     });
     transcriptIsThere();
+  });
+
+  it('keeps the text hidden when the panel is closed and opened again', async () => {
+    const liveKit = await startLesson();
+    const transcriptButton = screen.getByRole('button', { name: 'Cuộc nói' });
+    await userEvent.click(transcriptButton);
+    await userEvent.click(screen.getByRole('button', { name: 'Ẩn chữ' }));
+
+    await userEvent.click(transcriptButton);
+    act(() => {
+      liveKit.agentSays('segment-1', 'What did you do?');
+    });
+    await userEvent.click(transcriptButton);
+
+    expect(screen.getByRole('button', { name: 'Hiện chữ' })).toBeVisible();
+    expect(
+      (await screen.findByText(lineSaying('What did you do?'))).closest('ol'),
+    ).toHaveClass('transcript-lines-hidden');
+  });
+
+  it('asks the tutor in text to say it again slowly, and what a tapped word means', async () => {
+    const liveKit = await startLesson();
+    act(() => {
+      liveKit.agentSays('segment-1', 'Nearly there.');
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nói chậm lại' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cuộc nói' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'there' }));
+
+    expect(liveKit.sentTexts().map(({ text }) => text)).toEqual([
+      'Bạn nói lại câu vừa rồi chậm hơn nhé.',
+      'Từ "there" nghĩa là gì?',
+    ]);
+  });
+
+  it('says Không gửi được when Nói chậm lại cannot be sent', async () => {
+    const liveKit = await startLesson();
+    liveKit.failSendingTexts();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nói chậm lại' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Không gửi được. Hãy thử lại.',
+    );
   });
 
   it('shows the count of notes on Ghi chú before the panel is opened', async () => {
@@ -440,7 +490,7 @@ describe('Conversation page', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /^Ghi chú/ }));
     expect(noteCountBadge('2')).toHaveAttribute('data-variant', 'neutral');
-    expect(screen.getByText('run by')).toBeVisible();
+    expect(screen.getByText(lineSaying('run by'))).toBeVisible();
   });
 
   it('the controls stay usable while the panel is open', async () => {
@@ -882,7 +932,7 @@ describe('Conversation page', () => {
       ]);
       await nextPoll();
       await tutorSetsPanel(liveKit, 'notes');
-      expect(await screen.findByText('run by')).toBeVisible();
+      expect(await screen.findByText(lineSaying('run by'))).toBeVisible();
       expect(noteCountBadge('2')).toBeVisible();
 
       // The Agent deleted a Note: the page does not wait for the backend.
@@ -898,8 +948,8 @@ describe('Conversation page', () => {
       });
 
       expect(answer).toBe('ok');
-      expect(screen.queryByText('run by')).not.toBeInTheDocument();
-      expect(screen.getByText('That makes sense.')).toBeVisible();
+      expect(screen.queryByText(lineSaying('run by'))).not.toBeInTheDocument();
+      expect(screen.getByText(lineSaying('That makes sense.'))).toBeVisible();
       expect(noteCountBadge('1')).toBeVisible();
 
       // The backend has not applied it yet, and lists a Note that is new.
@@ -910,8 +960,8 @@ describe('Conversation page', () => {
       ]);
       await nextPoll();
 
-      expect(await screen.findByText('see off')).toBeVisible();
-      expect(screen.queryByText('run by')).not.toBeInTheDocument();
+      expect(await screen.findByText(lineSaying('see off'))).toBeVisible();
+      expect(screen.queryByText(lineSaying('run by'))).not.toBeInTheDocument();
       expect(noteCountBadge('2')).toBeVisible();
     });
   });

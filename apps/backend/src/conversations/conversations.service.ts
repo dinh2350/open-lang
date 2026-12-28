@@ -24,6 +24,7 @@ import {
   type ReadableReport,
   type StoredReportContent,
 } from '../reports/stored-report.js';
+import { lessonStats } from './lesson-stats.js';
 
 /** What a Conversation's summary is made of. */
 const summarySelect = {
@@ -108,6 +109,7 @@ export class ConversationsService {
     return conversationDetailSchema.parse({
       ...summarize(conversation, report),
       report: report?.content ?? null,
+      stats: lessonStats(conversation.turns),
     });
   }
 

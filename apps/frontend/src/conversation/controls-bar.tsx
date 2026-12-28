@@ -1,4 +1,5 @@
 import { Badge } from '@astryxdesign/core/Badge';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -8,6 +9,7 @@ import { type ReactElement, type RefObject, useEffect, useRef } from 'react';
 import { NotebookIcon } from '@/icons';
 import { AgentStatusLine } from './agent-status';
 import { MicToggle } from './mic-toggle';
+import { useTutorRequest } from './use-ask-tutor';
 import type { PanelId } from './use-side-panel';
 
 /**
@@ -39,9 +41,10 @@ function useFocusBackOnClose(
 
 /**
  * The bar at the bottom of the lesson: how the tutor is doing, above one row
- * of buttons: the microphone, Cuộc nói and Ghi chú, which open and close
- * their panel of the side panel, and Kết thúc. Ghi chú shows how many Notes
- * there are, in blue while some of them are not seen yet.
+ * of buttons: the microphone, Nói chậm lại, which asks the tutor to say the
+ * last sentence again, Cuộc nói and Ghi chú, which open and close their panel
+ * of the side panel, and Kết thúc. Ghi chú shows how many Notes there are, in
+ * blue while some of them are not seen yet.
  */
 export function ControlsBar({
   agentState,
@@ -63,12 +66,20 @@ export function ControlsBar({
   const transcriptButton = useRef<HTMLButtonElement>(null);
   const notesButton = useRef<HTMLButtonElement>(null);
   useFocusBackOnClose(panel, bar, transcriptButton, notesButton);
+  const { ask, failure } = useTutorRequest();
 
   return (
     <Stack ref={bar} className="controls-bar" gap={3} align="center">
       <AgentStatusLine agentState={agentState} />
       <HStack gap={2} align="start" justify="center" wrap="wrap">
         <MicToggle />
+        <Button
+          label="Nói chậm lại"
+          variant="secondary"
+          onClick={() => {
+            ask('Bạn nói lại câu vừa rồi chậm hơn nhé.');
+          }}
+        />
         <Button
           ref={transcriptButton}
           label="Cuộc nói"
@@ -98,6 +109,9 @@ export function ControlsBar({
         />
         <Button label="Kết thúc" onClick={onEnd} />
       </HStack>
+      {failure !== null && (
+        <Banner status="error" role="alert" title={failure} />
+      )}
     </Stack>
   );
 }

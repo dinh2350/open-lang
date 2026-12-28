@@ -1,16 +1,20 @@
 import { Badge } from '@astryxdesign/core/Badge';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { ScrollableArea } from '@astryxdesign/core/ScrollableArea';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
+import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import {
   type TextStreamData,
   useRoomContext,
   useTranscriptions,
   useVoiceAssistant,
 } from '@livekit/components-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { TappableWords } from './tappable-words';
+import { useTutorRequest } from './use-ask-tutor';
 import { useStickToBottom } from './use-stick-to-bottom';
 import './transcript-panel.css';
 
@@ -62,6 +66,12 @@ function transcriptLines(
  * the newest line until the Member scrolls up to read; then Xuống cuối brings
  * them back. `isShown` is false while a layout hides the panel, which cannot
  * scroll then; it goes to the newest line when it is shown.
+ *
+ * Ẩn chữ blurs the lines and takes them from screen readers, so the Member
+ * practises listening. It holds for this Conversation only.
+ *
+ * Each word of the tutor's lines is a button that asks the tutor what it
+ * means.
  */
 export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
   const room = useRoomContext();
@@ -74,8 +84,24 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
     [transcriptions, memberIdentity, agentIsSpeaking],
   );
   const { ref, isAtBottom, scrollToBottom } = useStickToBottom(lines, isShown);
+  const [isTextHidden, setIsTextHidden] = useState(false);
+  const { ask, failure } = useTutorRequest();
+  const askMeaning = (word: string) => {
+    ask(`Từ "${word}" nghĩa là gì?`);
+  };
   return (
     <Stack className="transcript-panel" gap={2}>
+      <HStack justify="end">
+        <ToggleButton
+          label={isTextHidden ? 'Hiện chữ' : 'Ẩn chữ'}
+          size="sm"
+          isPressed={isTextHidden}
+          onPressedChange={setIsTextHidden}
+        />
+      </HStack>
+      {failure !== null && (
+        <Banner status="error" role="alert" title={failure} />
+      )}
       <ScrollableArea
         ref={ref}
         className="transcript-scroll"
@@ -87,7 +113,12 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
             Chữ của cuộc nói sẽ hiện ở đây.
           </Text>
         ) : (
-          <Stack as="ol" gap={4}>
+          <Stack
+            as="ol"
+            gap={4}
+            className={isTextHidden ? 'transcript-lines-hidden' : undefined}
+            aria-hidden={isTextHidden}
+          >
             {lines.map(({ key, isMember, text, isLive }) => (
               <Stack as="li" key={key} gap={1}>
                 <HStack gap={2} align="center">
@@ -96,7 +127,13 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
                   </Text>
                   {isLive && <Badge variant="blue" label="Đang nói" />}
                 </HStack>
-                <Text as="p">{text}</Text>
+                <Text as="p">
+                  {isMember || isTextHidden ? (
+                    text
+                  ) : (
+                    <TappableWords text={text} onWord={askMeaning} />
+                  )}
+                </Text>
               </Stack>
             ))}
           </Stack>

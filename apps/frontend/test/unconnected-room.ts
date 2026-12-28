@@ -200,9 +200,30 @@ export function createUnconnectedRoom() {
     return Promise.resolve();
   });
 
+  // What the User types to the Agent, as `sendText` sends it.
+  const sentTexts: { topic: string | undefined; text: string }[] = [];
+  const sendText = vi
+    .spyOn(localParticipant, 'sendText')
+    .mockImplementation((text, options) => {
+      sentTexts.push({ topic: options?.topic, text });
+      // Nothing in the app reads the details of the stream it sent.
+      return Promise.resolve({} as TextStreamInfo);
+    });
+
   let agent: RemoteParticipant | undefined;
 
   return {
+    /** Every text the User sent, oldest first. */
+    sentTexts: (): readonly { topic: string | undefined; text: string }[] =>
+      sentTexts,
+    /** From now on, sending a text fails, or works again with `false`. */
+    failSendingTexts(fail = true): void {
+      if (fail) {
+        sendText.mockRejectedValue(new Error('Not connected'));
+        return;
+      }
+      sendText.mockResolvedValue({} as TextStreamInfo);
+    },
     room,
     /** The spy on `room.localParticipant.setMicrophoneEnabled`. */
     setMicrophoneEnabled,

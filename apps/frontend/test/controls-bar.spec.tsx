@@ -46,12 +46,13 @@ function noteCountBadge(count: string): HTMLElement {
 }
 
 describe('ControlsBar', () => {
-  it('has the buttons Tắt mic, Cuộc nói, Ghi chú and Kết thúc, with the status line above them', async () => {
+  it('has the buttons Tắt mic, Nói chậm lại, Cuộc nói, Ghi chú and Kết thúc, with the status line above them', async () => {
     await renderControlsBar();
 
     const buttons = screen.getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual([
       'Tắt mic',
+      'Nói chậm lại',
       'Cuộc nói',
       'Ghi chú',
       'Kết thúc',

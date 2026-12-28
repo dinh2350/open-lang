@@ -55,14 +55,14 @@
 
 **Interfaces:** Produces `conversationStatsSchema = {userTurns: int>=0, spokenSeconds: number|null}`; `ConversationDetail.stats`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - two user turns of 3 s and 5 s give `{userTurns: 2, spokenSeconds: 8}`
   - one user turn without `endedAt` gives `spokenSeconds: null`
   - the report page shows `2 lượt nói`
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 2: Learned page
 
@@ -70,15 +70,15 @@
 
 **Interfaces:** Produces `GET /api/learner/items` -> `{items: {english, meaning, group: "due"|"learning"|"mastered", dueAt}[]}`; `LearnerService.itemsFor(userId, now)`. `due` when `dueAt <= now`, else `statusOf`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - an item due yesterday is `due`; interval 8 and due tomorrow is `mastered`; interval 2 is `learning`
   - another User’s items are never returned
   - no token gives 401
   - empty list renders `Chưa có gì để ôn.`
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 3: Hide the transcript
 
@@ -86,13 +86,13 @@
 
 **Interfaces:** Consumes nothing new. A button `Ẩn chữ`/`Hiện chữ` with `aria-pressed`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - pressing `Ẩn chữ` marks every line hidden from view and from screen readers, pressing again restores
   - a line that arrives while hidden is hidden
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 4: Text help: tap a word, slow down
 
@@ -100,14 +100,14 @@
 
 **Interfaces:** Produces `useAskTutor(): (text: string) => Promise<void>` = `room.localParticipant.sendText(text, {topic: "lk.chat"})`.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - tapping `deadline,` sends `Từ "deadline" nghĩa là gì?`
   - `Nói chậm lại` sends `Bạn nói lại câu vừa rồi chậm hơn nhé.`
   - a failed send shows `Không gửi được. Hãy thử lại.`
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
-- [ ] Commit
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
+- [ ] Commit (waiting for the human)
 
 ### Task 5: Spike: is showCard reliable on Gemini Live
 
@@ -115,14 +115,16 @@
 
 **Interfaces:** Produces a count of correct calls in 10 lessons with a throwaway tool. Fewer than 8: skip Task 6 and tell the human.
 
-- [ ] Write the failing tests:
+- [x] Write the failing tests:
   - not a test: record 10 runs with the sentence asked for and the call made
-- [ ] Run `pnpm test`; expect these to FAIL
-- [ ] Implement until they pass
-- [ ] Run `pnpm check`; expect PASS
+- [x] Run `pnpm test`; expect these to FAIL
+- [x] Implement until they pass
+- [x] Run `pnpm check`; expect PASS
 - [ ] Commit
 
 ### Task 6: Speaking card (only if Task 5 passed)
+
+**Skipped:** the spike called `showCard` correctly in 7 of 10 lessons, below 8.
 
 **Files:** `packages/shared/src/card.ts`, `apps/agent/src/card-tool.ts`, `apps/frontend/src/conversation/speaking-card.tsx`
 
@@ -142,8 +144,8 @@
 
 No production code.
 
-- [ ] Write one Playwright test per Test Strategy row in `e2e/tests/lesson-screens.spec.ts`, from the spec's wording
-- [ ] Run `pnpm test:e2e`; expect PASS
-- [ ] Break each behavior, see its test FAIL, restore
-- [ ] Run `pnpm sonar`; fix every open issue
+- [x] Write one Playwright test per Test Strategy row in `e2e/tests/study-help.spec.ts`, from the spec's wording
+- [x] Run `pnpm test:e2e`; expect PASS
+- [x] Break each behavior, see its test FAIL, restore
+- [x] Run `pnpm sonar`; fix every open issue
 - [ ] Commit

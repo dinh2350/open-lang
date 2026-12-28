@@ -4,6 +4,7 @@ import {
   normalizeKey,
   type LearnerBrief,
   type NoteKind,
+  type LearnerItemView,
 } from '@open-lang/shared';
 import {
   Inject,
@@ -159,6 +160,32 @@ export class LearnerService implements OnModuleDestroy {
       items.pop();
     }
     return brief;
+  }
+
+  /**
+   * The User's items as the Đã học page shows them, the ones due soonest
+   * first. An item whose review time has come is due, whatever its interval.
+   */
+  async itemsFor(
+    userId: string,
+    now: Date = new Date(),
+  ): Promise<LearnerItemView[]> {
+    const stored = await this.prisma.learnerItem.findMany({
+      where: { userId },
+      orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+      select: {
+        english: true,
+        meaning: true,
+        intervalDays: true,
+        dueAt: true,
+      },
+    });
+    return stored.map(({ english, meaning, intervalDays, dueAt }) => ({
+      english,
+      meaning,
+      group: dueAt <= now ? 'due' : statusOf({ intervalDays, dueAt }, now),
+      dueAt: dueAt.toISOString(),
+    }));
   }
 
   /** Waits for the runs in progress, so none is cut off by the shutdown. */

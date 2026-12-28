@@ -14,3 +14,9 @@
   flex: 1;
   min-height: 0;
 }
+
+/* Ẩn chữ: the lines keep their place but cannot be read or copied. */
+.transcript-lines-hidden {
+  filter: blur(6px);
+  user-select: none;
+}

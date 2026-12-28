@@ -13,7 +13,7 @@ test('the nav underlines the page you are on, and only that one', async ({
   await page.mouse.move(0, 600);
 
   const nav = page.getByRole('navigation', { name: 'Chính' });
-  const current = nav.getByRole('link', { name: 'Học' });
+  const current = nav.getByRole('link', { name: 'Học', exact: true });
   const other = nav.getByRole('link', { name: 'Lịch sử' });
 
   await expect(current).toHaveAttribute('aria-current', 'page');

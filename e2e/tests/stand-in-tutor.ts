@@ -16,8 +16,8 @@ const LIVEKIT_API_SECRET = 'secret';
 const RPC_TIMEOUT_MILLISECONDS = 5000;
 
 /**
- * Plays the part of the Agent's `setPanel`, `deleteNote` and `editNote` tools
- * in an end-to-end test. The Agent of the end-to-end stack uses the fake
+ * Plays the part of the Agent's `setPanel`, `deleteNote` and `editNote` tools,
+ * and of what it says and reads, in an end-to-end test. The Agent of the end-to-end stack uses the fake
  * Provider and never calls a tool, so a second participant of the
  * Conversation's room makes the calls instead, through the real LiveKit server
  * and with the same `performRpc` of `@livekit/rtc-node` that the tools use.
@@ -30,6 +30,10 @@ export interface StandInTutor {
    * tools do, and gives its answer. It sends no HTTP call.
    */
   notesChanged(change: NotesChanged): Promise<string>;
+  /** Says a line, which the User's browser shows as the tutor's. */
+  says(line: string): Promise<void>;
+  /** What the User has sent the tutor in text, oldest first. */
+  asked(): readonly string[];
   /** Leaves the room. */
   leave(): Promise<void>;
 }
@@ -45,6 +49,14 @@ export async function joinAsStandInTutor(
   token.addGrant({ roomJoin: true, room: roomName });
   const room = new Room();
   await room.connect(LIVEKIT_URL, await token.toJwt());
+
+  const asked: string[] = [];
+  room.registerTextStreamHandler('lk.chat', (reader) => {
+    void reader.readAll().then((text) => {
+      asked.push(text);
+    });
+  });
+  let lines = 0;
 
   /** Calls `method` on the User's browser, not on the Agent the stack runs. */
   function callUser(method: string, payload: string): Promise<string> {
@@ -67,6 +79,17 @@ export async function joinAsStandInTutor(
       callUser(PANEL_RPC_METHOD, JSON.stringify({ panel })),
     notesChanged: async (change) =>
       callUser(NOTES_RPC_METHOD, JSON.stringify(change)),
+    says: async (line) => {
+      lines += 1;
+      await room.localParticipant?.sendText(line, {
+        topic: 'lk.transcription',
+        attributes: {
+          'lk.segment_id': `stand-in-${String(lines)}`,
+          'lk.transcription_final': 'true',
+        },
+      });
+    },
+    asked: () => asked,
     leave: () => room.disconnect(),
   };
 }

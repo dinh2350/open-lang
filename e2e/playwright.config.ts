@@ -19,6 +19,9 @@ const rootEnv = existsSync(rootEnvFile)
 const postgresPort =
   process.env.POSTGRES_PORT ?? rootEnv.POSTGRES_PORT ?? '5432';
 const DATABASE_URL = `postgresql://open_lang:open_lang@localhost:${postgresPort}/open_lang_e2e`;
+// A test that needs time to have passed changes a row itself; Playwright
+// workers inherit this through the environment.
+process.env.E2E_DATABASE_URL = DATABASE_URL;
 
 // Compose publishes Redis on REDIS_PORT, from the shell or else the root .env.
 const redisPort = process.env.REDIS_PORT ?? rootEnv.REDIS_PORT ?? '6379';

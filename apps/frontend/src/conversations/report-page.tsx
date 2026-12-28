@@ -166,13 +166,26 @@ function ReportLoading() {
 
 type ReportTab = 'learned' | 'assessment';
 
-/** `{n} ghi chú · {duration} · {date}`; the count once the Notes are loaded. */
+/** The User's turns and, in brackets, how long they spoke: a dash when unknown. */
+function spokenPart({ stats }: ConversationDetail): string {
+  const spoken =
+    stats.spokenSeconds === null
+      ? NO_VALUE
+      : `${String(stats.spokenSeconds)} giây`;
+  return `${String(stats.userTurns)} lượt nói (${spoken})`;
+}
+
+/**
+ * `{n} ghi chú · {turns} lượt nói ({seconds}) · {duration} · {date}`; the note
+ * count once the Notes are loaded.
+ */
 function summaryLine(
   conversation: ConversationDetail,
   notes: readonly StoredNote[] | undefined,
 ): string {
   return [
     notes === undefined ? null : `${String(notes.length)} ghi chú`,
+    spokenPart(conversation),
     formatDuration(conversation.durationSeconds),
     formatDate(conversation.createdAt),
   ]

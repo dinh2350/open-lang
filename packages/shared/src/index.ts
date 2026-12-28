@@ -44,6 +44,7 @@ export {
   conversationDetailSchema,
   conversationListSchema,
   conversationReportSchema,
+  conversationStatsSchema,
   conversationSummarySchema,
   fluencySchema,
   reportStatusSchema,
@@ -52,6 +53,7 @@ export {
   type ConversationDetail,
   type ConversationList,
   type ConversationReport,
+  type ConversationStats,
   type ConversationSummary,
   type Fluency,
   type ReportStatus,
@@ -108,3 +110,11 @@ export {
   type LearnerBriefItem,
   type LearnerItemStatus,
 } from './learner-brief.ts';
+export {
+  learnerItemGroupSchema,
+  learnerItemListSchema,
+  learnerItemViewSchema,
+  type LearnerItemGroup,
+  type LearnerItemList,
+  type LearnerItemView,
+} from './learner-items.ts';

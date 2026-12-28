@@ -1,6 +1,7 @@
 import {
   type ConversationDetail,
   type ConversationReport,
+  type ConversationStats,
   type ConversationSummary,
   conversationSummarySchema,
   type NoteKind,
@@ -77,6 +78,8 @@ export interface BackendConversationOptions {
   readonly owner?: string;
   /** The Report once it is ready. */
   readonly report?: ConversationReport;
+  /** How much the Member said; two turns and 90 seconds when a test does not say. */
+  readonly stats?: ConversationStats;
   /**
    * The statuses each Report request goes through, as the detail shows them,
    * one list per request. A request after the last list repeats it. Without
@@ -92,12 +95,13 @@ export function backendHasConversation(
     owner,
     report = reportOf(),
     afterRequest = [['ready']],
+    stats = { userTurns: 2, spokenSeconds: 90 },
   }: BackendConversationOptions = {},
 ): void {
   const ready = summary.reportStatus === 'ready';
   conversations.set(summary.roomName, {
     owner,
-    detail: { ...summary, report: ready ? report : null },
+    detail: { ...summary, report: ready ? report : null, stats },
     report,
     afterRequest: afterRequest.map((statuses) => [...statuses]),
     pending: [],

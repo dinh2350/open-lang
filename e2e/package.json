@@ -11,7 +11,9 @@
     "@open-lang/shared": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
     "livekit-server-sdk": "catalog:",
+    "pg": "^8.23.1",
     "typescript": "catalog:"
   }
 }

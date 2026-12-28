@@ -316,3 +316,50 @@ describe('The Conversation API', () => {
     expect(statuses).toEqual([401, 401, 401, 401]);
   });
 });
+
+describe('The lesson stats of a Conversation', () => {
+  let app: INestApplication<App>;
+  let ada: AuthResponse;
+
+  beforeEach(async () => {
+    app = await startTestApp();
+    ada = await registerUser(app, 'ada@example.test');
+    await startConversation(app, ada.user, 'room-stats');
+  });
+
+  afterEach(async () => {
+    await stopTestApp(app);
+  });
+
+  const say = (
+    itemId: string,
+    role: 'agent' | 'user',
+    from: number,
+    to?: number,
+  ) =>
+    ingestTurn(app, 'room-stats', {
+      itemId,
+      role,
+      text: 'Hello',
+      startedAt: at(from),
+      ...(to !== undefined && { endedAt: at(to) }),
+    });
+
+  it('counts the User’s turns and the seconds they spoke', async () => {
+    await say('a', 'agent', 0, 2);
+    await say('b', 'user', 2, 5);
+    await say('c', 'user', 10, 15);
+
+    const detail = await readConversation(app, ada.authToken, 'room-stats');
+
+    expect(detail.stats).toEqual({ userTurns: 2, spokenSeconds: 8 });
+  });
+
+  it('gives no spoken time when a turn of the User has no end', async () => {
+    await say('a', 'user', 0);
+
+    const detail = await readConversation(app, ada.authToken, 'room-stats');
+
+    expect(detail.stats).toEqual({ userTurns: 1, spokenSeconds: null });
+  });
+});

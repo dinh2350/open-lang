@@ -73,9 +73,19 @@ export const conversationListSchema = z.object({
 
 export type ConversationList = z.infer<typeof conversationListSchema>;
 
+/** How much the Member said in one Conversation. */
+export const conversationStatsSchema = z.object({
+  userTurns: z.number().int().min(0),
+  /** The seconds the Member spoke; null when they cannot be measured. */
+  spokenSeconds: z.number().int().min(0).nullable(),
+});
+
+export type ConversationStats = z.infer<typeof conversationStatsSchema>;
+
 /** One Conversation with its Report, which is null until the Report exists. */
 export const conversationDetailSchema = conversationSummarySchema.extend({
   report: conversationReportSchema.nullable(),
+  stats: conversationStatsSchema,
 });
 
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;

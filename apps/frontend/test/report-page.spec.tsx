@@ -104,7 +104,22 @@ describe('Report page', () => {
     ]);
 
     expect(
-      await screen.findByText('2 ghi chú · 13 phút · 23 thg 11, 2026'),
+      await screen.findByText(
+        '2 ghi chú · 2 lượt nói (90 giây) · 13 phút · 23 thg 11, 2026',
+      ),
+    ).toBeVisible();
+  });
+
+  it('shows a dash when the spoken time could not be measured', async () => {
+    openReport(
+      { reportStatus: 'ready' },
+      { stats: { userTurns: 1, spokenSeconds: null } },
+    );
+
+    expect(
+      await screen.findByText(
+        '0 ghi chú · 1 lượt nói (—) · 13 phút · 23 thg 11, 2026',
+      ),
     ).toBeVisible();
   });
 

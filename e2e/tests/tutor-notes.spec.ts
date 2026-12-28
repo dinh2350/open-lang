@@ -448,7 +448,7 @@ test('History is titled Lịch sử học and shows counts', async ({ page }) =>
 
   await page
     .getByRole('navigation', { name: 'Chính' })
-    .getByRole('link', { name: 'Học' })
+    .getByRole('link', { name: 'Học', exact: true })
     .click();
   await expect(
     page.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
