@@ -108,6 +108,7 @@ describe('Đã học page', () => {
             { at: at(23), spokenSeconds: null },
           ],
           missed: [{ english: 'follow up', meaning: 'theo dõi', lapses: 3 }],
+          level: null,
         }),
       ),
     );

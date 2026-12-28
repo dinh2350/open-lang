@@ -64,6 +64,47 @@ describe('GET /api/learner/progress', () => {
     expect(lessons.map(({ spokenSeconds }) => spokenSeconds)).toEqual([30]);
   });
 
+  /** A level check of the User whose Report has these scores, or none. */
+  async function levelCheck(
+    user: AuthResponse['user'],
+    room: string,
+    daysAgo: number,
+    score?: number,
+  ): Promise<void> {
+    await startConversation(app, user, room);
+    const level = { expression: score, vocabulary: score, grammar: score };
+    await app.get(PrismaService).conversation.update({
+      where: { roomName: room },
+      data: {
+        mode: 'assessment',
+        createdAt: new Date(Date.now() - daysAgo * DAY),
+        report: {
+          create: {
+            status: 'ready',
+            content: score === undefined ? { fluency: {} } : { level },
+          },
+        },
+      },
+    });
+  }
+
+  it("gives the scores of the User's latest level check that has them", async () => {
+    await levelCheck(ada.user, 'room-first', 90, 2);
+    await levelCheck(ada.user, 'room-second', 70, 4);
+    await levelCheck(ada.user, 'room-unscored', 1);
+    await levelCheck(grace.user, 'room-grace', 0, 5);
+
+    const { level } = await progressOf(ada.authToken);
+
+    expect(level).toEqual({ expression: 4, vocabulary: 4, grammar: 4 });
+  });
+
+  it('gives no scores before a level check', async () => {
+    await levelCheck(grace.user, 'room-grace', 0, 5);
+
+    expect((await progressOf(ada.authToken)).level).toBeNull();
+  });
+
   it('lists the items forgotten most, and none never forgotten', async () => {
     for (const [english, lapses] of [
       ['twice', 2],

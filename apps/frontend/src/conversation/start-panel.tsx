@@ -1,9 +1,10 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import type { LessonMode } from '@open-lang/shared';
+import type { Lesson, LessonMode } from '@open-lang/shared';
 import { CharacterPicker } from '@/avatar/character-picker';
 import type { Tutor } from '@/avatar/use-tutor';
 import { Reminder } from '@/habit/reminder';
@@ -19,6 +20,8 @@ interface StartPanelProps {
   readonly tutor: Tutor;
   /** The lesson of the path that Bắt đầu starts, when one was opened. */
   readonly lesson?: ChosenLesson;
+  /** The next lesson of the office path, or that all are done. */
+  readonly next?: Lesson | 'all-done';
   /** Called each time the Member asks for a Conversation of a kind. */
   readonly onStart: (mode: LessonMode) => void;
   /** The days in a row with a lesson. */
@@ -33,14 +36,30 @@ interface StartPanelProps {
   readonly canReview?: boolean;
 }
 
+function NextLesson({ next }: { readonly next: Lesson | 'all-done' }) {
+  if (next === 'all-done') {
+    return (
+      <Link href="/lessons" className="start-next">
+        Bạn đã xong lộ trình. Chọn bài để ôn lại
+      </Link>
+    );
+  }
+  return (
+    <Link href={`/?lesson=${next.id}`} className="start-next">
+      {`Bài tiếp theo: ${next.title}`}
+    </Link>
+  );
+}
+
 /**
  * Where the Member starts a Conversation with the tutor: who
- * teaches, Bắt đầu, then a review when something is due, and a level check.
+ * teaches, Bắt đầu, the next lesson of the path, then a review when something is due, and a level check.
  */
 export function StartPanel({
   tutor,
   onStart,
   lesson,
+  next,
   streak = 0,
   daysAway = null,
   canReview = false,
@@ -94,6 +113,7 @@ export function StartPanel({
           onStart('lesson');
         }}
       />
+      {lesson === undefined && next !== undefined && <NextLesson next={next} />}
       {canReview && (
         <Button
           label="Ôn lại"

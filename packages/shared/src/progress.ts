@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { levelSchema } from './conversation-report.ts';
 
 /** How many weeks back the progress looks, and how many items it names. */
 export const PROGRESS_WEEKS = 8;
@@ -22,6 +23,8 @@ export const progressSchema = z.object({
       lapses: z.number().int().min(1),
     }),
   ),
+  /** The scores of the latest level check that has them; null before one. */
+  level: levelSchema.nullable(),
 });
 
 export type Progress = z.infer<typeof progressSchema>;

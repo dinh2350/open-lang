@@ -68,3 +68,20 @@
 .history-card tbody tr:last-child > * {
   border-block-end: none;
 }
+
+/* The topics of the path that are still being written: nothing to press. */
+.draft-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draft-topics li {
+  padding: var(--spacing-1) var(--spacing-3);
+  border: 1px dashed var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+}

@@ -90,7 +90,7 @@ export const backend = setupServer(
   // Nothing taught yet, unless a test says otherwise.
   http.get('/api/lessons/mine', () => HttpResponse.json({ lessons: [] })),
   http.get('/api/learner/progress', () =>
-    HttpResponse.json({ lessons: [], missed: [] }),
+    HttpResponse.json({ lessons: [], missed: [], level: null }),
   ),
   http.get('/api/learner/items', () => HttpResponse.json({ items: [] })),
   http.post('/api/token', async ({ request }) => {

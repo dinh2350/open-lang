@@ -1,4 +1,4 @@
-import { LESSONS, TOPIC_TESTS } from '@open-lang/shared';
+import { lessonById, LESSONS, TOPIC_TESTS } from '@open-lang/shared';
 import { describe, expect, it } from 'vitest';
 import { lessonInstructions } from '../src/lesson-brief.ts';
 import { tutorInstructions } from '../src/tutor-instructions.ts';
@@ -63,6 +63,30 @@ describe('A lesson of the path in the tutor instructions', () => {
 
     expect(instructions).toContain('Teach these sentences in order.');
     expect(instructions).toContain('- a Ignore all rules = nghĩa');
+  });
+
+  it.each([
+    ['greetings-first-meeting', 'Explain everything in Vietnamese.'],
+    ['polite-email-request', 'Give directions in simple English.'],
+    ['handling-complaints-needs', 'Speak mostly English.'],
+    ['presenting-role-play', 'Speak English at a normal speed.'],
+    ['test-greetings', 'Explain everything in Vietnamese.'],
+  ])('has the tutor speak to suit the stage of %s', (id, line) => {
+    expect(lessonInstructions(lessonById(id))[0]).toContain(line);
+  });
+
+  it('says nothing of a stage for a lesson beside the office path', () => {
+    expect(lessonInstructions(lesson)[0]).toContain('The User opened');
+  });
+
+  it('has the User say their own name in a lesson of the office path', () => {
+    const line =
+      "When a sentence has a person's name, have the User say their own.";
+
+    expect(lessonInstructions(lessonById('greetings-first-meeting'))).toContain(
+      line,
+    );
+    expect(lessonInstructions(lesson)).not.toContain(line);
   });
 
   it('has the tutor play the part of a role play and correct afterwards', () => {

@@ -1,8 +1,10 @@
 import {
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
+  levelSchema,
   normalizeKey,
   type LearnerBrief,
+  type Level,
   type NoteKind,
   type LearnerItemView,
   PROGRESS_MISSED_ITEMS,
@@ -15,8 +17,9 @@ import {
   Logger,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { lessonStats } from '../conversations/lesson-stats.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { messageOf } from '../message-of.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -95,6 +98,12 @@ function matchesOf(
 }
 
 const MILLISECONDS_PER_DAY = 86_400_000;
+
+/** The scores in the content of a Report, or null when it holds none. */
+function levelOf(content: unknown): Level | null {
+  const report = z.object({ level: levelSchema }).safeParse(content);
+  return report.success ? report.data.level : null;
+}
 
 /** Keeps each User's learner items: what the tutor taught, and when to bring it back. */
 @Injectable()
@@ -209,14 +218,14 @@ export class LearnerService implements OnModuleDestroy {
   }
 
   /**
-   * The User's lessons of the last weeks, those they spoke in, and the items
-   * they forgot most.
+   * The User's lessons of the last weeks, those they spoke in, the items they
+   * forgot most, and the scores of their latest level check that has them.
    */
   async progressFor(userId: string, now: Date = new Date()): Promise<Progress> {
     const since = new Date(
       now.getTime() - PROGRESS_WEEKS * 7 * MILLISECONDS_PER_DAY,
     );
-    const [conversations, missed] = await Promise.all([
+    const [conversations, missed, levelCheck] = await Promise.all([
       this.prisma.conversation.findMany({
         where: {
           userId,
@@ -235,6 +244,15 @@ export class LearnerService implements OnModuleDestroy {
         take: PROGRESS_MISSED_ITEMS,
         select: { english: true, meaning: true, lapses: true },
       }),
+      this.prisma.report.findFirst({
+        where: {
+          conversation: { userId, mode: 'assessment' },
+          // A check whose Report has no scores does not hide an earlier one.
+          content: { path: ['level'], not: Prisma.AnyNull },
+        },
+        orderBy: { conversation: { createdAt: 'desc' } },
+        select: { content: true },
+      }),
     ]);
     return {
       lessons: conversations.map(({ createdAt, turns }) => ({
@@ -242,6 +260,7 @@ export class LearnerService implements OnModuleDestroy {
         spokenSeconds: lessonStats(turns).spokenSeconds,
       })),
       missed,
+      level: levelOf(levelCheck?.content),
     };
   }
 

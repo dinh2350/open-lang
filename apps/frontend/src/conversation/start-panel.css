@@ -23,6 +23,14 @@
   background-color: var(--color-accent-muted);
 }
 
+.start-next {
+  padding: var(--spacing-2) var(--spacing-4);
+  border-radius: 1rem;
+  background-color: var(--color-accent-muted);
+  font-weight: 600;
+  text-align: center;
+}
+
 @media (max-width: 639px) {
   .start-card {
     gap: var(--spacing-2);

@@ -1,0 +1,1735 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lộ trình cho dân văn phòng</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+
+      .ok {
+        color: var(--fact);
+      }
+      .mid {
+        color: var(--call);
+      }
+      .no {
+        color: var(--chg);
+      }
+      h4 {
+        margin: 18px 0 2px;
+        font-size: 15px;
+      }
+      .topic {
+        margin-top: 32px;
+        font-size: 18px;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+      td b {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Đã duyệt · 29/12/2026</p>
+        <h1>Lộ trình cho dân văn phòng</h1>
+      </header>
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          Trang Lộ trình đổi từ danh sách 10 chủ đề thành 4 chặng đi từ dễ đến
+          khó. Đợt này mở 9 chủ đề có nguồn tốt, gồm 27 bài. 15 chủ đề còn lại
+          hiện là “Đang soạn” và chưa học được. Người học luôn thấy bài tiếp
+          theo ngay ở màn hình chính. Điều cần soi kỹ: trong 72 câu, 51 câu lấy
+          nguyên văn từ nguồn, 10 câu chỉnh lại, 11 câu viết mới và chưa có giáo
+          viên nào duyệt.
+        </p>
+      </section>
+      <section id="overview">
+        <h2>Thay đổi gì</h2>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th></th>
+              <th>Hiện nay</th>
+              <th>Sau khi làm</th>
+            </tr>
+            <tr>
+              <td>Trang Lộ trình</td>
+              <td>10 chủ đề ngang nhau, không rõ học gì trước</td>
+              <td>4 chặng, 24 chủ đề theo thứ tự; 9 chủ đề học được</td>
+            </tr>
+            <tr>
+              <td>Màn hình chính</td>
+              <td>Bấm Bắt đầu là nói chuyện tự do</td>
+              <td>Có thêm ô “Bài tiếp theo”, vẫn nói chuyện tự do được</td>
+            </tr>
+            <tr>
+              <td>Kiểm tra trình độ</td>
+              <td>Chỉ cho điểm</td>
+              <td>Gợi ý nên bắt đầu ở chặng nào</td>
+            </tr>
+            <tr>
+              <td>Gia sư</td>
+              <td>Dạy mọi bài cùng một kiểu</td>
+              <td>
+                Chặng 1 nói nhiều tiếng Việt, chặng 4 nói gần hết bằng tiếng Anh
+              </td>
+            </tr>
+            <tr>
+              <td>Nguồn câu mẫu</td>
+              <td>Không ghi</td>
+              <td>
+                Mỗi câu ghi nguồn trong mã, trang Lộ trình có mục ghi nguồn
+              </td>
+            </tr>
+          </table>
+        </div>
+      </section>
+      <section id="files">
+        <h2>Các phần được sửa</h2>
+        <pre class="tree">packages/shared/
+  src/office-path.ts         <span class="add">mới</span>  <span class="note">4 chặng, 24 chủ đề, bài tiếp theo, chặng gợi ý</span>
+  src/office-lesson-texts.ts <span class="add">mới</span>  <span class="note">27 bài và nguồn từng câu</span>
+  src/lessons.ts             <span class="mod">sửa</span>  <span class="note">thêm các bài mới vào danh mục</span>
+  src/progress.ts            <span class="mod">sửa</span>  <span class="note">thêm điểm kiểm tra gần nhất</span>
+  test/word-lists/           <span class="add">mới</span>  <span class="note">NGSL và BSL, chỉ dùng khi kiểm tra</span>
+apps/backend/  <span class="mod">sửa</span>  <span class="note">trả điểm kiểm tra gần nhất; không đổi database</span>
+apps/agent/    <span class="mod">sửa</span>  <span class="note">cách nói theo chặng</span>
+apps/frontend/ <span class="mod">sửa</span>  <span class="note">trang Lộ trình và màn hình chính</span>
+e2e/           <span class="mod">sửa</span></pre>
+      </section>
+      <section id="review">
+        <h2>Để bạn xem lại</h2>
+        <div class="group human">
+          <h3>Bạn đã chốt</h3>
+          <ul>
+            <li>
+              Đi theo chặng từ cơ bản đến nâng cao, cho nhân viên văn phòng.
+            </li>
+            <li>Nội dung phải có nguồn tốt; làm 9 chủ đề đủ nguồn trước.</li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Mình tự quyết, bạn sửa được</h3>
+          <ul>
+            <li>
+              <b>27 bài thay vì 36.</b> Mỗi chủ đề có 2 bài học và 1 bài nhập
+              vai. Trước đó mình nói 3 bài học, nhưng nguồn tốt chỉ đủ cho 2;
+              thêm nữa là phải tự nghĩ câu.
+            </li>
+            <li>
+              <b>Bài nhập vai không có câu mới.</b> Gia sư đóng vai, người học
+              dùng lại câu của 2 bài trước.
+            </li>
+            <li>
+              <b>40 bài cũ</b> chuyển xuống mục “Bài khác”, vẫn học được và giữ
+              tiến độ. Các bài này bạn đã duyệt trước đây nhưng chưa có nguồn,
+              nên không nằm trong lộ trình chính.
+            </li>
+            <li><b>Không khoá bài.</b> Thứ tự chỉ là gợi ý.</li>
+            <li>
+              <b>Hạn chế nguồn CC BY-SA.</b> Từ Bow Valley và Career Development
+              chỉ lấy ý dạy, tự viết câu. Vì vậy mới có 11 câu viết mới.
+            </li>
+            <li>
+              <b>Tên riêng trong câu gốc</b> (Anna, Caty) được giữ; gia sư bảo
+              người học thay bằng tên mình.
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section id="design">
+        <h2>Cách hoạt động</h2>
+        <h3>Trang Lộ trình</h3>
+        <ul>
+          <li>
+            Mỗi chặng có tên, mô tả một câu và số bài đã xong. Chủ đề đang soạn
+            hiện mờ, không có nút học.
+          </li>
+          <li>
+            Bài tính là xong khi học đủ 3 phút, như hiện nay. Cuối mỗi chủ đề có
+            bài kiểm tra bằng giọng nói.
+          </li>
+          <li>
+            Cuối trang có mục “Nguồn nội dung”, ghi tên và đường dẫn VOA, FHI
+            360, Bow Valley, ĐH Pennsylvania.
+          </li>
+        </ul>
+        <h3>Bài tiếp theo</h3>
+        <ul>
+          <li>
+            Là bài chưa xong đầu tiên, tính từ chặng gợi ý. Hết các chặng sau
+            thì quay lại bài chưa xong ở chặng trước.
+          </li>
+          <li>
+            Xong hết thì báo đã xong lộ trình và mời ôn lại. Không tải được lịch
+            sử thì ẩn ô này; nút Bắt đầu vẫn dùng được.
+          </li>
+        </ul>
+        <h3>Chặng gợi ý</h3>
+        <p>
+          Lấy trung bình ba điểm (diễn đạt, từ vựng, ngữ pháp) của lần kiểm tra
+          trình độ gần nhất: dưới 2,5 vào chặng 1; từ 2,5 đến dưới 3,5 vào chặng
+          2; từ 3,5 đến dưới 4,5 vào chặng 3; từ 4,5 vào chặng 4. Chưa kiểm tra
+          thì chặng 1. Đây là cách chia tạm, chưa đối chiếu với điểm CEFR chính
+          thức.
+        </p>
+        <h3>Gia sư nói thế nào</h3>
+        <ul>
+          <li>
+            <b>Chặng 1:</b> giải thích bằng tiếng Việt, câu tiếng Anh ngắn và
+            chậm.
+          </li>
+          <li>
+            <b>Chặng 2:</b> dặn dò bằng tiếng Anh đơn giản, giải thích lỗi bằng
+            tiếng Việt.
+          </li>
+          <li>
+            <b>Chặng 3:</b> chủ yếu tiếng Anh, dùng tiếng Việt khi người học bí.
+          </li>
+          <li>
+            <b>Chặng 4:</b> tiếng Anh tốc độ bình thường, tiếng Việt khi được
+            hỏi.
+          </li>
+        </ul>
+      </section>
+      <section id="approaches">
+        <h2>Các cách đã cân nhắc</h2>
+        <ul>
+          <li>
+            <b>Đi theo chặng (đã chọn):</b> luôn rõ học gì tiếp; đổi lại mỗi chủ
+            đề chỉ ở một mức khó.
+          </li>
+          <li>
+            <b>Chọn chủ đề trước, trong đó có ba mức:</b> cần gấp ba số bài,
+            trong khi nguồn tốt chưa đủ.
+          </li>
+          <li>
+            <b>AI soạn theo nghề:</b> sát từng người, nhưng không kiểm được chất
+            lượng trước khi dạy.
+          </li>
+        </ul>
+      </section>
+      <section id="lessons">
+        <h2>Nội dung 9 chủ đề</h2>
+        <p>
+          <b class="ok">Nguyên văn</b>: máy đã đối chiếu, khớp với nguồn.
+          <b class="mid">Chỉnh lại</b>: giữ mẫu câu, đổi vài từ cho hợp công sở.
+          <b class="no">Viết mới</b>: chỉ lấy ý dạy từ nguồn. Bản dịch tiếng
+          Việt đều do mình viết, bạn đọc giúp.
+        </p>
+        <h3 class="topic">
+          Chặng 1 · Chào hỏi, giới thiệu <span class="src">(A1)</span>
+        </h3>
+        <h4>Gặp lần đầu</h4>
+        <p>Chào và giới thiệu tên với người mới gặp.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Hi there! I&#x27;m Anna.</td>
+              <td>Chào bạn! Mình là Anna.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html"
+                  >VOA bài 7</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Nice to meet you!</td>
+              <td>Rất vui được gặp bạn!</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html"
+                  >VOA bài 7</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Where are you from?</td>
+              <td>Bạn từ đâu đến?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html"
+                  >VOA bài 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I am from a small town.</td>
+              <td>Mình đến từ một thị trấn nhỏ.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html"
+                  >VOA bài 2</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Chào và nói tên của bạn; Hỏi người kia từ đâu đến.
+        </p>
+        <h4>Ngày đầu đi làm</h4>
+        <p>Xưng hô, tỏ ra vui và chào tạm biệt trong ngày đầu.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Please call me Caty.</td>
+              <td>Cứ gọi mình là Caty nhé.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html"
+                  >VOA bài 7</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I am excited!</td>
+              <td>Mình háo hức lắm!</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html"
+                  >VOA bài 7</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I have to go now.</td>
+              <td>Giờ mình phải đi rồi.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html"
+                  >VOA bài 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Have a nice day at work!</td>
+              <td>Chúc bạn một ngày làm việc vui vẻ!</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-46-may-i-borrow-that/3723588.html"
+                  >VOA bài 46</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Nói bạn muốn được gọi là gì; Xin phép đi và chào tạm biệt.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A friendly new coworker in the elevator. It is the User&#x27;s first
+          day at the office.
+        </p>
+        <h3 class="topic">
+          Chặng 1 · Nói về công việc, công ty <span class="src">(A1–A2)</span>
+        </h3>
+        <h4>Hỏi về công việc</h4>
+        <p>Hỏi người mới quen làm nghề gì, ở đâu, bao lâu rồi.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">What do you do?</td>
+              <td>Bạn làm nghề gì?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">What kind of work do you do?</td>
+              <td>Bạn làm công việc gì?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Where do you work?</td>
+              <td>Bạn làm ở đâu?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">How long have you been doing that?</td>
+              <td>Bạn làm việc đó bao lâu rồi?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Hỏi nghề của người mới quen; Hỏi thêm một câu sau khi họ trả
+          lời.
+        </p>
+        <h4>Kể về công việc của mình</h4>
+        <p>Nói nghề, nơi làm và việc bạn phụ trách.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">I&#x27;m an accountant.</td>
+              <td>Mình là kế toán.</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                ><br /><span class="src"
+                  >Câu gốc: <span lang="en">I’m a teacher.</span></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I work for a small company.</td>
+              <td>Mình làm cho một công ty nhỏ.</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a href="https://learningenglish.voanews.com/a/3313410.html"
+                  >VOA: tìm mẫu câu</a
+                ><br /><span class="src"
+                  >Câu gốc: <span lang="en">I work for VOA.</span></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I run a training program for new staff.</td>
+              <td>Mình phụ trách chương trình đào tạo nhân viên mới.</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en"
+                    >I run an arts program for teenagers</span
+                  ></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">What company do you work for?</td>
+              <td>Bạn làm cho công ty nào?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/ask-a-teacher-asking-someone-about-their-job/4598657.html"
+                  >VOA: hỏi về công việc</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Nói nghề của bạn và nơi bạn làm; Kể một việc bạn phụ trách.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A guest at a company party. They have just met the User and want to
+          know about their work.
+        </p>
+        <h3 class="topic">
+          Chặng 1 · Nhờ giúp, xin phép <span class="src">(A2)</span>
+        </h3>
+        <h4>Mượn đồ</h4>
+        <p>Mượn một món đồ và hẹn trả.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Sorry to bother you.</td>
+              <td>Xin lỗi đã làm phiền bạn.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-46-may-i-borrow-that/3723588.html"
+                  >VOA bài 46</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Can I borrow your scissors?</td>
+              <td>Mình mượn kéo của bạn được không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-46-may-i-borrow-that/3723588.html"
+                  >VOA bài 46</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I will be very careful.</td>
+              <td>Mình sẽ rất cẩn thận.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-46-may-i-borrow-that/3723588.html"
+                  >VOA bài 46</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I&#x27;ll bring them back tomorrow.</td>
+              <td>Mai mình mang trả.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-46-may-i-borrow-that/3723588.html"
+                  >VOA bài 46</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Mượn đồng nghiệp một món đồ; Hẹn khi nào trả.
+        </p>
+        <h4>Nhờ một việc</h4>
+        <p>Nhờ giúp lịch sự, và vui vẻ khi bị từ chối.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Are you busy?</td>
+              <td>Bạn có bận không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-8-are-you-busy/3253185.html"
+                  >VOA bài 8</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Could you help me with this?</td>
+              <td>Bạn giúp mình việc này được không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email/6667153.html"
+                  >VOA: email lịch sự 1</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Would you have time to help me?</td>
+              <td>Bạn có thời gian giúp mình không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email/6667153.html"
+                  >VOA: email lịch sự 1</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Thanks anyway!</td>
+              <td>Dù sao cũng cảm ơn bạn!</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-43-time-for-plan-b/3666458.html"
+                  >VOA bài 43</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Nhờ đồng nghiệp giúp một việc; Đáp lại khi họ đang bận.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A busy but kind coworker. The User needs help with a report before
+          lunch.
+        </p>
+        <h3 class="topic">
+          Chặng 1 · Ăn trưa, chuyện phiếm <span class="src">(A2)</span>
+        </h3>
+        <h4>Bắt chuyện</h4>
+        <p>Mở đầu câu chuyện bằng một đề tài an toàn.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">What a beautiful day.</td>
+              <td>Hôm nay trời đẹp quá.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-2005-11-01-voa2-83124357/117141.html"
+                  >VOA: small talk</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Did you have a nice weekend?</td>
+              <td>Cuối tuần của bạn vui không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-2007-10-02-voa2-83131712/117299.html"
+                  >VOA: small talk 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">What are your plans for the weekend?</td>
+              <td>Cuối tuần này bạn định làm gì?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-2007-10-02-voa2-83131712/117299.html"
+                  >VOA: small talk 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Do you want to get a coffee?</td>
+              <td>Bạn đi uống cà phê không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/offering-coffee-and-tea/7277846.html"
+                  >VOA: mời trà, cà phê</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Bắt chuyện vào sáng thứ Hai; Rủ đồng nghiệp đi cà phê.
+        </p>
+        <h4>Kéo dài câu chuyện</h4>
+        <p>Hỏi tiếp để câu chuyện không bị cụt.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">How was the food there?</td>
+              <td>Đồ ăn ở đó thế nào?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html"
+                  >VOA: kéo dài câu chuyện</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">What was your favorite place there?</td>
+              <td>Bạn thích chỗ nào nhất ở đó?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html"
+                  >VOA: kéo dài câu chuyện</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I plan to see it soon.</td>
+              <td>Mình định sớm đi xem.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html"
+                  >VOA: kéo dài câu chuyện</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">How about you?</td>
+              <td>Còn bạn thì sao?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html"
+                  >VOA: kéo dài câu chuyện</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Hỏi tiếp về một chuyến đi; Trả lời dài hơn "có" hoặc
+          "không".
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A coworker who has just come back from a trip. Monday morning at the
+          coffee machine.
+        </p>
+        <h3 class="topic">
+          Chặng 1 · Nghe không kịp, hỏi lại <span class="src">(A2)</span>
+        </h3>
+        <h4>Xin nhắc lại</h4>
+        <p>Nói rằng bạn chưa hiểu và xin nói lại.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Would you please speak more slowly?</td>
+              <td>Bạn nói chậm hơn được không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/tips-for-better-conversations-at-work/5726549.html"
+                  >VOA: trò chuyện ở chỗ làm</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I don&#x27;t understand that question.</td>
+              <td>Mình chưa hiểu câu hỏi đó.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-a-2002-07-10-3-1-83111027/117893.html"
+                  >VOA: phỏng vấn</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Could you say that again, please?</td>
+              <td>Bạn nói lại được không?</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/English%20for%20Career%20Development%20MOOC%20Module%20Packets/ECD%20Module%20Packet%20-%20Full.pdf"
+                  >Career Development phần 5</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">What do you mean?</td>
+              <td>Ý bạn là sao?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-2/3960471.html"
+                  >VOA cấp 2, bài 2</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Xin người kia nói chậm lại; Nói bạn chưa hiểu chỗ nào.
+        </p>
+        <h4>Hỏi lại cho chắc</h4>
+        <p>Xác nhận điều vừa nghe và hỏi khéo một thông tin.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Did you say Thursday?</td>
+              <td>Bạn vừa nói thứ Năm à?</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/tips-for-better-conversations-at-work/5726549.html"
+                  >VOA: trò chuyện ở chỗ làm</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en">Did you say you want to order</span></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Is that what she wants?</td>
+              <td>Đó là điều chị ấy muốn à?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-41-teamwork/3635015.html"
+                  >VOA bài 41</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Can you tell me where the meeting room is?</td>
+              <td>Bạn chỉ giúp mình phòng họp ở đâu được không?</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/do-you-know-what-an-indirect-question-is/4439120.html"
+                  >VOA: câu hỏi gián tiếp</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en"
+                    >Can you tell me where MacDougal Street is?</span
+                  ></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Do you know if the meeting has started yet?</td>
+              <td>Bạn có biết buổi họp bắt đầu chưa?</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/do-you-know-what-an-indirect-question-is/4439120.html"
+                  >VOA: câu hỏi gián tiếp</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en"
+                    >Do you know if the game has started yet?</span
+                  ></span
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Nhắc lại một ngày hẹn để xác nhận; Hỏi đường tới phòng họp.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A manager who speaks fast. They tell the User about a meeting: the
+          day, the time and the room.
+        </p>
+        <h3 class="topic">Chặng 2 · Email <span class="src">(B1)</span></h3>
+        <h4>Nhờ việc qua email</h4>
+        <p>Nhờ một việc mà vẫn để người kia dễ từ chối.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">
+                I&#x27;m sorry to bother you, but would you have time to review
+                this report?
+              </td>
+              <td>
+                Xin lỗi đã làm phiền, bạn có thời gian xem giúp mình báo cáo này
+                không?
+              </td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email-part-2/6685275.html"
+                  >VOA: email lịch sự 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Do you think you could meet me later next week?</td>
+              <td>Cuối tuần sau bạn gặp mình được không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email/6667153.html"
+                  >VOA: email lịch sự 1</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">
+                Would it be okay if we reschedule our lunch for next week?
+              </td>
+              <td>Mình dời bữa trưa sang tuần sau được không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email-part-2/6685275.html"
+                  >VOA: email lịch sự 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I would really appreciate the favor.</td>
+              <td>Mình rất cảm kích nếu bạn giúp.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email-part-2/6685275.html"
+                  >VOA: email lịch sự 2</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Nhờ đồng nghiệp xem một tài liệu; Xin dời hẹn và nêu lý do.
+        </p>
+        <h4>Mở đầu và kết email</h4>
+        <p>Nói lý do viết, rồi kết email lịch sự.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">
+                I am sending this email to get some more information about the
+                job you advertised.
+              </td>
+              <td>
+                Tôi viết email này để hỏi thêm về công việc anh chị đăng tuyển.
+              </td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/how-to-write-a-good-email/5649722.html"
+                  >VOA: viết email tốt</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">If so, where can I send my information?</td>
+              <td>Nếu vậy, tôi gửi thông tin của mình tới đâu?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/how-to-write-a-good-email/5649722.html"
+                  >VOA: viết email tốt</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I really appreciate your help.</td>
+              <td>Tôi rất cảm ơn sự giúp đỡ của anh chị.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email-part-2/6685275.html"
+                  >VOA: email lịch sự 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I look forward to your reply.</td>
+              <td>Tôi mong nhận được phản hồi của anh chị.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/making-polite-requests-in-email-part-2/6685275.html"
+                  >VOA: email lịch sự 2</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Nói lý do bạn viết email; Kết một email trang trọng.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A coworker who helps the User say an email aloud before sending it.
+          The User must ask a manager they do not know well to review a report.
+        </p>
+        <h3 class="topic">
+          Chặng 3 · Khách hàng, phàn nàn <span class="src">(B1)</span>
+        </h3>
+        <h4>Hỏi khách cần gì</h4>
+        <p>Chào khách, hỏi rõ nhu cầu và hỏi thêm.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">How can I assist you today?</td>
+              <td>Hôm nay tôi giúp gì được cho anh chị?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/learn-english-for-a-job-in-hotels/4947339.html"
+                  >VOA: tiếng Anh khách sạn</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">
+                May I ask the name of the product you want to order?
+              </td>
+              <td>Cho tôi hỏi tên sản phẩm anh chị muốn đặt?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/tips-for-better-conversations-at-work/5726549.html"
+                  >VOA: trò chuyện ở chỗ làm</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Are you looking for the button to order?</td>
+              <td>Anh chị đang tìm nút đặt hàng phải không?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/tips-for-better-conversations-at-work/5726549.html"
+                  >VOA: trò chuyện ở chỗ làm</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">
+                Is there anything else I can help you with today?
+              </td>
+              <td>Hôm nay anh chị còn cần tôi giúp gì nữa không?</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/learn-english-for-a-job-in-hotels/4947339.html"
+                  >VOA: tiếng Anh khách sạn</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en"
+                    >Is there anything else I can help you today, ma’am?</span
+                  ></span
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Chào khách và hỏi họ cần gì; Hỏi một câu để làm rõ.
+        </p>
+        <h4>Xử lý phàn nàn theo bốn bước</h4>
+        <p>Đi đủ bốn bước: xin lỗi, xác nhận, nói cách xử lý, cảm ơn.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">I&#x27;m so sorry about that.</td>
+              <td>Tôi rất xin lỗi về việc đó.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://pressbooks.openeducationalberta.ca/in-the-workplace/chapter/speaking-4/"
+                  >Bow Valley chương 4</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Let me make sure I understand the problem.</td>
+              <td>Để tôi chắc là mình hiểu đúng vấn đề.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://pressbooks.openeducationalberta.ca/in-the-workplace/chapter/speaking-4/"
+                  >Bow Valley chương 4</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I&#x27;ll check it now and call you back today.</td>
+              <td>Tôi kiểm tra ngay và gọi lại cho anh chị trong hôm nay.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://pressbooks.openeducationalberta.ca/in-the-workplace/chapter/speaking-4/"
+                  >Bow Valley chương 4</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Thank you for letting us know.</td>
+              <td>Cảm ơn anh chị đã báo cho chúng tôi.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://pressbooks.openeducationalberta.ca/in-the-workplace/chapter/speaking-4/"
+                  >Bow Valley chương 4</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Xin lỗi và nhắc lại vấn đề của khách; Nói bạn sẽ làm gì tiếp
+          theo.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          An unhappy customer on the phone. Their order arrived two days late
+          and one item is missing.
+        </p>
+        <h3 class="topic">
+          Chặng 4 · Thuyết trình, số liệu <span class="src">(B1+)</span>
+        </h3>
+        <h4>Mở đầu và dẫn ý</h4>
+        <p>Nói chủ đề, số ý chính và chuyển ý.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Today, we will talk about our sales.</td>
+              <td>Hôm nay chúng ta sẽ nói về doanh số.</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/do-you-know-what-an-indirect-question-is/4439120.html"
+                  >VOA: câu hỏi gián tiếp</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en"
+                    >In today’s program, we will talk about indirect
+                    questions.</span
+                  ></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I have three main points.</td>
+              <td>Tôi có ba ý chính.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://pressbooks.openeducationalberta.ca/in-the-workplace/chapter/speaking-5/"
+                  >Bow Valley chương 5</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Let&#x27;s start with planning.</td>
+              <td>Ta bắt đầu với phần lập kế hoạch.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/three-tchniques-to-improve-your-presentations/3784054.html"
+                  >VOA: thuyết trình</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Let me give you an example.</td>
+              <td>Để tôi đưa một ví dụ.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://pressbooks.openeducationalberta.ca/in-the-workplace/chapter/speaking-5/"
+                  >Bow Valley chương 5</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Mở đầu một bài nói về công việc của bạn; Nói trước sẽ có mấy
+          ý.
+        </p>
+        <h4>Nói về số liệu</h4>
+        <p>Chỉ vào biểu đồ, nói xu hướng và kết bài.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">
+                If you look at this chart, you will see something good.
+              </td>
+              <td>Nhìn vào biểu đồ này, mọi người sẽ thấy một tin tốt.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-41-teamwork/3635015.html"
+                  >VOA bài 41</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">As you can see, income is expected to grow.</td>
+              <td>Như mọi người thấy, thu nhập dự kiến sẽ tăng.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/EBE%20MOOC%20Module%20Packets/EBE%20Module%20Packet%20-%20Full.pdf"
+                  >FHI 360: Business and Entrepreneurship</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">
+                Our surveys show that customers want faster delivery.
+              </td>
+              <td>
+                Khảo sát của chúng tôi cho thấy khách muốn giao hàng nhanh hơn.
+              </td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/EBE%20MOOC%20Module%20Packets/EBE%20Module%20Packet%20-%20Full.pdf"
+                  >FHI 360: Business and Entrepreneurship</a
+                ><br /><span class="src"
+                  >Câu gốc: <span lang="en">Our surveys show that</span></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Thank you for your time.</td>
+              <td>Cảm ơn mọi người đã dành thời gian.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/EBE%20MOOC%20Module%20Packets/EBE%20Module%20Packet%20-%20Full.pdf"
+                  >FHI 360: Business and Entrepreneurship</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Mô tả một biểu đồ tăng hoặc giảm; Kết bài và cảm ơn.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A director who listens to the User&#x27;s short talk and asks two
+          questions. A five-minute talk about last month&#x27;s results.
+        </p>
+        <h3 class="topic">
+          Chặng 4 · Phỏng vấn, thăng tiến <span class="src">(B1+)</span>
+        </h3>
+        <h4>Nói về bản thân</h4>
+        <p>Kể kinh nghiệm theo tình huống, việc đã làm và kết quả.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">Thanks for the opportunity.</td>
+              <td>Cảm ơn anh chị đã cho tôi cơ hội này.</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-2/3960471.html"
+                  >VOA cấp 2, bài 2</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I&#x27;m good at asking questions.</td>
+              <td>Tôi giỏi đặt câu hỏi.</td>
+              <td>
+                <b class="mid">Chỉnh lại</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-2/3960471.html"
+                  >VOA cấp 2, bài 2</a
+                ><br /><span class="src"
+                  >Câu gốc:
+                  <span lang="en"
+                    >you&#x27;re good at asking questions</span
+                  ></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">I have worked in accounting for five years.</td>
+              <td>Tôi làm kế toán được năm năm.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/English%20for%20Career%20Development%20MOOC%20Module%20Packets/ECD%20Module%20Packet%20-%20Full.pdf"
+                  >Career Development phần 4</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">As a result, we finished the project early.</td>
+              <td>Nhờ vậy, chúng tôi xong dự án sớm.</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-a-2002-07-10-3-1-83111027/117893.html"
+                  >VOA: phỏng vấn</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Giới thiệu kinh nghiệm trong ba câu; Kể một việc khó và kết
+          quả.
+        </p>
+        <h4>Hỏi lại nhà tuyển dụng</h4>
+        <p>Hỏi lại cuối buổi để cho thấy bạn quan tâm.</p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Tiếng Anh</th>
+              <th>Nghĩa</th>
+              <th>Gốc</th>
+            </tr>
+            <tr>
+              <td lang="en">
+                What are some of the objectives you would like accomplished in
+                this job?
+              </td>
+              <td>Anh chị muốn người làm vị trí này đạt những mục tiêu nào?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-a-2002-07-10-3-1-83111027/117893.html"
+                  >VOA: phỏng vấn</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">
+                What would you like to have done within the next two or three
+                months?
+              </td>
+              <td>Trong hai ba tháng tới anh chị muốn hoàn thành việc gì?</td>
+              <td>
+                <b class="ok">Nguyên văn</b> ·
+                <a
+                  href="https://learningenglish.voanews.com/a/a-23-a-2002-07-10-3-1-83111027/117893.html"
+                  >VOA: phỏng vấn</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">Could you tell me more about the team?</td>
+              <td>Anh chị nói thêm về nhóm được không?</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/English%20for%20Career%20Development%20MOOC%20Module%20Packets/ECD%20Module%20Packet%20-%20Full.pdf"
+                  >Career Development phần 5</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td lang="en">What happens after this interview?</td>
+              <td>Sau buổi phỏng vấn này sẽ thế nào ạ?</td>
+              <td>
+                <b class="no">Viết mới</b> ·
+                <a
+                  href="https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/English%20for%20Career%20Development%20MOOC%20Module%20Packets/ECD%20Module%20Packet%20-%20Full.pdf"
+                  >Career Development phần 5</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p class="src">
+          Nhiệm vụ: Hỏi một câu về mục tiêu công việc; Hỏi bước tiếp theo.
+        </p>
+        <h4>Nhập vai cuối chủ đề</h4>
+        <p lang="en">
+          A friendly but direct hiring manager. A short interview for a job the
+          User wants.
+        </p>
+      </section>
+      <section id="verify">
+        <h2>Kiểm chứng</h2>
+        <ul>
+          <li>
+            Bạn sẽ thấy: mở Lộ trình có 4 chặng; học xong một bài thì có dấu đã
+            xong và màn hình chính chuyển sang bài kế; kiểm tra trình độ xong
+            thì bài gợi ý đổi theo chặng.
+          </li>
+          <li>
+            <b>Unit:</b> thứ tự chặng, bài tiếp theo, chặng gợi ý, lời dặn gia
+            sư. Có test bắt mọi câu phải ghi nguồn, và mọi từ nằm trong NGSL
+            hoặc BSL. Bốn từ được cho phép riêng: Anna, Caty, scissors,
+            reschedule.
+          </li>
+          <li>
+            <b>Integration:</b> backend trả đúng điểm kiểm tra gần nhất của đúng
+            người dùng, chạy với Postgres thật.
+          </li>
+          <li>
+            <b>E2E:</b> đi từ Lộ trình vào bài, học xong, thấy bài tiếp theo;
+            ảnh chụp máy tính và điện thoại.
+          </li>
+          <li>
+            <code>pnpm check</code>, <code>pnpm sonar</code> và
+            <code>pnpm test:e2e</code> đều phải đạt.
+          </li>
+        </ul>
+      </section>
+      <section id="out">
+        <h2>Không làm trong đợt này</h2>
+        <ul>
+          <li>
+            Nội dung của 15 chủ đề đang soạn. Phần này cần giáo viên tiếng Anh
+            duyệt.
+          </li>
+          <li>Thay kho 200 từ, và gắn âm thanh gốc của VOA vào bài.</li>
+        </ul>
+      </section>
+      <section id="evidence">
+        <h2>Căn cứ</h2>
+        <ul>
+          <li>
+            Nguồn, giấy phép và khảo sát:
+            <a href="../research/2026-12-29-content-sources.html"
+              >trang nghiên cứu nguồn nội dung</a
+            >.
+          </li>
+          <li>
+            <a href="https://learningenglish.voanews.com/p/6861.html"
+              >Điều khoản VOA</a
+            >: “You are allowed to reprint them for educational and commercial
+            purposes, with credit”.
+          </li>
+          <li>
+            Kiểm tra trình độ hiện cho ba điểm từ 1 đến 5:
+            <code>levelSchema</code> trong
+            <code>packages/shared/src/conversation-report.ts</code>.
+          </li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

@@ -11,6 +11,7 @@ import {
 } from './conversation-session';
 import { StartPanel } from './start-panel';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import { useNextLesson } from '@/lessons/use-next-lesson';
 
 interface ConversationPageProps {
   /** The lesson of the path the Member opened, which Bắt đầu starts. */
@@ -136,6 +137,7 @@ function StartScreen({
       tutor={tutor}
       lesson={lesson}
       onStart={onStart}
+      next={useNextLesson()}
       {...useHabit()}
     />
   );

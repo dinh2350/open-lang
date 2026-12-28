@@ -114,6 +114,9 @@ export {
   lessonSchema,
   type Lesson,
 } from './lessons.ts';
+export { nextLesson, suggestedStage } from './office-path.ts';
+export { OFFICE_CREDITS, OFFICE_SOURCES } from './office-sources.ts';
+export { OFFICE_STAGES, type Stage } from './office-stages.ts';
 export {
   characterIdSchema,
   type CharacterId,

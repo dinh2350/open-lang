@@ -31,6 +31,67 @@ function didLesson(lessonId: string, durationSeconds: number): void {
 
 const card = (title: string) => screen.findByRole('listitem', { name: title });
 
+describe('The office path', () => {
+  it('shows the four stages, from basic to advanced', async () => {
+    openPath();
+
+    await screen.findByRole('region', { name: 'Chặng 1: Nền tảng' });
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2, name: /^Chặng/ })
+        .map(({ textContent }) => textContent),
+    ).toEqual([
+      'Chặng 1: Nền tảng',
+      'Chặng 2: Việc hằng ngày',
+      'Chặng 3: Phối hợp',
+      'Chặng 4: Tự tin',
+    ]);
+  });
+
+  it('counts the lessons done in a stage', async () => {
+    didLesson('greetings-first-meeting', 180);
+
+    openPath();
+
+    const stage = await screen.findByRole('region', {
+      name: 'Chặng 1: Nền tảng',
+    });
+    expect(await within(stage).findByText('1/15 bài đã xong')).toBeVisible();
+  });
+
+  it('names the topics still being written, with nothing to open', async () => {
+    openPath();
+
+    const drafts = await screen.findByRole('list', {
+      name: 'Đang soạn ở chặng 2',
+    });
+    expect(
+      within(drafts)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual([
+      'Nhắn tin với đồng nghiệp',
+      'Gọi điện',
+      'Báo cáo tiến độ',
+      'Nghỉ phép, ốm, đi trễ',
+      'Sự cố máy tính',
+    ]);
+    expect(within(drafts).queryByRole('link')).toBeNull();
+  });
+
+  it('credits the sources of the sentences', async () => {
+    openPath();
+
+    const credits = await screen.findByRole('region', {
+      name: 'Nguồn nội dung',
+    });
+    expect(
+      within(credits).getByRole('link', { name: 'VOA Learning English' }),
+    ).toHaveAttribute('href', 'https://learningenglish.voanews.com/');
+    expect(within(credits).getAllByRole('link')).toHaveLength(4);
+  });
+});
+
 describe('Lộ trình page', () => {
   it('lists the lessons under their topics', async () => {
     openPath();

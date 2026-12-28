@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { LESSON_TEXTS } from './lesson-texts.ts';
+import { OFFICE_LESSONS } from './office-lessons.ts';
+import { OFFICE_SOURCES, type OfficeSourceId } from './office-sources.ts';
+import { OFFICE_STAGES, type OfficeTopicId } from './office-stages.ts';
 
-/** The topics of the path, in the order it shows them. */
+/** The topics beside the office path, in the order the path page shows them. */
 export const LESSON_TOPICS = [
   { id: 'meetings', title: 'Họp' },
   { id: 'work-chat', title: 'Nhắn tin công việc' },
@@ -15,13 +18,30 @@ export const LESSON_TOPICS = [
   { id: 'ielts', title: 'IELTS Speaking' },
 ] as const;
 
+const officeTopics: readonly { id: OfficeTopicId; title: string }[] =
+  OFFICE_STAGES.flatMap(({ topics }) => [...topics]);
+
+/** Where a sentence comes from, and how close to its source it is. */
+const sentenceSourceSchema = z.object({
+  id: z.enum(Object.keys(OFFICE_SOURCES) as OfficeSourceId[]),
+  /** Word for word, adapted, or new on what the source teaches. */
+  origin: z.enum(['quoted', 'adapted', 'new']),
+  /** The words of the source, for an adapted sentence. */
+  original: z.string().min(1).optional(),
+});
+
 /**
  * One lesson of the path: a goal, the sentences the tutor teaches in order and
  * the tasks the Member tries with them.
  */
 export const lessonSchema = z.object({
   id: z.string().min(1),
-  topic: z.enum(LESSON_TOPICS.map((topic) => topic.id)),
+  topic: z.enum([
+    ...LESSON_TOPICS.map((topic) => topic.id),
+    ...officeTopics.map((topic) => topic.id),
+  ]),
+  /** The stage of the office path; none for a lesson beside it. */
+  stage: z.literal(OFFICE_STAGES.map(({ id }) => id)).optional(),
   /**
    * Who the tutor plays and where, for a role play; both in English.
    */
@@ -34,9 +54,16 @@ export const lessonSchema = z.object({
   title: z.string().min(1),
   goal: z.string().min(1),
   sentences: z
-    .array(z.object({ english: z.string().min(1), meaning: z.string().min(1) }))
+    .array(
+      z.object({
+        english: z.string().min(1),
+        meaning: z.string().min(1),
+        source: sentenceSourceSchema.optional(),
+      }),
+    )
     .min(3)
-    .max(6),
+    // A role play that ends a topic has the sentences of its two lessons.
+    .max(8),
   tasks: z.array(z.string().min(1)).min(2).max(3),
 });
 
@@ -70,9 +97,10 @@ function lessonOfText(block: string): Lesson {
  * The catalog. It is part of the app, not data: changing a lesson is a change
  * to review, and the Agent reads only what is here, never words a client sends.
  */
-export const LESSONS: readonly Lesson[] = LESSON_TEXTS.trim()
-  .split('\n\n')
-  .map(lessonOfText);
+export const LESSONS: readonly Lesson[] = [
+  ...LESSON_TEXTS.trim().split('\n\n').map(lessonOfText),
+  ...OFFICE_LESSONS.map((lesson) => lessonSchema.parse(lesson)),
+];
 
 /** What the id of the test of a topic starts with. */
 const TOPIC_TEST_PREFIX = 'test-';
@@ -81,22 +109,30 @@ const TOPIC_TEST_PREFIX = 'test-';
  * The test that ends each topic, by voice. It is started like a lesson and
  * holds every sentence of the topic, so it is longer than one.
  */
-// A role play has no sentences to be tested on: it is its own test.
-export const TOPIC_TESTS: readonly Lesson[] = LESSON_TOPICS.filter(
-  (topic) => topic.id !== 'role-play',
-).map((topic) => ({
-  id: `${TOPIC_TEST_PREFIX}${topic.id}`,
-  topic: topic.id,
-  title: `Kiểm tra: ${topic.title}`,
-  goal: 'Nói lại được các câu của chủ đề mà không được nhắc trước.',
-  sentences: LESSONS.filter((lesson) => lesson.topic === topic.id).flatMap(
-    ({ sentences }) => sentences,
-  ),
-  tasks: [
-    'Nói bằng tiếng Anh mỗi tình huống gia sư đưa ra',
-    'Nghe gia sư tóm tắt câu nào cần ôn lại',
-  ],
-}));
+export const TOPIC_TESTS: readonly Lesson[] = [
+  ...LESSON_TOPICS,
+  ...officeTopics,
+].flatMap((topic) => {
+  // A role play has no sentences of its own to be tested on.
+  const lessons = LESSONS.filter(
+    (lesson) => lesson.topic === topic.id && lesson.role === undefined,
+  );
+  if (lessons.length === 0) return [];
+  return [
+    {
+      id: `${TOPIC_TEST_PREFIX}${topic.id}`,
+      topic: topic.id,
+      stage: lessons[0].stage,
+      title: `Kiểm tra: ${topic.title}`,
+      goal: 'Nói lại được các câu của chủ đề mà không được nhắc trước.',
+      sentences: lessons.flatMap(({ sentences }) => sentences),
+      tasks: [
+        'Nói bằng tiếng Anh mỗi tình huống gia sư đưa ra',
+        'Nghe gia sư tóm tắt câu nào cần ôn lại',
+      ],
+    },
+  ];
+});
 
 /** Whether this lesson is the test of a topic. */
 export function isTopicTest({ id }: Lesson): boolean {

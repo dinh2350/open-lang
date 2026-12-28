@@ -20,7 +20,7 @@ describe('The lesson catalog', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('has four lessons in each of its ten topics', () => {
+  it('has four lessons in each of the ten topics beside the office path', () => {
     expect(LESSON_TOPICS.map(({ id }) => id)).toEqual([
       'meetings',
       'work-chat',
@@ -40,7 +40,9 @@ describe('The lesson catalog', () => {
 
   it('gives every role play, and no other lesson, a part to play', () => {
     for (const lesson of LESSONS) {
-      expect(lesson.role !== undefined).toBe(lesson.topic === 'role-play');
+      expect(lesson.role !== undefined).toBe(
+        lesson.topic === 'role-play' || lesson.id.endsWith('-role-play'),
+      );
     }
   });
 
@@ -53,14 +55,15 @@ describe('The lesson catalog', () => {
   });
 
   it('has a test of each topic, over all its sentences', () => {
-    expect(TOPIC_TESTS.map(({ topic }) => topic)).toEqual(
+    const others = TOPIC_TESTS.filter(({ stage }) => stage === undefined);
+    expect(others.map(({ topic }) => topic)).toEqual(
       LESSON_TOPICS.map(({ id }) => id).filter((id) => id !== 'role-play'),
     );
     for (const test of TOPIC_TESTS) {
       expect(test.sentences).toEqual(
-        LESSONS.filter(({ topic }) => topic === test.topic).flatMap(
-          ({ sentences }) => sentences,
-        ),
+        LESSONS.filter(
+          ({ topic, role }) => topic === test.topic && role === undefined,
+        ).flatMap(({ sentences }) => sentences),
       );
       expect(lessonById(test.id)).toBe(test);
     }
