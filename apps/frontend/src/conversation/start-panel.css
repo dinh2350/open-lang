@@ -28,13 +28,18 @@
   border-radius: 1rem;
   background-color: var(--color-accent-muted);
   font-weight: 600;
+  justify-content: center;
   text-align: center;
 }
 
 @media (max-width: 639px) {
+  .start-screen {
+    padding-block: var(--spacing-3);
+  }
+
   .start-card {
     gap: var(--spacing-2);
-    padding: var(--spacing-4);
+    padding: var(--spacing-3) var(--spacing-4);
   }
 
   /* On one line, so the whole card fits a small phone. */

@@ -102,6 +102,7 @@ export function ConversationPage({
       )}
       {(attempt === null || failure !== null) && (
         <Stack
+          className="start-screen"
           align="center"
           justify="center"
           gap={6}
