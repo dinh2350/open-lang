@@ -45,3 +45,61 @@
 .app-header .sign-out-error {
   flex-basis: 100%;
 }
+
+.app-header {
+  border-block-end: 1px solid var(--color-border);
+  padding-inline: var(--spacing-6);
+}
+
+.app-header nav a {
+  padding-block: var(--spacing-2);
+}
+
+/* The page you are on is marked by a thick blue line under its name. */
+.app-header nav a[aria-current='page'] {
+  color: var(--color-text-accent);
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.6em;
+}
+
+/*
+ * On a phone the logo, the mode switch and Sign out share the first row, and
+ * the pages are spread over a row of their own under them.
+ */
+@media (max-width: 639px) {
+  .app-header {
+    column-gap: var(--spacing-2);
+    padding-inline: var(--spacing-3);
+  }
+
+  .app-header-end {
+    display: contents;
+  }
+
+  .app-header nav {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .app-header nav a {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+/*
+ * A phone has no room for the words beside the mode switch: they are clipped
+ * from sight, and still name the switch for a screen reader.
+ */
+@media (max-width: 639px) {
+  .app-header .astryx-switch-field .astryx-field-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

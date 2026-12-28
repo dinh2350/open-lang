@@ -1,10 +1,8 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
-import { Stack } from '@astryxdesign/core/Stack';
 import {
   Table,
   TableBody,
@@ -18,6 +16,7 @@ import type { ConversationSummary, ReportStatus } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { Page } from '@/layout/page';
 import { NotebookIcon } from '@/icons';
 import { formatDate, formatDuration } from './conversation-format';
 import { fetchConversations } from './conversations-api';
@@ -46,15 +45,11 @@ export function HistoryPage() {
   const captionId = useId();
 
   return (
-    <Stack
-      as="main"
-      gap={6}
-      padding={6}
-      paddingBlockStart={10}
-      maxWidth="56rem"
-      style={{ marginInline: 'auto' }}
+    <Page
+      title="Lịch sử học"
+      intro="Mở một buổi để xem lại ghi chú và đánh giá."
+      width="wide"
     >
-      <Heading level={1}>Lịch sử học</Heading>
       {conversations.isPending && (
         <div role="status">
           <Text as="p" color="secondary">
@@ -76,44 +71,46 @@ export function HistoryPage() {
         conversations.data.conversations.length > 0 && (
           // Table wraps the <table> in a scroll region (role="group") that
           // takes its name from aria-labelledby, not from the caption.
-          <Table verticalAlign="top" aria-labelledby={captionId}>
-            {/* Astryx has no caption component; children mode puts this
+          <div className="tile history-card">
+            <Table verticalAlign="top" aria-labelledby={captionId}>
+              {/* Astryx has no caption component; children mode puts this
                 native caption straight into the <table>. */}
-            <caption
-              id={captionId}
-              style={{
-                captionSide: 'bottom',
-                paddingBlockStart: 'var(--spacing-4)',
-              }}
-            >
-              <Text type="supporting" color="secondary">
-                Các buổi học của bạn, mới nhất trước.
-              </Text>
-            </caption>
-            <TableHeader>
-              <TableRow>
-                <TableHeaderCell scope="col">Ngày</TableHeaderCell>
-                <TableHeaderCell scope="col">
-                  <HStack as="span" gap={2} align="center">
-                    <Icon icon={NotebookIcon} color="secondary" />
-                    <span>Ghi chú</span>
-                  </HStack>
-                </TableHeaderCell>
-                <TableHeaderCell scope="col">Thời lượng</TableHeaderCell>
-                <TableHeaderCell scope="col">Báo cáo</TableHeaderCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {conversations.data.conversations.map((conversation) => (
-                <ConversationRow
-                  key={conversation.roomName}
-                  conversation={conversation}
-                />
-              ))}
-            </TableBody>
-          </Table>
+              <caption
+                id={captionId}
+                style={{
+                  captionSide: 'bottom',
+                  paddingBlockStart: 'var(--spacing-4)',
+                }}
+              >
+                <Text type="supporting" color="secondary">
+                  Các buổi học của bạn, mới nhất trước.
+                </Text>
+              </caption>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell scope="col">Ngày</TableHeaderCell>
+                  <TableHeaderCell scope="col">
+                    <HStack as="span" gap={2} align="center">
+                      <Icon icon={NotebookIcon} color="secondary" />
+                      <span>Ghi chú</span>
+                    </HStack>
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col">Thời lượng</TableHeaderCell>
+                  <TableHeaderCell scope="col">Báo cáo</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {conversations.data.conversations.map((conversation) => (
+                  <ConversationRow
+                    key={conversation.roomName}
+                    conversation={conversation}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
-    </Stack>
+    </Page>
   );
 }
 

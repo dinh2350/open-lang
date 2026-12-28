@@ -1,0 +1,70 @@
+/* Cards side by side while there is room for them, one column on a phone. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card's box, for a list item or any block that stands on its own. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background-color: var(--color-background-card);
+}
+
+/* What a card does, pushed to its foot so a row of cards lines up. */
+.tile-action {
+  margin-block-start: auto;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: 999px;
+  background-color: var(--color-accent-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tile-action:hover {
+  text-decoration: underline;
+}
+
+/* A text field that takes the room its button leaves. */
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.fit {
+  flex: none;
+}
+
+.chat-bubble {
+  max-width: 85%;
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+}
+
+.chat-bubble[data-role='user'] {
+  align-self: flex-end;
+  border-color: transparent;
+  background-color: var(--color-accent-muted);
+}
+
+/* The table fills its card. */
+.history-card {
+  align-items: stretch;
+}
+
+/* The card already closes the table, so its last row draws no line. */
+.history-card tbody tr:last-child > * {
+  border-block-end: none;
+}

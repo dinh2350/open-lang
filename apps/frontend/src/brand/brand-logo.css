@@ -27,3 +27,14 @@
 .brand-logo-lang {
   color: #0176fd;
 }
+
+/* Small enough on a phone to share its row with the mode switch and Sign out. */
+@media (max-width: 639px) {
+  .brand-logo-link {
+    font-size: 1rem;
+  }
+
+  .brand-logo-mark {
+    block-size: var(--spacing-7);
+  }
+}

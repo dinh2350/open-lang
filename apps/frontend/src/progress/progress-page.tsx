@@ -1,6 +1,7 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -8,6 +9,7 @@ import type { LearnerItemGroup, LearnerItemView } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { Page } from '@/layout/page';
 import { fetchLearnerItems } from './progress-api';
 import { ProgressOverview } from './progress-overview';
 
@@ -34,15 +36,10 @@ export function ProgressPage() {
   });
 
   return (
-    <Stack
-      as="main"
-      gap={6}
-      padding={6}
-      paddingBlockStart={10}
-      maxWidth="56rem"
-      style={{ marginInline: 'auto' }}
+    <Page
+      title="Đã học"
+      intro="Những gì gia sư đã dạy bạn, xếp theo việc cần làm trước."
     >
-      <Heading level={1}>Đã học</Heading>
       {items.isPending && (
         <div role="status">
           <Text as="p" color="secondary">
@@ -64,7 +61,13 @@ export function ProgressPage() {
           headingLevel={2}
         />
       )}
-      {(items.data?.length ?? 0) > 0 && <Link href="/quiz">Làm đố</Link>}
+      {(items.data?.length ?? 0) > 0 && (
+        <HStack>
+          <Link href="/quiz" className="tile-action">
+            Làm đố
+          </Link>
+        </HStack>
+      )}
       <ProgressOverview />
       {GROUPS.map(({ group, title }) => (
         <ItemGroup
@@ -73,7 +76,7 @@ export function ProgressPage() {
           items={items.data?.filter((item) => item.group === group) ?? []}
         />
       ))}
-    </Stack>
+    </Page>
   );
 }
 
@@ -92,18 +95,18 @@ function ItemGroup({
       <Heading level={2} id={headingId}>
         {`${title} (${String(items.length)})`}
       </Heading>
-      <Stack as="ul" gap={4}>
+      <ul className="card-grid">
         {items.map((item) => (
-          <Stack as="li" key={item.english} gap={1}>
+          <li className="tile" key={item.english}>
             <Text as="p" weight="bold">
               <span lang="en">{item.english}</span>
             </Text>
             <Text as="p" color="secondary">
               {item.meaning}
             </Text>
-          </Stack>
+          </li>
         ))}
-      </Stack>
+      </ul>
     </Stack>
   );
 }

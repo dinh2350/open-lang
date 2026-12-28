@@ -12,3 +12,21 @@ html {
   background-color: var(--color-background-body);
   color: var(--color-text-primary);
 }
+
+/*
+ * The app's colors over Stone's: the blue of the logo for what can be acted
+ * on, and a cooler page under white cards. Unlayered, so it wins over the
+ * theme's layer; light-dark() follows the mode the theme sets.
+ */
+:root,
+[data-astryx-theme] {
+  --color-accent: light-dark(#0b64d8, #74b4ff);
+  --color-accent-muted: light-dark(#0b64d81a, #74b4ff29);
+  --color-on-accent: light-dark(#ffffff, #06182f);
+  --color-text-accent: light-dark(#0a58bf, #8ec3ff);
+  --color-icon-accent: light-dark(#0b64d8, #74b4ff);
+  --color-background-body: light-dark(#f5f7fc, #0c111b);
+  --color-background-surface: light-dark(#ffffff, #141b27);
+  --color-background-card: light-dark(#ffffff, #171f2d);
+  --color-border: light-dark(#dfe5f0, #ffffff1f);
+}

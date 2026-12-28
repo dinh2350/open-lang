@@ -107,7 +107,7 @@ export function ControlsBar({
             onTogglePanel('notes');
           }}
         />
-        <Button label="Kết thúc" onClick={onEnd} />
+        <Button label="Kết thúc" variant="destructive" onClick={onEnd} />
       </HStack>
       {failure !== null && (
         <Banner status="error" role="alert" title={failure} />

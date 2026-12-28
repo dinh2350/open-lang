@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Làm mới giao diện</title>
+  </head>
+  <body>
+    <h1>Làm mới giao diện</h1>
+    <p>
+      Người dùng nói giao diện quá xấu và giao cho việc tự cải thiện
+      (28/12/2026). Chỉ đổi cách trình bày; không đổi chức năng, API, tên nút
+      hay đường dẫn.
+    </p>
+    <h2>Thấy trên ảnh chụp app đang chạy</h2>
+    <ul>
+      <li>
+        Không dùng màu thương hiệu; mọi thứ cùng một màu xám đen, không rõ nút
+        nào chính.
+      </li>
+      <li>Nút phụ ở màn hình Học trông như chữ thường.</li>
+      <li>Lộ trình là một cột chữ dài 40 bài, không thấy tiến độ.</li>
+      <li>
+        Lỗi: nút “Gửi” bị cắt thành “G…” ở Hỏi gia sư và ô gõ trong buổi học.
+      </li>
+      <li>Trên điện thoại, thanh trên cùng vỡ thành nhiều dòng lộn xộn.</li>
+    </ul>
+    <h2>Cách làm</h2>
+    <ul>
+      <li>
+        Màu: ghi đè biến màu của theme Stone bằng xanh của logo, cả sáng và tối.
+      </li>
+      <li>
+        Thanh trên: mục đang mở có gạch chân xanh; điện thoại dàn đều mục trên
+        một dòng.
+      </li>
+      <li>
+        Trang: khung chung (tiêu đề, mô tả), nội dung trong thẻ, lưới tự xuống
+        dòng.
+      </li>
+      <li>
+        Lộ trình: mỗi chủ đề có thanh tiến độ “x/4 bài đã xong”, bài là thẻ.
+      </li>
+      <li>Học: một thẻ giữa màn hình, nút Bắt đầu lớn, nút phụ có viền.</li>
+    </ul>
+    <p>
+      Không chọn: viết lại theme riêng (nhiều việc, khó giữ tương phản) hay thêm
+      Tailwind.
+    </p>
+    <h2>Kiểm chứng</h2>
+    <ul>
+      <li>Nút Gửi hiện đủ chữ (e2e).</li>
+      <li>
+        Trên điện thoại bốn mục điều hướng nằm một dòng; trang Học không cuộn
+        (e2e).
+      </li>
+      <li>Mỗi chủ đề hiện số bài đã xong (unit).</li>
+      <li>Ảnh trước và sau của mọi trang, sáng, tối, điện thoại.</li>
+    </ul>
+  </body>
+</html>

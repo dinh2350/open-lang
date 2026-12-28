@@ -1,6 +1,5 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -8,6 +7,7 @@ import type { LearnerItemView } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { Page } from '@/layout/page';
 import { fetchLearnerItems } from '@/progress/progress-api';
 import { Matching } from './matching';
 import { buildQuiz, type Question, QUIZ_CHOICES } from './quiz';
@@ -41,15 +41,11 @@ export function QuizPage() {
   });
 
   return (
-    <Stack
-      as="main"
-      gap={6}
-      padding={6}
-      paddingBlockStart={10}
-      maxWidth="40rem"
-      style={{ marginInline: 'auto' }}
+    <Page
+      title="Đố"
+      intro="Ôn bằng cách chọn đáp án, khi bạn không tiện nói."
+      width="narrow"
     >
-      <Heading level={1}>Đố</Heading>
       {items.isPending && (
         <div role="status">
           <Text as="p" color="secondary">
@@ -65,7 +61,7 @@ export function QuizPage() {
         />
       )}
       {items.data !== undefined && <Quizzes items={items.data} />}
-    </Stack>
+    </Page>
   );
 }
 

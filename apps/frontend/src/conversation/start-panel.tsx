@@ -6,8 +6,9 @@ import { Text } from '@astryxdesign/core/Text';
 import type { LessonMode } from '@open-lang/shared';
 import { Reminder } from '@/habit/reminder';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import './start-panel.css';
 
-const MAXIMUM_WIDTH = 480;
+const MAXIMUM_WIDTH = 460;
 /** After this many days without a lesson, a review comes first. */
 const BREAK_DAYS = 3;
 
@@ -44,34 +45,44 @@ export function StartPanel({
   const points = xp > 0 ? ` · ${String(xp)} XP` : '';
   const afterBreak = canReview && daysAway !== null && daysAway >= BREAK_DAYS;
   return (
-    <Stack gap={6} width="100%" maxWidth={MAXIMUM_WIDTH}>
-      <Stack gap={1}>
-        <Heading level={1}>Gia sư tiếng Anh của bạn</Heading>
-        <Text as="p" color="secondary">
+    <Stack className="start-card" gap={4} width="100%" maxWidth={MAXIMUM_WIDTH}>
+      <span className="start-orb" aria-hidden="true" />
+      <Stack gap={2} align="center">
+        <Heading level={1} justify="center">
+          Gia sư tiếng Anh của bạn
+        </Heading>
+        <Text as="p" color="secondary" justify="center">
           Bấm Bắt đầu, rồi nói điều bạn cần: một từ, một câu, hay cả đoạn.
         </Text>
         {lesson !== undefined && (
-          <>
-            <Text as="p" weight="bold">
+          <Stack className="start-lesson" gap={1} align="center">
+            <Text as="p" weight="bold" justify="center">
               {`Bài: ${lesson.title}`}
             </Text>
-            <Text as="p">{lesson.goal}</Text>
-          </>
+            <Text as="p" justify="center">
+              {lesson.goal}
+            </Text>
+          </Stack>
         )}
         {streak > 0 && (
-          <Text as="p" weight="bold">
+          <p className="start-streak">
             {`Chuỗi ngày học: ${String(streak)} ngày${points}`}
+          </p>
+        )}
+        {isNew && (
+          <Text as="p" justify="center">
+            Mới bắt đầu? Hãy kiểm tra trình độ trước.
           </Text>
         )}
-        {isNew && <Text as="p">Mới bắt đầu? Hãy kiểm tra trình độ trước.</Text>}
         {afterBreak && (
-          <Text as="p">
+          <Text as="p" justify="center">
             {`Bạn nghỉ ${String(daysAway)} ngày rồi. Ôn lại một chút trước nhé.`}
           </Text>
         )}
       </Stack>
       <Button
         label="Bắt đầu"
+        size="lg"
         variant={afterBreak ? 'secondary' : 'primary'}
         icon={<Icon icon="microphone" />}
         onClick={() => {
@@ -89,7 +100,7 @@ export function StartPanel({
       )}
       <Button
         label="Kiểm tra trình độ"
-        variant="ghost"
+        variant="secondary"
         onClick={() => {
           onStart('assessment');
         }}

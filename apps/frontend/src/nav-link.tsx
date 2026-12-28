@@ -23,7 +23,7 @@ export function NavLink({
     <Link
       href={href}
       aria-current={isActive ? 'page' : undefined}
-      color={isActive ? 'primary' : 'accent'}
+      color={isActive ? 'accent' : 'secondary'}
       weight={isActive ? 'medium' : 'normal'}
       hasUnderline={isActive}
     >

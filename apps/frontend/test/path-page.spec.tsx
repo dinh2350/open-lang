@@ -64,6 +64,20 @@ describe('Lộ trình page', () => {
     expect(screen.queryByText('Đã xong')).toBeNull();
   });
 
+  it('counts the lessons done in each topic', async () => {
+    didLesson(first.id, 180);
+
+    openPath();
+
+    const meetings = await screen.findByRole('region', { name: 'Họp' });
+    expect(await within(meetings).findByText('1/4 bài đã xong')).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: 'Trò chuyện' })).getByText(
+        '0/4 bài đã xong',
+      ),
+    ).toBeVisible();
+  });
+
   it('opens any lesson, the last one too, and starts it', async () => {
     const last = LESSONS[LESSONS.length - 1];
     openPath();

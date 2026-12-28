@@ -2,6 +2,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Link } from '@astryxdesign/core/Link';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
@@ -15,6 +16,7 @@ import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchConversations } from '@/conversations/conversations-api';
 import { LESSON_SECONDS } from '@/habit/streak';
+import { Page } from '@/layout/page';
 import { MyLessons } from './my-lessons';
 
 /**
@@ -36,18 +38,17 @@ export function PathPage() {
   );
 
   return (
-    <Stack
-      as="main"
-      gap={8}
-      padding={6}
-      paddingBlockStart={10}
-      maxWidth="56rem"
-      style={{ marginInline: 'auto' }}
+    <Page
+      title="Lộ trình"
+      intro="Chọn một bài rồi nói chuyện với gia sư về đúng tình huống đó."
     >
-      <Heading level={1}>Lộ trình</Heading>
-      <HStack gap={4}>
-        <Link href="/words">Kho từ</Link>
-        <Link href="/chat">Hỏi gia sư</Link>
+      <HStack gap={3} wrap="wrap">
+        <Link href="/words" className="tile-action">
+          Kho từ
+        </Link>
+        <Link href="/chat" className="tile-action">
+          Hỏi gia sư
+        </Link>
       </HStack>
       <MyLessons />
       {LESSON_TOPICS.map((topic) => (
@@ -59,7 +60,7 @@ export function PathPage() {
           done={done}
         />
       ))}
-    </Stack>
+    </Page>
   );
 }
 
@@ -75,12 +76,25 @@ function Topic({
   readonly done: ReadonlySet<string | undefined>;
 }) {
   const headingId = useId();
+  const doneCount = lessons.filter((lesson) => done.has(lesson.id)).length;
   return (
-    <Stack as="section" aria-labelledby={headingId} gap={4}>
+    <Stack as="section" aria-labelledby={headingId} gap={3}>
       <Heading level={2} id={headingId}>
         {title}
       </Heading>
-      <Stack as="ul" gap={5}>
+      <Stack gap={1} maxWidth="18rem">
+        <ProgressBar
+          label={`Tiến độ ${title}`}
+          isLabelHidden
+          variant="success"
+          value={doneCount}
+          max={lessons.length}
+        />
+        <Text as="p" type="supporting" color="secondary">
+          {`${String(doneCount)}/${String(lessons.length)} bài đã xong`}
+        </Text>
+      </Stack>
+      <ul className="card-grid">
         {lessons.map((lesson) => (
           <LessonRow
             key={lesson.id}
@@ -88,7 +102,7 @@ function Topic({
             isDone={done.has(lesson.id)}
           />
         ))}
-      </Stack>
+      </ul>
       {topicTest !== undefined && (
         <HStack gap={2} align="center">
           <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
@@ -110,7 +124,7 @@ function LessonRow({
 }) {
   const titleId = useId();
   return (
-    <Stack as="li" aria-labelledby={titleId} gap={1}>
+    <li className="tile" aria-labelledby={titleId}>
       <HStack gap={2} align="center">
         <Heading level={3} id={titleId}>
           {lesson.title}
@@ -120,7 +134,9 @@ function LessonRow({
       <Text as="p" color="secondary">
         {lesson.goal}
       </Text>
-      <Link href={`/?lesson=${lesson.id}`}>Học bài này</Link>
-    </Stack>
+      <Link href={`/?lesson=${lesson.id}`} className="tile-action">
+        Học bài này
+      </Link>
+    </li>
   );
 }

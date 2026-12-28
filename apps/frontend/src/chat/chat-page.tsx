@@ -1,6 +1,5 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -14,6 +13,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { type SyntheticEvent, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { Page } from '@/layout/page';
 
 const PATH = '/api/chat';
 
@@ -55,25 +55,22 @@ export function ChatPage() {
   }
 
   return (
-    <Stack
-      as="main"
-      gap={6}
-      padding={6}
-      paddingBlockStart={10}
-      maxWidth="40rem"
-      style={{ marginInline: 'auto' }}
+    <Page
+      title="Hỏi gia sư"
+      intro="Hỏi về ngữ pháp, từ, hay cách nói một câu. Trang này không lưu lại."
+      width="narrow"
     >
-      <Heading level={1}>Hỏi gia sư</Heading>
-      <Text as="p" color="secondary">
-        Hỏi về ngữ pháp, từ, hay cách nói một câu. Trang này không lưu lại.
-      </Text>
       {messages.length > 0 && (
         <Stack as="ul" gap={3} aria-label="Trò chuyện">
           {messages.map((message, place) => (
             // The messages only ever grow at the end.
-            <Stack as="li" key={`${message.role}-${String(place)}`}>
+            <li
+              className="chat-bubble"
+              data-role={message.role}
+              key={`${message.role}-${String(place)}`}
+            >
               <Text as="p">{`${message.role === 'user' ? 'Bạn' : 'Gia sư'}: ${message.text}`}</Text>
-            </Stack>
+            </li>
           ))}
         </Stack>
       )}
@@ -86,17 +83,25 @@ export function ChatPage() {
       )}
       <form onSubmit={submit}>
         <HStack gap={2} align="end">
-          <TextInput
-            label="Câu hỏi của bạn"
-            width="100%"
-            value={question}
-            onChange={(typed) => {
-              setQuestion(typed.slice(0, CHAT_LIMITS.question));
-            }}
+          <div className="grow">
+            <TextInput
+              label="Câu hỏi của bạn"
+              width="100%"
+              value={question}
+              onChange={(typed) => {
+                setQuestion(typed.slice(0, CHAT_LIMITS.question));
+              }}
+            />
+          </div>
+          <Button
+            label="Gửi"
+            variant="primary"
+            className="fit"
+            type="submit"
+            isLoading={ask.isPending}
           />
-          <Button label="Gửi" type="submit" isLoading={ask.isPending} />
         </HStack>
       </form>
-    </Stack>
+    </Page>
   );
 }

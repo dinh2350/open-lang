@@ -5,6 +5,7 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { TextInput as Field } from '@astryxdesign/core/TextInput';
 import { type SyntheticEvent, useState } from 'react';
 import { useAskTutor } from './use-ask-tutor';
+import '@/layout/page.css';
 
 /**
  * A line the Member types to the tutor, for when they cannot speak. It is
@@ -40,15 +41,17 @@ export function TextInput() {
       )}
       <form onSubmit={(event) => void send(event)}>
         <HStack gap={2} align="end">
-          <Field
-            label="Gõ cho gia sư"
-            isLabelHidden
-            placeholder="Gõ cho gia sư…"
-            width="100%"
-            value={text}
-            onChange={setText}
-          />
-          <Button label="Gửi" type="submit" />
+          <div className="grow">
+            <Field
+              label="Gõ cho gia sư"
+              isLabelHidden
+              placeholder="Gõ cho gia sư…"
+              width="100%"
+              value={text}
+              onChange={setText}
+            />
+          </div>
+          <Button label="Gửi" className="fit" type="submit" />
         </HStack>
       </form>
     </Stack>

@@ -41,9 +41,7 @@ function Section({
       <Heading level={2} id={headingId}>
         {title}
       </Heading>
-      <Stack as="ul" gap={2}>
-        {children}
-      </Stack>
+      <ul className="card-grid">{children}</ul>
     </Stack>
   );
 }
@@ -53,9 +51,9 @@ function Weeks({ lessons }: { readonly lessons: Progress['lessons'] }) {
   return (
     <Section title="Theo tuần">
       {weeksOf(lessons).map((week) => (
-        <Stack as="li" key={week.label}>
+        <li className="tile" key={week.label}>
           <Text as="p">{`Tuần ${week.label}: ${String(week.lessons)} buổi · nói ${String(week.minutes)} phút`}</Text>
-        </Stack>
+        </li>
       ))}
     </Section>
   );
@@ -66,12 +64,12 @@ function Missed({ missed }: { readonly missed: Progress['missed'] }) {
   return (
     <Section title="Hay quên">
       {missed.map((item) => (
-        <Stack as="li" key={item.english}>
+        <li className="tile" key={item.english}>
           <Text as="p">
             <span lang="en">{item.english}</span>
             {` · ${item.meaning} · quên ${String(item.lapses)} lần`}
           </Text>
-        </Stack>
+        </li>
       ))}
     </Section>
   );

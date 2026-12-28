@@ -1,9 +1,9 @@
 import { Button } from '@astryxdesign/core/Button';
-import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { useState } from 'react';
+import { Page } from '@/layout/page';
 import { QuizRun } from '@/lessons/quiz-page';
 import { WORD_PACKS, type WordPack } from './word-packs';
 
@@ -11,15 +11,7 @@ import { WORD_PACKS, type WordPack } from './word-packs';
 export function WordsPage() {
   const [pack, setPack] = useState<WordPack | null>(null);
   return (
-    <Stack
-      as="main"
-      gap={6}
-      padding={6}
-      paddingBlockStart={10}
-      maxWidth="40rem"
-      style={{ marginInline: 'auto' }}
-    >
-      <Heading level={1}>Kho từ</Heading>
+    <Page title="Kho từ" intro="Chọn một gói để đọc các từ, rồi tự đố mình.">
       <HStack gap={2} wrap="wrap">
         {WORD_PACKS.map((option) => (
           <Button
@@ -33,7 +25,7 @@ export function WordsPage() {
         ))}
       </HStack>
       {pack !== null && <Pack key={pack.id} pack={pack} />}
-    </Stack>
+    </Page>
   );
 }
 
@@ -51,20 +43,25 @@ function Pack({ pack }: { readonly pack: WordPack }) {
     <Stack gap={4} align="start">
       <Button
         label="Đố gói này"
+        variant="primary"
         onClick={() => {
           setIsQuiz(true);
         }}
       />
-      <Stack as="ul" gap={2} aria-label={pack.title}>
+      <ul
+        className="card-grid"
+        aria-label={pack.title}
+        style={{ alignSelf: 'stretch' }}
+      >
         {pack.words.map(([english, meaning]) => (
-          <Stack as="li" key={english}>
+          <li className="tile" key={english}>
             <Text as="p">
               <span lang="en">{english}</span>
               {` · ${meaning}`}
             </Text>
-          </Stack>
+          </li>
         ))}
-      </Stack>
+      </ul>
     </Stack>
   );
 }

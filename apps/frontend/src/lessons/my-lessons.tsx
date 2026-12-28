@@ -58,21 +58,30 @@ export function MyLessons() {
   }
 
   return (
-    <Stack as="section" aria-labelledby={headingId} gap={4}>
+    <Stack as="section" className="tile" aria-labelledby={headingId} gap={4}>
       <Heading level={2} id={headingId}>
         Bài của tôi
       </Heading>
-      <form onSubmit={submit}>
-        <HStack gap={2} align="end" wrap="wrap">
-          <TextInput
-            label="Bạn muốn học gì?"
-            placeholder="Ví dụ: xin nghỉ phép. Để trống cũng được."
-            value={goal}
-            onChange={(typed) => {
-              setGoal(typed.slice(0, LESSON_GOAL_LIMIT));
-            }}
+      <form onSubmit={submit} style={{ alignSelf: 'stretch' }}>
+        <HStack gap={2} align="end">
+          <div className="grow">
+            <TextInput
+              label="Bạn muốn học gì?"
+              placeholder="Ví dụ: xin nghỉ phép. Để trống cũng được."
+              width="100%"
+              value={goal}
+              onChange={(typed) => {
+                setGoal(typed.slice(0, LESSON_GOAL_LIMIT));
+              }}
+            />
+          </div>
+          <Button
+            label="Soạn bài"
+            variant="primary"
+            className="fit"
+            type="submit"
+            isLoading={write.isPending}
           />
-          <Button label="Soạn bài" type="submit" isLoading={write.isPending} />
         </HStack>
       </form>
       {write.error !== null && (
@@ -86,7 +95,7 @@ export function MyLessons() {
         />
       )}
       {(lessons.data?.length ?? 0) > 0 && (
-        <Stack as="ul" gap={5}>
+        <ul className="card-grid" style={{ alignSelf: 'stretch' }}>
           {lessons.data?.map((lesson) => (
             <MyLessonRow
               key={lesson.id}
@@ -96,7 +105,7 @@ export function MyLessons() {
               }}
             />
           ))}
-        </Stack>
+        </ul>
       )}
     </Stack>
   );
@@ -111,7 +120,7 @@ function MyLessonRow({
 }) {
   const titleId = useId();
   return (
-    <Stack as="li" aria-labelledby={titleId} gap={2}>
+    <li className="tile" aria-labelledby={titleId}>
       <Heading level={3} id={titleId}>
         {lesson.title}
       </Heading>
@@ -125,7 +134,9 @@ function MyLessonRow({
         </Text>
       ))}
       <HStack gap={3} align="center">
-        <Link href={`/?lesson=${lesson.id}`}>Học bài này</Link>
+        <Link href={`/?lesson=${lesson.id}`} className="tile-action">
+          Học bài này
+        </Link>
         <Button
           label={`Xoá ${lesson.title}`}
           size="sm"
@@ -133,6 +144,6 @@ function MyLessonRow({
           onClick={onDelete}
         />
       </HStack>
-    </Stack>
+    </li>
   );
 }

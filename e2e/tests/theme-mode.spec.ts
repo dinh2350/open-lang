@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Stone's `--color-background-body`, which paints the page behind every card. */
+/** The app's `--color-background-body`, which paints the page behind every card. */
 const STONE_BODY = {
-  light: 'rgb(240, 240, 247)',
-  dark: 'rgb(16, 16, 24)',
+  light: 'rgb(245, 247, 252)',
+  dark: 'rgb(12, 17, 27)',
 } as const;
 
 async function expectPagePainted(
