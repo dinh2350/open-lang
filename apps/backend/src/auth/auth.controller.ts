@@ -1,4 +1,6 @@
 import {
+  changeCharacterRequestSchema,
+  type ChangeCharacterRequest,
   registerRequestSchema,
   signInRequestSchema,
   type AuthResponse,
@@ -10,6 +12,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Res,
   UseGuards,
@@ -18,6 +21,8 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { RefreshTokenService } from '../refresh-tokens/refresh-token.service.js';
 import { AUTH_PATH } from '../routes.js';
+import { toUser } from '../users/user.mapper.js';
+import { UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
 import type {
   SignedIn,
@@ -46,6 +51,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly refreshTokens: RefreshTokenService,
+    private readonly users: UsersService,
   ) {}
 
   @Public()
@@ -101,5 +107,15 @@ export class AuthController {
   @Get('me')
   currentUser(@CurrentUser() user: User): User {
     return user;
+  }
+
+  /** The current User chooses who teaches them. */
+  @Patch('me')
+  async chooseCharacter(
+    @CurrentUser() user: User,
+    @Body({ schema: changeCharacterRequestSchema })
+    { character }: ChangeCharacterRequest,
+  ): Promise<User> {
+    return toUser(await this.users.chooseCharacter(user.id, character));
   }
 }

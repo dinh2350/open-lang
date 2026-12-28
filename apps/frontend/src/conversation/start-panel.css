@@ -8,19 +8,6 @@
   box-shadow: 0 1.5rem 3rem -2rem var(--color-accent);
 }
 
-/* A still echo of the Aura the tutor shows during the lesson. */
-.start-orb {
-  align-self: center;
-  flex: none;
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 30%, #ffffff 0 6%, transparent 38%),
-    conic-gradient(from 200deg, #5ec8ff, #0b64d8, #7c8cff, #5ec8ff);
-  box-shadow: 0 0 2.5rem var(--color-accent-muted);
-}
-
 .start-streak {
   margin: 0;
   padding: var(--spacing-1) var(--spacing-4);
@@ -42,8 +29,9 @@
     padding: var(--spacing-4);
   }
 
-  .start-orb {
-    inline-size: 3rem;
-    block-size: 3rem;
+  /* On one line, so the whole card fits a small phone. */
+  .start-card h1 {
+    font-size: 1.375rem;
+    line-height: 1.3;
   }
 }

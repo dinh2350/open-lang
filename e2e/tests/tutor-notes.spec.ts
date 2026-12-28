@@ -124,7 +124,9 @@ test('one Bắt đầu button and no Scenario picker', async ({ page }) => {
   await expect(
     page.getByRole('radiogroup', { name: 'Tình huống' }),
   ).toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  // The only choice is who teaches.
+  await expect(page.getByRole('group').getByRole('radio')).toHaveCount(8);
+  await expect(page.getByRole('radio')).toHaveCount(8);
 });
 
 test('the session shows an empty transcript before anyone speaks', async ({

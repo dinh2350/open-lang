@@ -4,6 +4,8 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import type { LessonMode } from '@open-lang/shared';
+import { CharacterPicker } from '@/avatar/character-picker';
+import type { Tutor } from '@/avatar/use-tutor';
 import { Reminder } from '@/habit/reminder';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 import './start-panel.css';
@@ -13,6 +15,8 @@ const MAXIMUM_WIDTH = 460;
 const BREAK_DAYS = 3;
 
 interface StartPanelProps {
+  /** Who teaches, and how to choose another. */
+  readonly tutor: Tutor;
   /** The lesson of the path that Bắt đầu starts, when one was opened. */
   readonly lesson?: ChosenLesson;
   /** Called each time the Member asks for a Conversation of a kind. */
@@ -30,10 +34,11 @@ interface StartPanelProps {
 }
 
 /**
- * Where the Member starts a Conversation with the tutor: Bắt đầu, with
- * nothing to choose, then a review when something is due, and a level check.
+ * Where the Member starts a Conversation with the tutor: who
+ * teaches, Bắt đầu, then a review when something is due, and a level check.
  */
 export function StartPanel({
+  tutor,
   onStart,
   lesson,
   streak = 0,
@@ -46,7 +51,7 @@ export function StartPanel({
   const afterBreak = canReview && daysAway !== null && daysAway >= BREAK_DAYS;
   return (
     <Stack className="start-card" gap={4} width="100%" maxWidth={MAXIMUM_WIDTH}>
-      <span className="start-orb" aria-hidden="true" />
+      <CharacterPicker {...tutor} />
       <Stack gap={2} align="center">
         <Heading level={1} justify="center">
           Gia sư tiếng Anh của bạn

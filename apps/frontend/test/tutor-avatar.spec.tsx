@@ -1,3 +1,4 @@
+import type { CharacterId } from '@open-lang/shared';
 import type { AgentState, TrackReference } from '@livekit/components-react';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,10 +27,12 @@ const voiceTrack = {
 } as unknown as TrackReference;
 
 function avatar({
+  character: chosen = 'maya',
   lessonId,
   state = 'listening',
   audioTrack,
 }: {
+  character?: CharacterId;
   lessonId?: string;
   state?: AgentState;
   audioTrack?: TrackReference;
@@ -39,6 +42,7 @@ function avatar({
       <TutorAvatar
         state={state}
         audioTrack={audioTrack}
+        character={chosen}
         lessonId={lessonId}
         onVoiceTaken={onVoiceTaken}
       />
@@ -73,7 +77,7 @@ afterEach(() => {
 });
 
 describe('TutorAvatar', () => {
-  it('draws the woman in her study for an ordinary Conversation', async () => {
+  it('draws Maya in the study for an ordinary Conversation', async () => {
     browserDraws('Apple M4');
 
     const view = render(avatar());
@@ -83,21 +87,21 @@ describe('TutorAvatar', () => {
     });
     expect(character.create).toHaveBeenCalledWith(
       expect.any(HTMLDivElement),
-      '/avatars/woman.glb',
+      '/avatars/maya.glb',
     );
     view.unmount();
     expect(character.dispose).toHaveBeenCalledOnce();
   });
 
-  it('draws the man in the café for the coffee role play', async () => {
+  it('draws the chosen character in the café for the coffee role play', async () => {
     browserDraws('Apple M4');
 
-    render(avatar({ lessonId: 'role-coffee' }));
+    render(avatar({ character: 'kenji', lessonId: 'role-coffee' }));
 
     await vi.waitFor(() => {
       expect(figure()).toHaveAttribute('data-backdrop', 'cafe');
     });
-    expect(character.create.mock.calls[0]?.[1]).toBe('/avatars/man.glb');
+    expect(character.create.mock.calls[0]?.[1]).toBe('/avatars/kenji.glb');
   });
 
   it('shows what the Agent is doing', async () => {

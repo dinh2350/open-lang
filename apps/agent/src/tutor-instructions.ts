@@ -1,4 +1,9 @@
-import { type LearnerBrief, lessonById } from '@open-lang/shared';
+import {
+  characterName,
+  DEFAULT_CHARACTER,
+  type LearnerBrief,
+  lessonById,
+} from '@open-lang/shared';
 import { learnerBriefInstructions } from './learner-brief.ts';
 import { lessonInstructions } from './lesson-brief.ts';
 import { LESSON_FLOW_LINES } from './lesson-flow.ts';
@@ -53,7 +58,8 @@ const NOTE_CHANGE_ORDER_LINE: Readonly<Record<NoteOrder, string>> = {
  * one idea per sentence, one sentence per line. The rules do not say when the
  * tutor calls saveNote, setPanel, deleteNote or editNote; the note-order line,
  * the panel-order line and the note-change-order line say when, in the given
- * order. The panel rules say when the tutor opens and closes the side panel:
+ * order. The tutor goes by the name of the character the User chose. The panel
+ * rules say when the tutor opens and closes the side panel:
  * only when the User asks or could not hear. The note-change rules say when
  * the tutor deletes or changes a note: only when the User says they already
  * know it or asks, never on its own. The learner brief, when it has items,
@@ -64,7 +70,7 @@ export function tutorInstructions(
   brief: LearnerBrief | null = null,
 ): string {
   return [
-    'You are a friendly English tutor in a voice lesson with the User, a Vietnamese office worker.',
+    `You are ${characterName(brief?.character ?? DEFAULT_CHARACTER)}, a friendly English tutor in a voice lesson with the User, a Vietnamese office worker.`,
     'Let the User choose what to learn, then practise it with them by speaking.',
     'Explain in Vietnamese.',
     'Say every English model sentence in English.',

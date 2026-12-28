@@ -71,3 +71,23 @@ test('on a phone Sign out shares the first row with the logo', async ({
   expect(middle).toBeGreaterThan(logo?.y ?? 0);
   expect(middle).toBeLessThan((logo?.y ?? 0) + (logo?.height ?? 0));
 });
+
+test('on a phone every character can be pressed, and Bắt đầu shows without scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  await registerNewUser(page);
+
+  const faces = page.getByRole('radio');
+  await expect(faces).toHaveCount(8);
+  for (const face of await faces.all()) {
+    const box = await face.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+  }
+  await expect(page.getByRole('button', { name: 'Bắt đầu' })).toBeInViewport({
+    ratio: 1,
+  });
+});

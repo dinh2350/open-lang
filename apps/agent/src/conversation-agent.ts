@@ -22,7 +22,7 @@ import { createSaveNoteTool } from './note-tool.ts';
 import { createSetPanelTool } from './panel-tool.ts';
 import { type NoteOrder, OPENING_INSTRUCTIONS } from './tutor-instructions.ts';
 import { recordTranscript } from './transcript-recorder.ts';
-import { voiceOfLesson } from './voice-of-lesson.ts';
+import { voiceOfCharacter } from './voice-of-character.ts';
 import { serializeNoteWrites } from './write-queue.ts';
 
 /**
@@ -70,11 +70,10 @@ export default defineAgent({
     const config = loadAgentConfig(process.env);
     const { BACKEND_URL, AGENT_API_KEY } = loadBackendEnvironment(process.env);
     // The job's metadata is read for the learner brief only. Without a valid
-    // brief, or with one that has no items, the Conversation is the same
-    // lesson as ever.
+    // brief, the Conversation is an ordinary lesson with the default character.
     const brief = parseLearnerBrief(ctx.job.metadata);
     const session = new voice.AgentSession(
-      createSessionOptions(voiceOfLesson(config, brief)),
+      createSessionOptions(voiceOfCharacter(config, brief)),
     );
     session.on(voice.AgentSessionEventTypes.Close, (event) => {
       logger.info({ roomName, reason: event.reason }, 'Conversation ended');

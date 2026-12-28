@@ -34,6 +34,7 @@ describe('POST /api/auth/register', () => {
       id: expect.stringMatching(/\S/) as unknown,
       email: 'ada@example.test',
       role: 'member',
+      character: 'maya',
     });
     await expect(verifyAuthToken(authToken)).resolves.toMatchObject({
       sub: user.id,

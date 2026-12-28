@@ -27,11 +27,11 @@ describe('createTalkingCharacter', () => {
   it('loads the character and the lip-sync model from our own site', async () => {
     const container = document.createElement('div');
 
-    await createTalkingCharacter(container, '/avatars/woman.glb');
+    await createTalkingCharacter(container, '/avatars/maya.glb');
 
     expect(library.options).toMatchObject({
       container,
-      avatarUrl: '/avatars/woman.glb',
+      avatarUrl: '/avatars/maya.glb',
     });
     expect(library.options?.modelUrl).toMatch(/viseme-model.*\.bin/);
     expect(library.options?.modelUrl).not.toMatch(/^https?:/);

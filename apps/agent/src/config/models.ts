@@ -1,3 +1,5 @@
+import type { CharacterId } from '@open-lang/shared';
+
 /**
  * Default model of each Provider in Realtime mode. Chosen from the Provider's
  * docs, not the plugin defaults: several plugin defaults are deprecated.
@@ -21,11 +23,25 @@ export const DEFAULT_REALTIME_VOICE = {
   google: 'Kore',
 } as const;
 
-/** Each Provider's voice for a man's part in a role play. */
-export const MAN_VOICE = {
-  openai: 'cedar',
-  google: 'Puck',
-} as const;
+/**
+ * Each character's voice at each Provider, a woman's or a man's as the
+ * character is. The default character has none: it speaks with the configured
+ * voice. Every voice here works in Realtime mode and in text-to-speech.
+ */
+export const CHARACTER_VOICE: Readonly<
+  Record<
+    Exclude<CharacterId, 'maya'>,
+    { readonly openai: string; readonly google: string }
+  >
+> = {
+  freya: { openai: 'coral', google: 'Leda' },
+  sofia: { openai: 'shimmer', google: 'Aoede' },
+  eleanor: { openai: 'sage', google: 'Gacrux' },
+  zuri: { openai: 'alloy', google: 'Sulafat' },
+  kenji: { openai: 'cedar', google: 'Puck' },
+  arjun: { openai: 'ash', google: 'Charon' },
+  omar: { openai: 'echo', google: 'Algieba' },
+};
 
 /** Default speech-to-text model of each Provider in Pipeline mode. */
 export const DEFAULT_STT_MODEL = {

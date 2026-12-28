@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type CharacterId,
+  DEFAULT_CHARACTER,
+  LEARNER_BRIEF_VERSION,
+  type LearnerBrief,
   lessonContentSchema,
   type LessonMode,
   type LiveKitEnv,
@@ -37,7 +41,7 @@ export class RoomTokenService {
    * Issues a Room Token for a new Conversation of the User: a new room, the
    * User id as the participant identity, and a dispatch of the Agent whose
    * metadata is the User's learner brief, when there is something to tell. The
-   * client chooses only the `mode` and the lesson, so it can't join another
+   * client chooses only the `mode`, the lesson and the character, so it can't join another
    * room, pose as someone else, dispatch another agent or write the metadata.
    * The Conversation is recorded before the token is returned. A User's
    * earlier Conversations that were not processed yet are taken in the
@@ -47,6 +51,7 @@ export class RoomTokenService {
     user: User,
     mode: LessonMode = 'lesson',
     lessonId?: string,
+    character: CharacterId = user.character,
   ): Promise<RoomTokenResponse> {
     // A written lesson is read first: `404` leaves no Conversation behind.
     const lesson =
@@ -55,7 +60,14 @@ export class RoomTokenService {
         : undefined;
     const roomName = `conversation-${randomUUID()}`;
     await this.conversations.create(user, roomName, mode, lessonId);
-    const metadata = await this.briefMetadataOf(user, mode, lessonId, lesson);
+    const metadata = await this.briefMetadataOf(
+      user,
+      mode,
+      // The Agent takes the default one when it is told of none.
+      character === DEFAULT_CHARACTER ? {} : { character },
+      lessonId,
+      lesson,
+    );
     // Not awaited: the User does not wait for the model; it never rejects.
     void this.learner.processPending(user.id);
 
@@ -92,26 +104,30 @@ export class RoomTokenService {
 
   /**
    * The User's brief as the dispatch metadata, or undefined when it says
-   * nothing (no items and no focus) or could not be built: the Conversation goes ahead
-   * without it. Only the User id and the error's message (a database error,
+   * nothing (no items, no focus and no character). When it could not be built,
+   * the Conversation goes ahead with the character alone, or without a brief. Only the User id and the error's message (a database error,
    * which carries nothing the User learned) are logged, never the items.
    */
   private async briefMetadataOf(
     user: User,
     mode: LessonMode,
+    chosen: Pick<LearnerBrief, 'character'>,
     lessonId: string | undefined,
     lesson: UserLesson | undefined,
   ): Promise<string | undefined> {
+    const hasCharacter = chosen.character !== undefined;
     try {
       const focus = mode === 'lesson' ? undefined : mode;
       const brief = await this.learner.briefFor(user.id, new Date(), focus);
       const says =
         brief.items.length > 0 ||
         brief.focus === 'assessment' ||
+        hasCharacter ||
         lessonId !== undefined;
       return says
         ? JSON.stringify({
             ...brief,
+            ...chosen,
             ...(lessonId && { lessonId }),
             // The schema drops the id, which `lessonId` already carries.
             ...(lesson && { lesson: lessonContentSchema.parse(lesson) }),
@@ -123,7 +139,13 @@ export class RoomTokenService {
         userId: user.id,
         error: messageOf(error),
       });
-      return undefined;
+      return hasCharacter
+        ? JSON.stringify({
+            version: LEARNER_BRIEF_VERSION,
+            items: [],
+            ...chosen,
+          } satisfies LearnerBrief)
+        : undefined;
     }
   }
 }

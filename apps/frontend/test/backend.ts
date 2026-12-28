@@ -75,6 +75,13 @@ export function roomTokenLessons(): readonly string[] {
   return roomTokenLessonsAsked;
 }
 
+const roomTokenCharactersAsked: (string | null)[] = [];
+
+/** The character each Room Token request named, oldest first. */
+export function roomTokenCharacters(): readonly (string | null)[] {
+  return roomTokenCharactersAsked;
+}
+
 /** The backend's `/api` endpoints, as the browser sees them. */
 export const backend = setupServer(
   ...authHandlers,
@@ -89,6 +96,9 @@ export const backend = setupServer(
   http.post('/api/token', async ({ request }) => {
     roomTokenModesAsked.push(
       new URL(request.url).searchParams.get('mode') ?? 'lesson',
+    );
+    roomTokenCharactersAsked.push(
+      new URL(request.url).searchParams.get('character'),
     );
     const lessonId = new URL(request.url).searchParams.get('lessonId');
     if (lessonId !== null) {
@@ -124,6 +134,7 @@ export function resetBackend(): void {
   roomTokenBodies.length = 0;
   roomTokenModesAsked.length = 0;
   roomTokenLessonsAsked.length = 0;
+  roomTokenCharactersAsked.length = 0;
   resetAuthBackend();
   resetAdminBackend();
   resetConversationsBackend();

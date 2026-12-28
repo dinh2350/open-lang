@@ -59,4 +59,13 @@ describe('Learner brief contract', () => {
   it('fixes the limits of the spec', () => {
     expect(LEARNER_BRIEF_LIMITS).toEqual({ items: 40, bytes: 4096 });
   });
+
+  it('carries the character, and drops one it does not know', () => {
+    const brief = { version: 1, items: [item] };
+    const parse = (character: string) =>
+      parseLearnerBrief(JSON.stringify({ ...brief, character }));
+
+    expect(parse('kenji')?.character).toBe('kenji');
+    expect(parse('nobody')).toEqual(brief);
+  });
 });

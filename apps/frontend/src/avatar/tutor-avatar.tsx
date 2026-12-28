@@ -1,4 +1,5 @@
 import type { TalkingAvatar } from '@interviewflowai/talking-avatar';
+import type { CharacterId } from '@open-lang/shared';
 import type { AgentState, TrackReference } from '@livekit/components-react';
 import {
   type ReactElement,
@@ -9,7 +10,7 @@ import {
 } from 'react';
 import { AgentAura } from '@/aura/agent-aura';
 import { isSoftwareRenderer } from '@/aura/webgl-program';
-import { lookOf } from './look';
+import { backdropOf, modelOf } from './look';
 import './tutor-avatar.css';
 
 /** Whether this machine can draw a moving character without labouring. */
@@ -26,11 +27,14 @@ function hasGraphicsHardware(): boolean {
 export function TutorAvatar({
   state,
   audioTrack,
+  character: chosen,
   lessonId,
   onVoiceTaken,
 }: {
   readonly state: AgentState;
   readonly audioTrack: TrackReference | undefined;
+  /** Who teaches. */
+  readonly character: CharacterId;
   readonly lessonId: string | undefined;
   /**
    * Called with true once the character plays the voice itself, a moment late
@@ -43,7 +47,7 @@ export function TutorAvatar({
   const [character, setCharacter] = useState<TalkingAvatar | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const container = useRef<HTMLDivElement>(null);
-  const { model, backdrop } = lookOf(lessonId);
+  const model = modelOf(chosen);
 
   useEffect(() => {
     const element = container.current;
@@ -107,7 +111,7 @@ export function TutorAvatar({
           {...(isShown && {
             role: 'img',
             'aria-label': 'Giọng nói của Gia sư',
-            'data-backdrop': backdrop,
+            'data-backdrop': backdropOf(lessonId),
           })}
         >
           <div ref={container} className="tutor-avatar-figure" />

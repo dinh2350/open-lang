@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { characterIdSchema } from './characters.ts';
 import { NOTE_LIMITS } from './note.ts';
 import { lessonContentSchema } from './user-lessons.ts';
 
@@ -40,6 +41,11 @@ export const learnerBriefSchema = z.object({
   lessonId: z.string().min(1).optional(),
   /** A lesson written for the User, which the Agent has no catalog of. */
   lesson: lessonContentSchema.optional(),
+  /**
+   * Who teaches, when it is not the default character. One this version does
+   * not know is left out, so the rest of the brief is still read.
+   */
+  character: characterIdSchema.optional().catch(undefined),
 });
 
 export type LearnerBrief = z.infer<typeof learnerBriefSchema>;

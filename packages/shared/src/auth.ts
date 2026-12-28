@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { characterIdSchema } from './characters.ts';
 
 export const MINIMUM_PASSWORD_LENGTH = 12;
 
@@ -19,9 +20,20 @@ export const userSchema = z.object({
   id: z.string().min(1),
   email: z.string().min(1),
   role: roleSchema,
+  /** Who teaches them. */
+  character: characterIdSchema,
 });
 
 export type User = z.infer<typeof userSchema>;
+
+/** Body of a request by which a User chooses who teaches them. */
+export const changeCharacterRequestSchema = userSchema.pick({
+  character: true,
+});
+
+export type ChangeCharacterRequest = z.infer<
+  typeof changeCharacterRequestSchema
+>;
 
 /** Body of a register request: at least 12 characters, no composition rules. */
 export const registerRequestSchema = z.object({

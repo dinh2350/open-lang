@@ -1,6 +1,8 @@
-woman.glb is "Maya" and man.glb is "Kenji" from Talking Avatar
-(https://github.com/interviewflowai/talking-avatar), resized, and with stray
-dark spots removed from Maya's hair.
+The models (.glb) are Freya, Maya, Sofia, Eleanor, Zuri, Kenji, Arjun and Omar
+from Talking Avatar (https://github.com/interviewflowai/talking-avatar). They
+are resized, stray dark spots are removed from Maya's and Sofia's hair, and the
+clothes of Freya, Eleanor and Zuri are longer. The portraits (.webp) are
+pictures of these models.
 
 MIT License
 

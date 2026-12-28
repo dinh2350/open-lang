@@ -275,7 +275,7 @@ I'll have an update by noon. = Trưa nay mình cập nhật.
 * Xin người hỗ trợ
 
 @role-client-call | role-play | Khách đổi ý | Từ chối hoặc thương lượng khi khách đổi yêu cầu.
-? a client who wants a big new feature this week | The release is in three days. | man
+? a client who wants a big new feature this week | The release is in three days.
 I understand why you want this. = Mình hiểu vì sao anh chị muốn vậy.
 We can't add it to this release safely. = Đợt này thêm vào không an toàn.
 We could ship it two weeks later. = Bọn mình có thể phát hành sau hai tuần.
@@ -293,7 +293,7 @@ I'd love to hear more about the role. = Em muốn nghe thêm về vị trí này
 * Hỏi lại về vị trí
 
 @role-coffee | role-play | Chuyện bên máy cà phê | Trò chuyện tự nhiên với sếp nước ngoài.
-? a new manager from Australia, meeting the User at the coffee machine | The first week of the new manager. | man
+? a new manager from Australia, meeting the User at the coffee machine | The first week of the new manager.
 So, how are you settling in? = Anh đã quen việc chưa?
 It's been a busy week for us. = Tuần này bọn em bận lắm.
 Is this your first time in Vietnam? = Đây là lần đầu anh tới Việt Nam?

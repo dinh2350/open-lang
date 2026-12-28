@@ -2,6 +2,8 @@ export {
   ACCOUNT_LOCKED,
   accountLockedResponseSchema,
   authResponseSchema,
+  changeCharacterRequestSchema,
+  type ChangeCharacterRequest,
   errorResponseSchema,
   MINIMUM_PASSWORD_LENGTH,
   registerRequestSchema,
@@ -112,6 +114,13 @@ export {
   lessonSchema,
   type Lesson,
 } from './lessons.ts';
+export {
+  characterIdSchema,
+  type CharacterId,
+  characterName,
+  CHARACTERS,
+  DEFAULT_CHARACTER,
+} from './characters.ts';
 export {
   LESSON_GOAL_LIMIT,
   lessonContentSchema,

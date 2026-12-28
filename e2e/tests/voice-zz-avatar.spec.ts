@@ -16,40 +16,60 @@ function tutor(page: Page): Locator {
   return page.getByRole('img', { name: 'Giọng nói của Gia sư' });
 }
 
-for (const [lesson, backdrop, model] of [
-  ['meetings-progress', 'study', 'woman'],
-  ['role-coffee', 'cafe', 'man'],
-] as const) {
-  test(`the ${model} is drawn in the ${backdrop} for ${lesson}`, async ({
-    page,
-  }) => {
-    await pretendToHaveAGpu(page);
-    await registerAndOpenStart(page);
-    await page.goto(`/?lesson=${lesson}`);
-    const loaded = page.waitForResponse(`**/avatars/${model}.glb`);
-    const roomName = roomNameOfNextConversation(page);
-    await page.getByRole('button', { name: 'Bắt đầu' }).click();
-    await expect(
-      statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
-    ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });
+const start = (page: Page) => page.getByRole('button', { name: 'Bắt đầu' });
 
-    expect((await loaded).ok()).toBe(true);
-    await expect(tutor(page)).toHaveAttribute('data-backdrop', backdrop, {
-      timeout: AGENT_JOIN_TIMEOUT,
-    });
-    // The character plays the voice, so the room's own player is silent.
-    await expect
-      .poll(() =>
-        page
-          .locator('audio')
-          .evaluateAll((players) =>
-            players.map((player) => (player as HTMLAudioElement).volume),
-          ),
-      )
-      .toEqual([0]);
-    await saveScreen(page, `avatar-${model}`);
-    // Ends at once, so the character stops being drawn and the CPU settles.
-    await page.getByRole('button', { name: 'Kết thúc' }).click();
-    await expect(page).toHaveURL(`/conversations/${await roomName}`);
+test('the character chosen on the Start screen is kept, and teaches a role play too', async ({
+  page,
+}) => {
+  await pretendToHaveAGpu(page);
+  await registerAndOpenStart(page);
+  await expect(page.getByRole('radio', { name: 'Maya' })).toBeChecked();
+  const saved = page.waitForResponse('**/api/auth/me');
+  await page.getByRole('radio', { name: 'Zuri' }).click();
+  expect((await saved).ok()).toBe(true);
+  await saveScreen(page, 'character-chosen');
+
+  // Another page load: only the account remembers.
+  await page.goto('/?lesson=role-coffee');
+  await expect(page.getByRole('radio', { name: 'Zuri' })).toBeChecked();
+  await teaches(page, 'zuri', 'cafe');
+});
+
+test('Maya teaches in the study when nobody was chosen', async ({ page }) => {
+  await pretendToHaveAGpu(page);
+  await registerAndOpenStart(page);
+  await teaches(page, 'maya', 'study');
+});
+
+/** Starts the Conversation, sees the character in its place, and ends it. */
+async function teaches(
+  page: Page,
+  character: string,
+  backdrop: string,
+): Promise<void> {
+  const loaded = page.waitForResponse(`**/avatars/${character}.glb`);
+  const roomName = roomNameOfNextConversation(page);
+  await start(page).click();
+  await expect(
+    statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
+  ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });
+
+  expect((await loaded).ok()).toBe(true);
+  await expect(tutor(page)).toHaveAttribute('data-backdrop', backdrop, {
+    timeout: AGENT_JOIN_TIMEOUT,
   });
+  // The character plays the voice, so the room's own player is silent.
+  await expect
+    .poll(() =>
+      page
+        .locator('audio')
+        .evaluateAll((players) =>
+          players.map((player) => (player as HTMLAudioElement).volume),
+        ),
+    )
+    .toEqual([0]);
+  await saveScreen(page, `avatar-${character}`);
+  // Ends at once, so the character stops being drawn and the CPU settles.
+  await page.getByRole('button', { name: 'Kết thúc' }).click();
+  await expect(page).toHaveURL(`/conversations/${await roomName}`);
 }

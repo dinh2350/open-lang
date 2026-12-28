@@ -3,6 +3,7 @@ import { Stack } from '@astryxdesign/core/Stack';
 import type { LessonMode } from '@open-lang/shared';
 import type { Room } from 'livekit-client';
 import { useRef, useState } from 'react';
+import { type Tutor, useTutor } from '@/avatar/use-tutor';
 import { useHabit } from '@/habit/use-habit';
 import {
   type ConversationFailure,
@@ -51,6 +52,7 @@ export function ConversationPage({
   // a new Conversation from the last.
   const [attempt, setAttempt] = useState<number | null>(null);
   const [failure, setFailure] = useState<ConversationFailure | null>(null);
+  const tutor = useTutor();
   const [mode, setMode] = useState<LessonMode>('lesson');
   // Set from the press until the Conversation fails or ends, so a second
   // press cannot start a second Conversation, even before the next render.
@@ -88,6 +90,7 @@ export function ConversationPage({
         <ConversationSession
           key={attempt}
           mode={mode}
+          character={tutor.character}
           // A review and a level check are no lesson of the path.
           lesson={mode === 'lesson' ? lesson : undefined}
           room={room}
@@ -111,7 +114,7 @@ export function ConversationPage({
               title={failureMessages[failure]}
             />
           )}
-          <StartScreen lesson={lesson} onStart={start} />
+          <StartScreen tutor={tutor} lesson={lesson} onStart={start} />
         </Stack>
       )}
     </main>
@@ -120,11 +123,20 @@ export function ConversationPage({
 
 /** The Start panel with what is known of the Member's habit. */
 function StartScreen({
+  tutor,
   lesson,
   onStart,
 }: {
+  readonly tutor: Tutor;
   readonly lesson: ChosenLesson | undefined;
   readonly onStart: (mode: LessonMode) => void;
 }) {
-  return <StartPanel lesson={lesson} onStart={onStart} {...useHabit()} />;
+  return (
+    <StartPanel
+      tutor={tutor}
+      lesson={lesson}
+      onStart={onStart}
+      {...useHabit()}
+    />
+  );
 }

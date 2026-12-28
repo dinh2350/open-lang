@@ -23,14 +23,12 @@ export const lessonSchema = z.object({
   id: z.string().min(1),
   topic: z.enum(LESSON_TOPICS.map((topic) => topic.id)),
   /**
-   * Who the tutor plays and where, for a role play; both in English. A man's
-   * part says so: it is shown and spoken as a man.
+   * Who the tutor plays and where, for a role play; both in English.
    */
   role: z
     .object({
       character: z.string().min(1),
       scene: z.string().min(1),
-      voice: z.literal('man').optional(),
     })
     .optional(),
   title: z.string().min(1),
@@ -49,13 +47,13 @@ function lessonOfText(block: string): Lesson {
   const [head = '', ...lines] = block.split('\n');
   const [id, topic, title, goal] = head.slice(1).split(' | ');
   const roleLine = lines.find((line) => line.startsWith('? '));
-  const [character, scene, voice] = roleLine?.slice(2).split(' | ') ?? [];
+  const [character, scene] = roleLine?.slice(2).split(' | ') ?? [];
   return lessonSchema.parse({
     id,
     topic,
     title,
     goal,
-    ...(roleLine !== undefined && { role: { character, scene, voice } }),
+    ...(roleLine !== undefined && { role: { character, scene } }),
     sentences: lines
       .filter((line) => line.includes(' = '))
       .map((line) => {

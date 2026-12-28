@@ -421,4 +421,56 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(response.status).toBe(404);
     expect(await storedConversations()).toBe(0);
   });
+
+  const chooseKenji = () =>
+    prisma.user.update({
+      where: { id: signedIn.user.id },
+      data: { character: 'kenji' },
+    });
+
+  it('tells the Agent of the character the User chose', async () => {
+    await chooseKenji();
+
+    const { claims } = await requestRoomToken();
+
+    expect(briefOf(claims)).toEqual({
+      version: 1,
+      items: [],
+      character: 'kenji',
+    });
+  });
+
+  it('takes the character on the screen over the one saved', async () => {
+    await chooseKenji();
+
+    const response = await lessonRequest('lessonId=role-coffee&character=zuri');
+
+    const { participant_token } = roomTokenResponseSchema.parse(response.body);
+    expect(briefOf(await verifier.verify(participant_token))).toMatchObject({
+      character: 'zuri',
+      lessonId: 'role-coffee',
+    });
+  });
+
+  it('rejects an unknown character and records no Conversation', async () => {
+    const response = await lessonRequest('character=nobody');
+
+    expect(response.status).toBe(400);
+    expect(await storedConversations()).toBe(0);
+  });
+
+  it('keeps the character when building the brief fails', async () => {
+    await chooseKenji();
+    vi.spyOn(app.get(LearnerService), 'briefFor').mockRejectedValue(
+      new Error('db'),
+    );
+
+    const { claims } = await requestRoomToken();
+
+    expect(briefOf(claims)).toEqual({
+      version: 1,
+      items: [],
+      character: 'kenji',
+    });
+  });
 });

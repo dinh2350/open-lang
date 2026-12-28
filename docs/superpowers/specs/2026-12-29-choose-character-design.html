@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chọn nhân vật dạy</title>
+    <style>
+      body {
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font: 1rem/1.6 system-ui;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        padding: 0.4rem 0.7rem;
+        border: 1px solid #8886;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Chọn nhân vật dạy</h1>
+    <p>
+      Người học chọn một trong 8 nhân vật ngay tại màn hình chính. Lựa chọn được
+      lưu vào tài khoản. Nhân vật đó dạy mọi bài, với giọng và tên của mình.
+      Được duyệt ngày 2026-12-29.
+    </p>
+    <h2>Đã chốt</h2>
+    <ul>
+      <li>
+        Freya, Maya, Sofia, Eleanor, Zuri, Kenji, Arjun, Omar (Talking Avatar,
+        giấy phép MIT). Mặc định là Maya.
+      </li>
+      <li>Bấm là lưu ngay vào tài khoản, đổi máy vẫn giữ.</li>
+      <li>
+        Nhân vật đã chọn dạy cả bài đóng vai; bỏ quy tắc "bài đóng vai nam dùng
+        Kenji".
+      </li>
+      <li>
+        Màn hình chính chỉ dùng ảnh tĩnh; mô hình 3D chỉ tải khi vào học, từ web
+        của mình.
+      </li>
+    </ul>
+    <h2>Các cách đã cân nhắc</h2>
+    <table>
+      <tr>
+        <th>Cách</th>
+        <th>Được, mất</th>
+      </tr>
+      <tr>
+        <td>Lưu vào tài khoản (đã chọn)</td>
+        <td>Theo người học sang máy khác; cần thêm một cột trong database.</td>
+      </tr>
+      <tr>
+        <td>Lưu trong trình duyệt</td>
+        <td>Không đổi database; đổi máy là mất.</td>
+      </tr>
+    </table>
+    <h2>Cách hoạt động</h2>
+    <ul>
+      <li>
+        <code>PATCH /api/auth/me</code> nhận <code>{ character }</code>, chỉ
+        trong danh sách, và trả về User.
+      </li>
+      <li>
+        Khi bắt đầu học, trình duyệt gửi kèm nhân vật đang hiện
+        (<code>/api/token?character=</code>), nên bấm chọn rồi học ngay vẫn đúng
+        hình và giọng, kể cả khi lưu chưa xong. Không gửi thì dùng nhân vật đã
+        lưu.
+      </li>
+      <li>
+        Backend báo nhân vật cho Agent trong learner brief. Agent đổi giọng và
+        biết tên mình. Maya giữ giọng đã cấu hình trong môi trường.
+      </li>
+      <li>
+        Lưu thất bại: vẫn học được với nhân vật vừa chọn, và có dòng báo chưa
+        lưu được.
+      </li>
+    </ul>
+    <h2>Kiểm chứng</h2>
+    <ul>
+      <li>Chọn Kenji, tải lại trang: vẫn là Kenji.</li>
+      <li>Bắt đầu học, kể cả bài đóng vai: Kenji hiện ra.</li>
+      <li>Trên điện thoại, 8 nhân vật đều thấy và bấm được.</li>
+    </ul>
+  </body>
+</html>

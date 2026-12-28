@@ -1,5 +1,8 @@
 import {
   ACCOUNT_LOCKED,
+  changeCharacterRequestSchema,
+  type CharacterId,
+  DEFAULT_CHARACTER,
   registerRequestSchema,
   type Role,
   signInRequestSchema,
@@ -34,6 +37,7 @@ const authTokenExpiries = new Map<string, number>();
 const authTokenOwners = new Map<string, string>();
 const refreshTokens = new Map<string, RefreshToken>();
 const authRequests: string[] = [];
+const savedCharacters: CharacterId[] = [];
 let refreshes = 0;
 
 /**
@@ -48,7 +52,12 @@ export function backendHasUser(
   password: string,
   role: Role = 'member',
 ): User {
-  const user: User = { id: `user-${String(accounts.size + 1)}`, email, role };
+  const user: User = {
+    id: `user-${String(accounts.size + 1)}`,
+    email,
+    role,
+    character: DEFAULT_CHARACTER,
+  };
   accounts.set(email, { user, password, locked: false });
   return user;
 }
@@ -162,6 +171,11 @@ export function authRequestsReceived(): readonly string[] {
   return authRequests;
 }
 
+/** The characters the backend was asked to keep, oldest first. */
+export function charactersSaved(): readonly CharacterId[] {
+  return savedCharacters;
+}
+
 /** How many refresh requests the backend received. */
 export function refreshesRequested(): number {
   return refreshes;
@@ -212,6 +226,7 @@ export function resetAuthBackend(): void {
   authTokenOwners.clear();
   refreshTokens.clear();
   authRequests.length = 0;
+  savedCharacters.length = 0;
   refreshes = 0;
   refreshCookie = null;
 }
@@ -286,6 +301,21 @@ export const authHandlers = [
     current.revoked = true;
     current.rotated = true;
     return signedIn(account.user, 200);
+  }),
+  http.patch('/api/auth/me', async ({ request }) => {
+    const authorization = request.headers.get('Authorization');
+    const refusal = refusalOfAuthorization(authorization ?? '');
+    const account = accounts.get(emailOfAuthorization(authorization) ?? '');
+    if (refusal !== undefined || account === undefined) {
+      return refusal ?? errorResponse(401, 'Unauthorized');
+    }
+    const { character } = changeCharacterRequestSchema.parse(
+      await request.json(),
+    );
+    savedCharacters.push(character);
+    const user = { ...account.user, character };
+    accounts.set(user.email, { ...account, user });
+    return HttpResponse.json(user);
   }),
   http.post('/api/auth/sign-out', () => {
     const current =

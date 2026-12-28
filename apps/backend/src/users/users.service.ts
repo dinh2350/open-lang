@@ -1,4 +1,4 @@
-import type { Role, User, UserDetails } from '@open-lang/shared';
+import type { CharacterId, Role, User, UserDetails } from '@open-lang/shared';
 import {
   ConflictException,
   Injectable,
@@ -77,6 +77,11 @@ export class UsersService {
     readonly role?: Role;
   }): Promise<UserRecord> {
     return this.prisma.user.create({ data });
+  }
+
+  /** Keeps who teaches the User from now on. */
+  chooseCharacter(id: string, character: CharacterId): Promise<UserRecord> {
+    return this.prisma.user.update({ where: { id }, data: { character } });
   }
 
   /** Every User, oldest first. */

@@ -1,4 +1,4 @@
-import type { LessonMode } from '@open-lang/shared';
+import type { CharacterId, LessonMode } from '@open-lang/shared';
 import {
   RoomAudioRenderer,
   SessionProvider,
@@ -40,6 +40,8 @@ interface ConversationSessionProps {
   readonly lesson?: ChosenLesson;
   /** The kind of Conversation the Member asked for. */
   readonly mode: LessonMode;
+  /** Who teaches; the Conversation keeps the one it started with. */
+  readonly character: CharacterId;
   /** The LiveKit Room the Conversation connects through. */
   readonly room: Room;
   /**
@@ -84,13 +86,15 @@ export function ConversationSession({
   room,
   mode,
   lesson,
+  character: chosen,
   agentJoinTimeoutMilliseconds,
   onFailed,
   onEnded,
 }: ConversationSessionProps) {
   const { authorizedFetch } = useAuth();
+  const [character] = useState(chosen);
   const [roomTokenSource] = useState(() =>
-    createRoomTokenSource(authorizedFetch, mode, lesson?.id),
+    createRoomTokenSource(authorizedFetch, mode, lesson?.id, character),
   );
   const session = useSession(roomTokenSource, {
     room,
@@ -198,6 +202,7 @@ export function ConversationSession({
             <TutorAvatar
               state={agent.state}
               audioTrack={agent.microphoneTrack}
+              character={character}
               lessonId={lesson?.id}
               onVoiceTaken={setIsVoiceTaken}
             />

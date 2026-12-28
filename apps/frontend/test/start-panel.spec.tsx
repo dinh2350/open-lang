@@ -8,7 +8,13 @@ function renderStartPanel(
   props: Partial<ComponentProps<typeof StartPanel>> = {},
 ) {
   const onStart = vi.fn();
-  render(<StartPanel onStart={onStart} {...props} />);
+  render(
+    <StartPanel
+      onStart={onStart}
+      tutor={{ character: 'maya', choose: vi.fn(), hasSaveFailed: false }}
+      {...props}
+    />,
+  );
   return { onStart };
 }
 
@@ -16,7 +22,7 @@ const press = (name: string) =>
   userEvent.click(screen.getByRole('button', { name }));
 
 describe('StartPanel', () => {
-  it('StartPanel shows Bắt đầu and no pickers', () => {
+  it('StartPanel shows Bắt đầu, and no picker but the one of the character', () => {
     renderStartPanel();
 
     expect(
@@ -30,7 +36,7 @@ describe('StartPanel', () => {
     expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Ôn lại' })).toBeNull();
     expect(screen.queryByText(/Chuỗi ngày học/)).toBeNull();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.getAllByRole('group')).toHaveLength(1);
     expect(screen.queryByText(/Tình huống/i)).toBeNull();
     expect(screen.queryByText(/tốc độ/i)).toBeNull();
   });

@@ -1,4 +1,5 @@
 import {
+  type CharacterId,
   type LessonMode,
   type RoomTokenRequest,
   roomTokenResponseSchema,
@@ -14,10 +15,12 @@ export function createRoomTokenSource(
   authorizedFetch: AuthorizedFetch,
   mode: LessonMode = 'lesson',
   lessonId?: string,
+  character?: CharacterId,
 ) {
   const query = new URLSearchParams({
     ...(mode !== 'lesson' && { mode }),
     ...(lessonId !== undefined && { lessonId }),
+    ...(character !== undefined && { character }),
   }).toString();
   const path = query === '' ? '/api/token' : `/api/token?${query}`;
   return TokenSource.custom(() => requestRoomToken(authorizedFetch, path));
@@ -27,7 +30,8 @@ export function createRoomTokenSource(
  * Gets a Room Token from the backend's standard token endpoint, with the
  * User's Auth Token. The backend chooses the room, the participant identity
  * and the Agent dispatch itself, so the request carries no field. The User's
- * choices, the kind of Conversation and the lesson, go in the query of `path`.
+ * choices, the kind of Conversation, the lesson and the character, go in the
+ * query of `path`.
  */
 async function requestRoomToken(
   authorizedFetch: AuthorizedFetch,
