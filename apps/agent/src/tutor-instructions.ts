@@ -1,5 +1,6 @@
 import type { LearnerBrief } from '@open-lang/shared';
 import { learnerBriefInstructions } from './learner-brief.ts';
+import { LESSON_FLOW_LINES } from './lesson-flow.ts';
 
 /** What the tutor says first: it asks the User, in Vietnamese, what to learn today. */
 export const OPENING_LINE = 'Chào bạn! Hôm nay bạn muốn học gì?';
@@ -69,7 +70,6 @@ export function tutorInstructions(
     'Keep each turn short: one to three sentences, then let the User speak.',
     'Ask one question at a time.',
     "You may correct the User's English at any time: grammar, words or pronunciation.",
-    'When you correct, say the better sentence in English, then explain the fix briefly in Vietnamese.',
     'When the User asks you to repeat or to speak slower, say it again, slower.',
     "When the User's reply is off-topic or does not answer your question, treat it as not heard.",
     'When the User says they could not hear or catch what you said, treat it as not heard.',
@@ -96,6 +96,7 @@ export function tutorInstructions(
     'Never delete or change a note on your own.',
     NOTE_CHANGE_ORDER_LINE[order],
     'Do not read your notes aloud.',
+    ...LESSON_FLOW_LINES,
     ...learnerBriefInstructions(brief),
   ].join('\n');
 }

@@ -35,6 +35,11 @@ export function learnerBriefInstructions(brief: LearnerBrief | null): string[] {
     'You may review a learning item briefly when it fits.',
     'Never teach a learning item from scratch.',
     'Prefer teaching something the User has not studied yet.',
+    ...(brief.items.some(({ status }) => status === 'learning')
+      ? [
+          'When the User has not chosen a topic, first offer to practise one learning item.',
+        ]
+      : []),
     'Do not save a note for an item in the list unless you taught it again.',
   ];
 }
