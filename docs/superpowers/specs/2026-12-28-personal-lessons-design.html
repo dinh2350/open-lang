@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Đợt 6: học theo chính bạn</title>
+    <style>
+      body {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Đợt 6: học theo chính bạn</h1>
+    <p>
+      Đã duyệt 2026-12-28 (“OK làm hết các tính năng mà chúng ta đã research”).
+    </p>
+    <h2>Tóm tắt</h2>
+    <p>
+      Model soạn bài riêng từ mục tiêu bạn gõ và những mục bạn hay quên. Trang
+      “Đã học” có thêm phần Tiến độ tính từ dữ liệu đã lưu. Cần để ý: chất lượng
+      bài soạn chưa được thử với model thật.
+    </p>
+    <h2>Các cách làm</h2>
+    <ul>
+      <li>
+        <b>Chọn:</b> bài lưu trong database, soạn một lần, xem trước được. Soạn
+        ngay trong buổi học thì không xem trước được và khó kiểm.
+      </li>
+      <li>
+        <b>Chọn:</b> tiến độ tính bằng truy vấn. Nhờ model viết nhận xét dài thì
+        tốn tiền và không kiểm được.
+      </li>
+    </ul>
+    <h2>Thiết kế</h2>
+    <ul>
+      <li>
+        “Bài của tôi” ở trang Lộ trình: ô mục tiêu (tối đa 200 ký tự, để trống
+        được), nút “Soạn bài”, danh sách bài kèm câu mẫu, “Học bài này”, “Xoá”.
+      </li>
+      <li>Tối đa 20 bài mỗi người. Bài của người khác là không tồn tại.</li>
+      <li>Bài soạn sai khuôn (3–6 câu, 2–3 nhiệm vụ) bị từ chối, không lưu.</li>
+      <li>
+        Agent nhận nội dung bài trong metadata do backend viết; chữ trong bài
+        nằm trên một dòng mỗi mục.
+      </li>
+      <li>
+        Tiến độ: 8 tuần gần nhất (số buổi, số phút bạn nói), và các mục hay quên
+        nhất.
+      </li>
+    </ul>
+    <h2>Không làm</h2>
+    <p>Chia sẻ bài cho người khác; sửa từng câu của bài (xoá rồi soạn lại).</p>
+  </body>
+</html>

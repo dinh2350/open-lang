@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Đợt 7: hỗ trợ khi học</title>
+    <style>
+      body {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Đợt 7: hỗ trợ khi học</h1>
+    <p>
+      Đã duyệt 2026-12-28 (“OK làm hết các tính năng mà chúng ta đã research”).
+    </p>
+    <h2>Thiết kế</h2>
+    <ul>
+      <li>
+        Mỗi câu của gia sư có “Dịch” (model dịch sang tiếng Việt, tối đa 600 ký
+        tự) và “Nghe lại” (giọng đọc của trình duyệt, không phải giọng gia sư).
+      </li>
+      <li>
+        “Tập câu này” mở thẻ câu: chữ sáng dần theo những gì bạn đọc. Web tự so
+        với lời được chép lại, <b>không nhờ model gọi công cụ</b> (cách đó chỉ
+        đúng 7/10).
+      </li>
+      <li>Đố ghép cặp: ghép 4 câu tiếng Anh với 4 nghĩa.</li>
+    </ul>
+    <h2>Không làm ở đợt này</h2>
+    <p>Kho 1.000 từ: là nội dung, soạn và duyệt cùng đợt 8.</p>
+    <h2>Cần để ý</h2>
+    <p>
+      Thẻ câu so chữ, không chấm phát âm: model nghe có thể tự sửa chữ bạn đọc
+      sai.
+    </p>
+  </body>
+</html>
