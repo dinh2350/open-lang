@@ -38,7 +38,7 @@ const DEFAULT_INGEST_QUEUE_PREFIX = 'open-lang';
     // sign-in, each to 5 requests a minute per IP, to slow password guessing.
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: minutes(1), limit: 5 }],
-      errorMessage: 'Too many attempts. Wait a minute, then try again.',
+      errorMessage: 'Bạn thử quá nhiều lần. Hãy đợi một phút rồi thử lại.',
     }),
   ],
 })

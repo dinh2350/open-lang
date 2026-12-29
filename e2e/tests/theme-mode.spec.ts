@@ -20,11 +20,11 @@ test('a person turns on dark mode on the sign-in page, and it survives a reload'
   page,
 }) => {
   await page.goto('/sign-in');
-  await page.getByRole('switch', { name: 'Dark mode' }).click();
+  await page.getByRole('switch', { name: 'Nền tối' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expectPagePainted(page, 'dark');
   await page.reload();
-  await expect(page.getByRole('switch', { name: 'Dark mode' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Nền tối' })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expectPagePainted(page, 'dark');
 });
@@ -34,9 +34,7 @@ test.describe('a first visit follows the device', () => {
     test.use({ colorScheme: 'dark' });
     test('a first visit follows a device set to dark', async ({ page }) => {
       await page.goto('/sign-in');
-      await expect(
-        page.getByRole('switch', { name: 'Dark mode' }),
-      ).toBeChecked();
+      await expect(page.getByRole('switch', { name: 'Nền tối' })).toBeChecked();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expectPagePainted(page, 'dark');
     });
@@ -46,7 +44,7 @@ test.describe('a first visit follows the device', () => {
     test('a first visit follows a device set to light', async ({ page }) => {
       await page.goto('/sign-in');
       await expect(
-        page.getByRole('switch', { name: 'Dark mode' }),
+        page.getByRole('switch', { name: 'Nền tối' }),
       ).not.toBeChecked();
       await expectPagePainted(page, 'light');
     });

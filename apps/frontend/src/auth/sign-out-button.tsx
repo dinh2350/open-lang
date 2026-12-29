@@ -15,7 +15,7 @@ export function SignOutButton() {
   return (
     <>
       <Button
-        label="Sign out"
+        label="Đăng xuất"
         variant="ghost"
         isDisabled={request.isPending}
         onClick={() => {
@@ -27,7 +27,7 @@ export function SignOutButton() {
           className="sign-out-error"
           status="error"
           role="alert"
-          title="Couldn't sign out. Try again."
+          title="Chưa đăng xuất được. Hãy thử lại."
         />
       )}
     </>

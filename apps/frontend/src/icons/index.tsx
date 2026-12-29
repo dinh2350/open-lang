@@ -106,3 +106,142 @@ export function AssessmentIcon(props: IconProps): ReactElement {
     </LineIcon>
   );
 }
+
+/** A house: the Start screen. */
+export function HomeIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" />
+      <path d="M9.5 20.5V14h5v6.5" />
+    </LineIcon>
+  );
+}
+
+/** A winding road between two stops: the learning path. */
+export function PathIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <circle cx="6" cy="19" r="2.25" />
+      <circle cx="18" cy="5" r="2.25" />
+      <path d="M8.25 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.75" />
+    </LineIcon>
+  );
+}
+
+/** A clock turned back: past Conversations. */
+export function HistoryIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" />
+      <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
+    </LineIcon>
+  );
+}
+
+/** Rising bars: what was learned. */
+export function ProgressIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M5 20v-6M12 20V9M19 20V4" />
+    </LineIcon>
+  );
+}
+
+/** A flame: days of study in a row. */
+export function FlameIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10.5 9 10 6 12 3z" />
+    </LineIcon>
+  );
+}
+
+/** Two speech bubbles: a talk. */
+export function ChatIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M14 4H5a2 2 0 0 0-2 2v10l3.5-3H14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
+      <path d="M19 9a2 2 0 0 1 2 2v9l-3.5-3H11a2 2 0 0 1-1.7-1" />
+    </LineIcon>
+  );
+}
+
+/** Two arrows in a loop: say it again. */
+export function RepeatIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M17 3l3.5 3.5L17 10" />
+      <path d="M3.5 11.5v-1a4 4 0 0 1 4-4h13M7 21l-3.5-3.5L7 14" />
+      <path d="M20.5 12.5v1a4 4 0 0 1-4 4h-13" />
+    </LineIcon>
+  );
+}
+
+/** Headphones: listening. */
+export function ListenIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+      <path d="M4 14.5h2.5a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zM20 14.5h-2.5a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h.5a2 2 0 0 0 2-2z" />
+    </LineIcon>
+  );
+}
+
+/** A target: a level check. */
+export function LevelIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="0.75" />
+    </LineIcon>
+  );
+}
+
+/** A question mark in a circle: a quiz. */
+export function QuizIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.45-1.2.9-1.2 1.8M12 16.5v.01" />
+    </LineIcon>
+  );
+}
+
+/** Arrows pointing back: say it slower. */
+export function SlowIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M11.5 6L5 12l6.5 6zM19 6l-6.5 6 6.5 6z" />
+    </LineIcon>
+  );
+}
+
+/** A square in a circle: stop the lesson. */
+export function EndIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.25 9.25h5.5v5.5h-5.5z" />
+    </LineIcon>
+  );
+}
+
+/** A check mark: done. */
+export function DoneIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </LineIcon>
+  );
+}
+
+/** Two people: the Users an Admin manages. */
+export function UsersIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.9a3.5 3.5 0 0 1 0 6.2M18 14.3a6.5 6.5 0 0 1 3.5 5.7" />
+    </LineIcon>
+  );
+}

@@ -44,6 +44,14 @@ async function openAssessment(): Promise<HTMLElement> {
   return screen.getByRole('tabpanel', { name: 'Gia sư đánh giá' });
 }
 
+/** The numbers of Trôi chảy, each with what it counts. */
+function fluencyIn(panel: HTMLElement): (string | null)[] {
+  const fluency = within(panel).getByRole('region', { name: 'Trôi chảy' });
+  return within(fluency)
+    .getAllByRole('listitem')
+    .map((number) => number.textContent);
+}
+
 describe('The sentences of the lesson', () => {
   const sentences = () =>
     screen.findByRole('region', { name: 'Câu mẫu của bài' });
@@ -210,7 +218,7 @@ describe('Report page', () => {
       within(level)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Diễn đạt 3/5', 'Từ vựng 4/5', 'Ngữ pháp 2/5']);
+    ).toEqual(['3/5Diễn đạt', '4/5Từ vựng', '2/5Ngữ pháp']);
   });
 
   it('leaves out Làm tốt and Cần cải thiện when their lists are empty', async () => {
@@ -337,9 +345,12 @@ describe('Report page', () => {
 
     const panel = await openAssessment();
 
-    expect(panel).toHaveTextContent(
-      '— từ/phút · bạn nói 42% thời gian · từ đệm khoảng 3 (ước lượng) · lượt dài nhất — giây',
-    );
+    expect(fluencyIn(panel)).toEqual([
+      '—từ/phút',
+      '42%thời gian bạn nói',
+      '3từ đệm (ước lượng)',
+      '—giây, lượt dài nhất',
+    ]);
   });
 
   it('shows the fluency line with every number', async () => {
@@ -347,9 +358,12 @@ describe('Report page', () => {
 
     const panel = await openAssessment();
 
-    expect(panel).toHaveTextContent(
-      '96 từ/phút · bạn nói 42% thời gian · từ đệm khoảng 3 (ước lượng) · lượt dài nhất 12 giây',
-    );
+    expect(fluencyIn(panel)).toEqual([
+      '96từ/phút',
+      '42%thời gian bạn nói',
+      '3từ đệm (ước lượng)',
+      '12giây, lượt dài nhất',
+    ]);
   });
 
   it('says the Conversation was not found when the backend answers 404', async () => {

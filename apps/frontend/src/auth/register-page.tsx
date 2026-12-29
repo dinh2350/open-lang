@@ -9,13 +9,13 @@ import { CredentialsForm } from './credentials-form';
 export function RegisterPage() {
   return (
     <CredentialsForm
-      action="Register"
+      action="Đăng ký"
       schema={registerRequestSchema}
       send={register}
       passwordAutoComplete="new-password"
-      passwordHint={`At least ${String(MINIMUM_PASSWORD_LENGTH)} characters.`}
+      passwordHint={`Ít nhất ${String(MINIMUM_PASSWORD_LENGTH)} ký tự.`}
     >
-      Already registered? <Link href="/sign-in">Sign in</Link>
+      Đã có tài khoản? <Link href="/sign-in">Đăng nhập</Link>
     </CredentialsForm>
   );
 }

@@ -52,7 +52,7 @@ describe('Staying signed in', () => {
     reloadApp('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
   });
 
@@ -62,7 +62,7 @@ describe('Staying signed in', () => {
     renderApp('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
   });
 
@@ -94,7 +94,7 @@ describe('Staying signed in', () => {
     await userEvent.click(await startButton());
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
     expect(refreshesRequested() - refreshesBefore).toBe(1);
     // The session's own request and the one that starts it share one refresh,

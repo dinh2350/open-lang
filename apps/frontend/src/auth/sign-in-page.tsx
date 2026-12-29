@@ -12,13 +12,13 @@ export function SignInPage() {
   const { accountLockedMessage } = useAuth();
   return (
     <CredentialsForm
-      action="Sign in"
+      action="Đăng nhập"
       schema={signInRequestSchema}
       send={signIn}
       passwordAutoComplete="current-password"
       initialError={accountLockedMessage}
     >
-      No account yet? <Link href="/register">Register</Link>
+      Chưa có tài khoản? <Link href="/register">Đăng ký</Link>
     </CredentialsForm>
   );
 }

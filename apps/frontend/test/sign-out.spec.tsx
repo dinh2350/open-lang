@@ -13,17 +13,17 @@ describe('Signing out', () => {
   it('signs the User out: they land on sign-in, and a reload keeps them signed out', async () => {
     await signInAs('ada@example.test');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Sign out' }),
+      screen.queryByRole('button', { name: 'Đăng xuất' }),
     ).not.toBeInTheDocument();
     reloadApp('/');
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
   });
 
@@ -33,9 +33,9 @@ describe('Signing out', () => {
     await userEvent.click(await startButton());
     await findStatusMessage();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
 
-    await screen.findByRole('heading', { name: 'Sign in' });
+    await screen.findByRole('heading', { name: 'Đăng nhập' });
     await waitFor(() => {
       expect(liveKit.room.state).toBe(ConnectionState.Disconnected);
     });
@@ -50,10 +50,10 @@ describe('Signing out', () => {
     );
     await signInAs('ada@example.test');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't sign out. Try again.",
+      'Chưa đăng xuất được. Hãy thử lại.',
     );
     expect(
       screen.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),

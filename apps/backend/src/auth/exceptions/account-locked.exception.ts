@@ -7,7 +7,7 @@ import { ForbiddenException } from '@nestjs/common';
  */
 export class AccountLockedException extends ForbiddenException {
   constructor() {
-    super('Your account is locked. Ask an Admin to unlock it.', {
+    super('Tài khoản của bạn đang bị khoá. Hãy nhờ Admin mở khoá.', {
       errorCode: ACCOUNT_LOCKED,
     });
   }

@@ -127,7 +127,7 @@ test('a level check ends with three scores in the Report', async ({ page }) => {
   await page.getByRole('tab', { name: 'Gia sư đánh giá' }).click();
 
   const level = page.getByRole('region', { name: 'Trình độ' });
-  await expect(level).toContainText('Diễn đạt 3/5', { timeout: 20_000 });
-  await expect(level).toContainText('Ngữ pháp 3/5');
+  await expect(level).toContainText('3/5Diễn đạt', { timeout: 20_000 });
+  await expect(level).toContainText('3/5Ngữ pháp');
   await saveScreen(page, 'level');
 });

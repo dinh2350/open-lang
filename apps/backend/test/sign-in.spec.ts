@@ -64,7 +64,7 @@ describe('POST /api/auth/sign-in', () => {
 
     expect(wrongPassword.status).toBe(401);
     expect(errorResponseSchema.parse(wrongPassword.body).message).toBe(
-      'Wrong email or password.',
+      'Sai email hoặc mật khẩu.',
     );
     expect(unknownEmail.status).toBe(401);
     expect(unknownEmail.body).toEqual(wrongPassword.body);
@@ -75,7 +75,7 @@ describe('POST /api/auth/sign-in', () => {
 
     expect(response.status).toBe(400);
     expect(errorResponseSchema.parse(response.body).message).toEqual([
-      'password: Enter your password.',
+      'password: Hãy nhập mật khẩu.',
     ]);
   });
 });

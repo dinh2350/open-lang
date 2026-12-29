@@ -1,0 +1,19 @@
+/* What went well beside what to work on, one under the other on a phone. */
+.report-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--spacing-4);
+}
+
+.report-card {
+  padding: var(--spacing-5);
+  border-radius: 1.25rem;
+}
+
+.report-card[data-tone='good'] {
+  background-color: light-dark(#e6f6ec, #14291e);
+}
+
+.report-card[data-tone='work'] {
+  background-color: light-dark(#fff0e4, #332012);
+}

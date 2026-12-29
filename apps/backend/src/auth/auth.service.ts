@@ -19,7 +19,7 @@ import type {
 import { AccountLockedException } from './exceptions/account-locked.exception.js';
 
 /** The same for a wrong email and a wrong password, so it reveals neither. */
-const WRONG_CREDENTIALS = 'Wrong email or password.';
+const WRONG_CREDENTIALS = 'Sai email hoặc mật khẩu.';
 
 /** The only unique column a new User can clash on is the email. */
 function isUniqueConstraintViolation(error: unknown): boolean {
@@ -50,7 +50,7 @@ export class AuthService {
       .create({ email: request.email, passwordHash })
       .catch((error: unknown) => {
         throw isUniqueConstraintViolation(error)
-          ? new ConflictException('An account with this email already exists.')
+          ? new ConflictException('Email này đã có tài khoản.')
           : error;
       });
     return this.signedIn(

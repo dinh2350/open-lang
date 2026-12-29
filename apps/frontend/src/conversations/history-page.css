@@ -1,0 +1,27 @@
+/* What the lesson was, over when it was; both open its Report. */
+.history-link {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.history-title {
+  font-weight: 700;
+}
+
+.history-link time {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* A phone shows what and how long; the Report says the rest. */
+@media (max-width: 639px) {
+  .history-card tr > :last-child {
+    display: none;
+  }
+
+  .history-card tr > * {
+    padding-inline: var(--spacing-2);
+  }
+}

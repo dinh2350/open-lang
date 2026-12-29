@@ -1,6 +1,10 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Stack } from '@astryxdesign/core/Stack';
-import { DEFAULT_PATH, type LessonMode } from '@open-lang/shared';
+import {
+  DEFAULT_PATH,
+  type LessonMode,
+  lessonsOfPath,
+} from '@open-lang/shared';
 import type { Room } from 'livekit-client';
 import { useRef, useState } from 'react';
 import { type Tutor, useTutor } from '@/avatar/use-tutor';
@@ -96,7 +100,7 @@ export function ConversationPage({
   }
 
   // The running Conversation fills the screen itself; the Start panel, and
-  // the alert of a Conversation that failed, are centred.
+  // the alert of a Conversation that failed, are a page.
   return (
     <main>
       {attempt !== null && (
@@ -112,14 +116,7 @@ export function ConversationPage({
         />
       )}
       {(attempt === null || failure !== null) && (
-        <Stack
-          className="start-screen"
-          align="center"
-          justify="center"
-          gap={6}
-          padding={6}
-          minHeight="100%"
-        >
+        <Stack className="start-screen" align="center" gap={6}>
           {failure !== null && (
             <Banner
               status="error"
@@ -158,6 +155,7 @@ function StartScreen({
   const { next, isLoading } = useNextLesson(path);
   const { history } = useLessonHistory();
   const toStart = lesson ?? (next === 'all-done' ? undefined : next);
+  const lessons = lessonsOfPath(path);
   const isAsking = isUnchosen && lesson === undefined && !isLessonLoading;
   return (
     <StartPanel
@@ -178,6 +176,11 @@ function StartScreen({
       next={next}
       saidSoFar={toStart && history.saidSoFar(toStart.id)}
       isLoading={isLessonLoading || (lesson === undefined && isLoading)}
+      pathProgress={{
+        title: path.title,
+        done: lessons.filter(({ id }) => history.done.has(id)).length,
+        of: lessons.length,
+      }}
       {...useHabit()}
     />
   );

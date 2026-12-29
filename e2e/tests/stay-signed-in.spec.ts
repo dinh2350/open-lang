@@ -7,7 +7,7 @@ test('a User stays signed in across a reload, and once they sign out a reload ke
   const conversationPage = page.getByRole('heading', {
     name: 'Gia sư tiếng Anh của bạn',
   });
-  const signInPage = page.getByRole('heading', { name: 'Sign in' });
+  const signInPage = page.getByRole('heading', { name: 'Đăng nhập' });
   await page.goto('/');
   await registerNewUser(page);
   await expect(conversationPage).toBeVisible();
@@ -17,7 +17,7 @@ test('a User stays signed in across a reload, and once they sign out a reload ke
 
   await expect(conversationPage).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(signInPage).toBeVisible();
   await page.goto('/');
 

@@ -16,11 +16,9 @@ import { startButton } from './start-button';
 describe('Registering', () => {
   it('registers a new person, who is signed in and lands on the Conversation page', async () => {
     renderApp('/');
-    await userEvent.click(
-      await screen.findByRole('link', { name: 'Register' }),
-    );
+    await userEvent.click(await screen.findByRole('link', { name: 'Đăng ký' }));
 
-    await submitCredentials('ada@example.test', PASSWORD, 'Register');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng ký');
 
     expect(
       await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
@@ -37,10 +35,10 @@ describe('Registering', () => {
   it('asks for a password of at least 12 characters before sending anything', async () => {
     renderApp('/register');
 
-    await submitCredentials('ada@example.test', 'abcdefghijk', 'Register');
+    await submitCredentials('ada@example.test', 'abcdefghijk', 'Đăng ký');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Use at least 12 characters for your password.',
+      'Mật khẩu cần ít nhất 12 ký tự.',
     );
     expect(authRequestsReceived()).toEqual([]);
   });
@@ -48,10 +46,10 @@ describe('Registering', () => {
   it('asks for a valid email before sending anything', async () => {
     renderApp('/register');
 
-    await submitCredentials('ada.example.test', PASSWORD, 'Register');
+    await submitCredentials('ada.example.test', PASSWORD, 'Đăng ký');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Enter a valid email address.',
+      'Hãy nhập đúng địa chỉ email.',
     );
     expect(authRequestsReceived()).toEqual([]);
   });
@@ -60,12 +58,12 @@ describe('Registering', () => {
     backendHasUser('ada@example.test', PASSWORD);
     renderApp('/register');
 
-    await submitCredentials('ada@example.test', PASSWORD, 'Register');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng ký');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'An account with this email already exists.',
+      'Email này đã có tài khoản.',
     );
-    expect(screen.getByRole('heading', { name: 'Register' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Đăng ký' })).toBeVisible();
   });
 
   it('disables the Register button while the request is pending, so a second click sends nothing', async () => {
@@ -81,15 +79,15 @@ describe('Registering', () => {
         return HttpResponse.json(
           {
             statusCode: 409,
-            message: 'An account with this email already exists.',
+            message: 'Email này đã có tài khoản.',
           },
           { status: 409 },
         );
       }),
     );
     renderApp('/register');
-    await submitCredentials('ada@example.test', PASSWORD, 'Register');
-    const button = screen.getByRole('button', { name: 'Register' });
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng ký');
+    const button = screen.getByRole('button', { name: 'Đăng ký' });
 
     await waitFor(() => {
       expect(button).toHaveAttribute('aria-disabled', 'true');
@@ -99,7 +97,7 @@ describe('Registering', () => {
 
     answer();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'An account with this email already exists.',
+      'Email này đã có tài khoản.',
     );
     expect(registerRequests).toBe(1);
     expect(button).not.toHaveAttribute('aria-disabled', 'true');
@@ -108,10 +106,10 @@ describe('Registering', () => {
   it('links back to sign-in', async () => {
     renderApp('/register');
 
-    await userEvent.click(screen.getByRole('link', { name: 'Sign in' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Đăng nhập' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
   });
 });

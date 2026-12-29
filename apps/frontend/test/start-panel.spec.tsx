@@ -1,5 +1,5 @@
 import { LESSONS } from '@open-lang/shared';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -164,9 +164,7 @@ describe('StartPanel', () => {
   it('suggests a level check to someone who has had no lesson', () => {
     renderStartPanel({ isNew: true });
 
-    expect(
-      screen.getByText('Mới bắt đầu? Hãy kiểm tra trình độ trước.'),
-    ).toBeVisible();
+    expect(screen.getByText('Mới bắt đầu? Làm bài này trước')).toBeVisible();
   });
 
   it('shows the points earned', () => {
@@ -174,5 +172,45 @@ describe('StartPanel', () => {
 
     expect(screen.getByText('Chuỗi ngày học: 2 ngày · 33 XP')).toBeVisible();
     expect(screen.queryByText(/Mới bắt đầu/)).toBeNull();
+  });
+
+  it('links to what can be done without speaking', () => {
+    renderStartPanel();
+
+    const others = screen.getByRole('region', { name: 'Thực hành thêm' });
+    expect(
+      within(others)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/listening', '/words', '/quiz', '/chat']);
+  });
+
+  it('shows the days of this week with a lesson', () => {
+    renderStartPanel({
+      week: [
+        { label: 'T2', isStudied: true, isToday: false },
+        { label: 'T3', isStudied: false, isToday: true },
+      ],
+    });
+
+    const days = within(
+      screen.getByRole('list', { name: 'Tuần này' }),
+    ).getAllByRole('listitem');
+    expect(days.map((day) => day.textContent)).toEqual([
+      'T2: đã học',
+      'T3: chưa học',
+    ]);
+  });
+
+  it('shows how far the path is', () => {
+    renderStartPanel({
+      pathProgress: { title: 'Tiếng Anh văn phòng', done: 3, of: 72 },
+    });
+
+    const path = screen.getByRole('region', { name: 'Tiếng Anh văn phòng' });
+    expect(within(path).getByText('3/72 bài đã xong')).toBeVisible();
+    expect(
+      within(path).getByRole('link', { name: 'Xem tất cả bài' }),
+    ).toHaveAttribute('href', '/lessons');
   });
 });

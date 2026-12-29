@@ -18,7 +18,7 @@ describe('Signing in', () => {
     renderApp('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Bắt đầu' }),
@@ -29,7 +29,7 @@ describe('Signing in', () => {
     backendHasUser('ada@example.test', PASSWORD);
     renderApp('/');
 
-    await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng nhập');
 
     expect(
       await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
@@ -40,7 +40,7 @@ describe('Signing in', () => {
     backendHasUser('ada@example.test', PASSWORD);
     const liveKit = createUnconnectedRoom();
     renderApp('/sign-in', liveKit.room);
-    await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng nhập');
 
     await userEvent.click(await startButton());
     await findStatusMessage();
@@ -58,13 +58,13 @@ describe('Signing in', () => {
     await submitCredentials(
       'ada@example.test',
       'not the right password',
-      'Sign in',
+      'Đăng nhập',
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Wrong email or password.',
+      'Sai email hoặc mật khẩu.',
     );
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   });
 
   it('disables the Sign in button while the request is pending, so a second click sends nothing', async () => {
@@ -78,14 +78,14 @@ describe('Signing in', () => {
         signInRequests += 1;
         await held;
         return HttpResponse.json(
-          { statusCode: 401, message: 'Wrong email or password.' },
+          { statusCode: 401, message: 'Sai email hoặc mật khẩu.' },
           { status: 401 },
         );
       }),
     );
     renderApp('/sign-in');
-    await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
-    const button = screen.getByRole('button', { name: 'Sign in' });
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng nhập');
+    const button = screen.getByRole('button', { name: 'Đăng nhập' });
 
     await waitFor(() => {
       expect(button).toHaveAttribute('aria-disabled', 'true');
@@ -95,7 +95,7 @@ describe('Signing in', () => {
 
     answer();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Wrong email or password.',
+      'Sai email hoặc mật khẩu.',
     );
     expect(signInRequests).toBe(1);
     expect(button).not.toHaveAttribute('aria-disabled', 'true');
@@ -104,10 +104,10 @@ describe('Signing in', () => {
   it('asks for the password before sending anything', async () => {
     renderApp('/sign-in');
 
-    await submitCredentials('ada@example.test', '', 'Sign in');
+    await submitCredentials('ada@example.test', '', 'Đăng nhập');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Enter your password.',
+      'Hãy nhập mật khẩu.',
     );
     expect(authRequestsReceived()).toEqual([]);
   });
@@ -118,7 +118,7 @@ describe('Signing in', () => {
         HttpResponse.json(
           {
             statusCode: 429,
-            message: 'Too many attempts. Wait a minute, then try again.',
+            message: 'Bạn thử quá nhiều lần. Hãy đợi một phút rồi thử lại.',
           },
           { status: 429 },
         ),
@@ -126,10 +126,10 @@ describe('Signing in', () => {
     );
     renderApp('/sign-in');
 
-    await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng nhập');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Too many attempts. Wait a minute, then try again.',
+      'Bạn thử quá nhiều lần. Hãy đợi một phút rồi thử lại.',
     );
   });
 
@@ -140,10 +140,10 @@ describe('Signing in', () => {
     backend.use(http.post('/api/auth/sign-in', answer));
     renderApp('/sign-in');
 
-    await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng nhập');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Something went wrong. Try again.',
+      'Có lỗi xảy ra. Hãy thử lại.',
     );
   });
 });

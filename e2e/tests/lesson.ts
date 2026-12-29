@@ -60,6 +60,26 @@ export async function registerAndOpenStart(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+/** The row of a lesson on Lộ trình, with its topic unfolded. */
+export async function shownLesson(page: Page, title: string): Promise<Locator> {
+  const topic = page.locator('details', {
+    has: page.locator('h4', { hasText: new RegExp(`^${title}$`) }),
+  });
+  if ((await topic.getAttribute('open')) === null) {
+    await topic.locator('summary').click();
+  }
+  return topic.getByRole('listitem', { name: title, exact: true });
+}
+
+/** Nothing of the page is off to the side of the window. */
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const { content, room } = await page.evaluate(() => ({
+    content: document.documentElement.scrollWidth,
+    room: document.documentElement.clientWidth,
+  }));
+  expect(content, 'the page width').toBeLessThanOrEqual(room);
+}
+
 /** The status line; every Astryx button renders an empty status region too. */
 export function statusLine(page: Page): Locator {
   return page.getByRole('status').filter({ hasText: /\S/ });

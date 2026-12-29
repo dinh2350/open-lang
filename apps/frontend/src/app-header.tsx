@@ -6,9 +6,11 @@ import { ModeToggle } from './theme/mode-toggle';
 import './app-header.css';
 
 /**
- * The bar across the top of every page: the logo at the start, and at the
- * end the links passed in, the light or dark mode switch, and, while a User
- * is signed in, a way to sign out.
+ * The logo, the links passed in, the light or dark mode switch and, while a
+ * User is signed in, a way to sign out. A bar across the top while nobody is
+ * signed in; after that a column at the side of a wide window, and on a
+ * narrow one a bar at the top with the main links at the foot of the screen.
+ * It is out of the way during a lesson (app-header.css).
  */
 export function AppHeader({
   children,
@@ -17,10 +19,10 @@ export function AppHeader({
 }): ReactElement {
   const { user } = useAuth();
   return (
-    <header className="app-header">
+    <header className="app-header" data-signed-in={user !== null}>
       <BrandLogo />
+      {children}
       <div className="app-header-end">
-        {children}
         <ModeToggle />
         {user !== null && <SignOutButton />}
       </div>

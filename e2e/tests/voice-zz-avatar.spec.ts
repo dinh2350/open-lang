@@ -60,12 +60,15 @@ async function teaches(
   });
   // The character plays the voice, so the room's own player is silent.
   await expect
-    .poll(() =>
-      page
-        .locator('audio')
-        .evaluateAll((players) =>
-          players.map((player) => (player as HTMLAudioElement).volume),
-        ),
+    .poll(
+      () =>
+        page
+          .locator('audio')
+          .evaluateAll((players) =>
+            players.map((player) => (player as HTMLAudioElement).volume),
+          ),
+      // The character loads slowly on a small machine that draws in software.
+      { timeout: AGENT_JOIN_TIMEOUT },
     )
     .toEqual([0]);
   await saveScreen(page, `avatar-${character}`);

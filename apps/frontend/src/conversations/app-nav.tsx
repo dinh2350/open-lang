@@ -1,6 +1,6 @@
-import { Stack } from '@astryxdesign/core/Stack';
 import type { ReactElement } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { HistoryIcon, HomeIcon, PathIcon, ProgressIcon } from '@/icons';
 import { NavLink } from '@/nav-link';
 
 /** Links between the Conversation page, the path, the history and what was learned. */
@@ -10,25 +10,19 @@ export function AppNav(): ReactElement | null {
     return null;
   }
   return (
-    <Stack
-      as="nav"
-      aria-label="Chính"
-      direction="horizontal"
-      align="center"
-      gap={4}
-    >
-      <NavLink href="/" end>
+    <nav aria-label="Chính" className="app-nav">
+      <NavLink href="/" end icon={HomeIcon}>
         Học
       </NavLink>
-      <NavLink href="/lessons" end>
+      <NavLink href="/lessons" end icon={PathIcon}>
         Lộ trình
       </NavLink>
-      <NavLink href="/conversations" end={false}>
+      <NavLink href="/conversations" end={false} icon={HistoryIcon}>
         Lịch sử
       </NavLink>
-      <NavLink href="/progress" end>
+      <NavLink href="/progress" end icon={ProgressIcon}>
         Đã học
       </NavLink>
-    </Stack>
+    </nav>
   );
 }

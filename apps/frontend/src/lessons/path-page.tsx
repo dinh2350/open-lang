@@ -2,6 +2,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Stack } from '@astryxdesign/core/Stack';
@@ -19,6 +20,7 @@ import {
   TOPIC_TESTS,
 } from '@open-lang/shared';
 import { type ReactNode, useId, useState } from 'react';
+import { DoneIcon } from '@/icons';
 import { Page } from '@/layout/page';
 import { MyLessons } from './my-lessons';
 import { PathQuestions } from './path-questions';
@@ -28,6 +30,8 @@ import {
   type SaidSoFar,
   useLessonHistory,
 } from './use-lesson-history';
+import { useNextLesson } from './use-next-lesson';
+import './path-page.css';
 
 /**
  * The paths to choose from, the stages of the one the Member follows, then the
@@ -38,35 +42,36 @@ export function PathPage() {
   const { path, choose, hasSaveFailed } = useLearningPath();
   // Without the history the lessons still open; none is marked.
   const { history } = useLessonHistory();
+  const { next: found } = useNextLesson(path);
+  const next = found === 'all-done' ? undefined : found;
 
   return (
     <Page
       title="Lộ trình"
       intro="Mỗi lộ trình đi từ dễ đến khó. Bài nào cũng mở sẵn. Bài xong khi bạn tự nói được phần lớn câu mẫu, không phải lặp lại ngay sau gia sư. Bài nhập vai xong sau 3 phút nói."
     >
-      <HStack gap={3} wrap="wrap">
-        <Link href="/words" className="tile-action">
-          Kho từ
+      {next !== undefined && (
+        <Link href={`/?lesson=${next.id}`} className="path-next">
+          {`Học tiếp: ${next.title}`}
         </Link>
-        <Link href="/chat" className="tile-action">
-          Hỏi gia sư
-        </Link>
-        <Link href="/listening" className="tile-action">
-          Nghe và chép
-        </Link>
-      </HStack>
+      )}
       <Paths
         chosen={path}
         choose={choose}
         hasSaveFailed={hasSaveFailed}
         history={history}
       />
-      <MyLessons />
       {path.stages.map((stage) => (
-        <StageSection key={stage.id} stage={stage} history={history} />
+        <StageSection
+          key={stage.id}
+          stage={stage}
+          history={history}
+          nextId={next?.id}
+        />
       ))}
+      <MyLessons />
       <Section title="Bài khác" intro="Thêm bài theo chủ đề và IELTS.">
-        <Topics topics={LESSON_TOPICS} history={history} />
+        <Topics topics={LESSON_TOPICS} history={history} nextId={next?.id} />
       </Section>
       <Section
         title="Nguồn nội dung"
@@ -189,7 +194,7 @@ function PathCard({
 }) {
   const titleId = useId();
   return (
-    <li className="tile" aria-labelledby={titleId}>
+    <li className="tile" data-chosen={isChosen} aria-labelledby={titleId}>
       <HStack gap={2} align="center" wrap="wrap">
         <Heading level={3} id={titleId}>
           {path.title}
@@ -219,9 +224,11 @@ function PathCard({
 function StageSection({
   stage: { id, title, intro, topics },
   history,
+  nextId,
 }: {
   readonly stage: PathStage;
   readonly history: LessonHistory;
+  readonly nextId: string | undefined;
 }) {
   const lessons = lessonsOfTopics(topics);
   return (
@@ -231,7 +238,7 @@ function StageSection({
         lessons={lessons}
         history={history}
       />
-      <Topics topics={topics} history={history} />
+      <Topics topics={topics} history={history} nextId={nextId} />
     </Section>
   );
 }
@@ -239,11 +246,13 @@ function StageSection({
 function Topics({
   topics,
   history,
+  nextId,
 }: {
   readonly topics: readonly PathTopic[];
   readonly history: LessonHistory;
+  readonly nextId: string | undefined;
 }) {
-  return topics.map((topic) => (
+  const list = topics.map((topic) => (
     <Topic
       key={topic.id}
       title={topic.title}
@@ -251,8 +260,10 @@ function Topics({
       lessons={lessonsOfTopics([topic])}
       topicTest={TOPIC_TESTS.find((test) => test.topic === topic.id)}
       history={history}
+      nextId={nextId}
     />
   ));
+  return <div className="topics">{list}</div>;
 }
 
 /** How many of the lessons are done, as a bar and in words. */
@@ -282,79 +293,117 @@ function DoneCount({
   );
 }
 
+/**
+ * A topic, folded to its name and how far it is. The one with the next lesson
+ * is open from the start; the Member opens and folds any of them.
+ */
 function Topic({
   title,
   book,
   lessons,
   topicTest,
   history,
+  nextId,
 }: {
   readonly title: string;
   readonly book: string | undefined;
   readonly topicTest: Lesson | undefined;
   readonly lessons: readonly Lesson[];
   readonly history: LessonHistory;
+  readonly nextId: string | undefined;
 }) {
   const headingId = useId();
+  // What the Member chose, once they did.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const isOpen = chosen ?? lessons.some(({ id }) => id === nextId);
   return (
-    <Stack as="section" aria-labelledby={headingId} gap={3}>
-      <Heading level={3} id={headingId}>
-        {title}
-      </Heading>
-      <DoneCount title={title} lessons={lessons} history={history} />
-      {book !== undefined && (
-        <Text as="p" type="supporting" color="secondary">
-          {`Học kèm sách English for Everyone ${book}, nếu bạn có sách.`}
-        </Text>
-      )}
-      <ul className="card-grid">
-        {lessons.map((lesson) => (
-          <LessonRow
-            key={lesson.id}
-            lesson={lesson}
-            isDone={history.done.has(lesson.id)}
-            saidSoFar={history.saidSoFar(lesson.id)}
-          />
-        ))}
-      </ul>
-      {topicTest !== undefined && (
-        <HStack gap={2} align="center">
-          <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
-          {history.done.has(topicTest.id) && (
-            <Badge variant="success" label="Đã kiểm tra" />
-          )}
-        </HStack>
-      )}
-    </Stack>
+    <section aria-labelledby={headingId}>
+      <details className="topic" open={isOpen}>
+        <summary
+          onClick={(event) => {
+            // React holds the state; the browser would switch it once more.
+            event.preventDefault();
+            setChosen(!isOpen);
+          }}
+        >
+          <Heading level={3} id={headingId}>
+            {title}
+          </Heading>
+          <DoneCount title={title} lessons={lessons} history={history} />
+        </summary>
+        <ol className="rail">
+          {lessons.map((lesson) => (
+            <LessonRow
+              key={lesson.id}
+              lesson={lesson}
+              isDone={history.done.has(lesson.id)}
+              isNext={lesson.id === nextId}
+              saidSoFar={history.saidSoFar(lesson.id)}
+            />
+          ))}
+        </ol>
+        {topicTest !== undefined && (
+          <HStack gap={2} align="center" className="topic-test">
+            <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
+            {history.done.has(topicTest.id) && (
+              <Badge variant="success" label="Đã kiểm tra" />
+            )}
+          </HStack>
+        )}
+        {book !== undefined && (
+          <Text as="p" type="supporting" color="secondary">
+            {`Học kèm sách English for Everyone ${book}, nếu bạn có sách.`}
+          </Text>
+        )}
+      </details>
+    </section>
   );
+}
+
+/** Where a lesson is on the rail. */
+function placeOf(isDone: boolean, isNext: boolean): 'done' | 'next' | 'later' {
+  if (isDone) return 'done';
+  return isNext ? 'next' : 'later';
 }
 
 function LessonRow({
   lesson,
   isDone,
+  isNext,
   saidSoFar,
 }: {
   readonly lesson: Lesson;
   readonly isDone: boolean;
+  readonly isNext: boolean;
   readonly saidSoFar: SaidSoFar | undefined;
 }) {
   const titleId = useId();
   return (
-    <li className="tile" aria-labelledby={titleId}>
-      <HStack gap={2} align="center">
-        <Heading level={4} id={titleId}>
-          {lesson.title}
-        </Heading>
-        {isDone && <Badge variant="success" label="Đã xong" />}
-      </HStack>
-      <Text as="p" color="secondary">
-        {lesson.goal}
-      </Text>
-      {saidSoFar !== undefined && (
-        <Text as="p" type="supporting">
-          {`Đã tự nói ${String(saidSoFar.said)}/${String(saidSoFar.of)} câu`}
+    <li
+      className="rail-lesson"
+      data-place={placeOf(isDone, isNext)}
+      aria-labelledby={titleId}
+    >
+      <span className="rail-dot">
+        {isDone && <Icon icon={DoneIcon} size="sm" />}
+      </span>
+      <div className="rail-text">
+        <HStack gap={2} align="center" wrap="wrap">
+          <Heading level={4} id={titleId}>
+            {lesson.title}
+          </Heading>
+          {isDone && <Badge variant="success" label="Đã xong" />}
+          {isNext && <Badge variant="info" label="Bài tiếp theo" />}
+        </HStack>
+        <Text as="p" color="secondary">
+          {lesson.goal}
         </Text>
-      )}
+        {saidSoFar !== undefined && (
+          <Text as="p" type="supporting">
+            {`Đã tự nói ${String(saidSoFar.said)}/${String(saidSoFar.of)} câu`}
+          </Text>
+        )}
+      </div>
       <Link href={`/?lesson=${lesson.id}`} className="tile-action">
         Học bài này
       </Link>

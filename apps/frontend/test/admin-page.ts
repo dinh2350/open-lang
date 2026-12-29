@@ -14,7 +14,7 @@ export function backendHasAdminAndMember(): void {
 
 /** Signs in on the sign-in page, and waits for the Conversation page. */
 export async function signInAs(email: string): Promise<void> {
-  await submitCredentials(email, PASSWORD, 'Sign in');
+  await submitCredentials(email, PASSWORD, 'Đăng nhập');
   await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' });
 }
 

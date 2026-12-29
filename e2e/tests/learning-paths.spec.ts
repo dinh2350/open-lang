@@ -9,6 +9,7 @@ import {
 } from './agent-ingest.ts';
 import {
   AGENT_JOIN_TIMEOUT,
+  expectNoSidewaysScroll,
   registerAndOpenQuestions,
   saveScreen,
   showsAllItsText,
@@ -49,7 +50,8 @@ test('a beginner is led to the first lesson, and what they did counts in every p
   await saveScreen(page, 'suggestion');
   await button(page, 'Học lộ trình này').click();
   await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
-  await expectNoScroll(page);
+  await expect(button(page, 'Bắt đầu')).toBeInViewport({ ratio: 1 });
+  await expectNoSidewaysScroll(page);
 
   const asked = nextRoomToken(page);
   await button(page, 'Bắt đầu').click();

@@ -1,47 +1,374 @@
-/* The one card of the Start screen, small enough not to make a phone scroll. */
+/*
+ * The Start screen: what to do now on the left, how it is going on the right,
+ * in one column when the window has no room for two.
+ */
+.start-screen {
+  box-sizing: border-box;
+  padding: var(--spacing-6);
+}
+
+.start-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  align-items: start;
+  gap: var(--spacing-6);
+  inline-size: 100%;
+  max-inline-size: 68rem;
+}
+
+.start-main,
+.start-side {
+  display: grid;
+  gap: var(--spacing-6);
+  min-inline-size: 0;
+}
+
+.start-side {
+  gap: var(--spacing-4);
+}
+
+/* The one thing to do: white on the blue of the logo in both modes. */
+.start-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-6);
+  overflow: hidden;
+  padding: var(--spacing-8);
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(circle at 88% 10%, #5cb2ff66, transparent 45%),
+    linear-gradient(125deg, #0b5fd0, #0a3f96);
+  color: #ffffff;
+}
+
+.start-hero-text {
+  display: grid;
+  gap: var(--spacing-3);
+  min-inline-size: 0;
+}
+
+.start-hero p,
+.start-eyebrow {
+  margin: 0;
+}
+
+.start-eyebrow {
+  color: #d6e6ff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.start-hero .start-title {
+  color: #ffffff;
+  font-family: var(--font-family-heading, inherit);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.start-goal {
+  color: #e6f0ff;
+  line-height: 1.5;
+}
+
+.start-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  margin-block-start: var(--spacing-2);
+}
+
+.start-buttons .on-hero {
+  min-inline-size: 11rem;
+  border-color: transparent;
+  background-color: #ffffff;
+  color: #0a4fb3;
+  font-weight: 700;
+}
+
+.start-buttons .on-hero-quiet {
+  border-color: #ffffff8c;
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.start-buttons button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.start-hero .character-portrait {
+  flex: none;
+  inline-size: 11rem;
+  block-size: 11rem;
+  box-shadow: 0 0 0 6px #ffffff2e;
+}
+
+.start-tile {
+  display: grid;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+}
+
+.start-tile-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.start-tile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-1) var(--spacing-3);
+}
+
+.start-streak {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  font-weight: 700;
+}
+
+.start-streak svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.start-streak[data-on='true'] svg {
+  color: light-dark(#d9480f, #ff9a5c);
+}
+
+.start-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-week li {
+  display: grid;
+  justify-items: center;
+  gap: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.start-week li[data-today='true'] {
+  color: var(--color-text-accent);
+  font-weight: 700;
+}
+
+.start-dot {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--color-accent-muted);
+}
+
+.start-week li[data-today='true'] .start-dot {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.start-week li[data-studied='true'] .start-dot {
+  background-color: light-dark(#c2410c, #ff9a5c);
+  color: light-dark(#ffffff, #2b1204);
+}
+
+.start-reminder {
+  justify-items: start;
+  padding: var(--spacing-2);
+}
+
+.start-next {
+  justify-content: center;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: 1rem;
+  background-color: var(--color-accent-muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.start-activities {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  gap: var(--spacing-3);
+}
+
+.activity {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-1);
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.activity:hover {
+  border-color: var(--color-accent);
+}
+
+.activity:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.activity-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin-block-end: var(--spacing-1);
+  border-radius: 0.875rem;
+}
+
+.activity-icon[data-tint='blue'] {
+  background-color: light-dark(#e0ecff, #1b3357);
+  color: light-dark(#0a58bf, #8ec3ff);
+}
+
+.activity-icon[data-tint='green'] {
+  background-color: light-dark(#dcf5e6, #163c2a);
+  color: light-dark(#0f7a43, #7ddba6);
+}
+
+.activity-icon[data-tint='orange'] {
+  background-color: light-dark(#ffe9d9, #46260f);
+  color: light-dark(#b9430a, #ffb184);
+}
+
+.activity-icon[data-tint='purple'] {
+  background-color: light-dark(#ece6ff, #322655);
+  color: light-dark(#5b3cc4, #c0aeff);
+}
+
+.activity-title {
+  font-weight: 700;
+}
+
+.activity-note {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .activity {
+    transition:
+      border-color 0.15s,
+      translate 0.15s;
+  }
+
+  .activity:hover {
+    translate: 0 -2px;
+  }
+}
+
+/* The questions a new Member answers first, alone in the middle. */
 .start-card {
   box-sizing: border-box;
+  margin-block: auto;
   padding: var(--spacing-6);
   border: 1px solid var(--color-border);
   border-radius: 1.5rem;
   background-color: var(--color-background-card);
-  box-shadow: 0 1.5rem 3rem -2rem var(--color-accent);
 }
 
-.start-streak {
-  margin: 0;
-  padding: var(--spacing-1) var(--spacing-4);
-  border-radius: 999px;
-  background-color: var(--color-accent-muted);
-  color: var(--color-text-accent);
-  font-weight: 600;
-}
-
-.start-lesson {
-  padding: var(--spacing-2) var(--spacing-4);
-  border-radius: 1rem;
-  background-color: var(--color-accent-muted);
-}
-
-.start-next {
-  padding: var(--spacing-2) var(--spacing-4);
-  border-radius: 1rem;
-  background-color: var(--color-accent-muted);
-  font-weight: 600;
-  justify-content: center;
-  text-align: center;
-}
-
-/* Two by two, so four choices take the height of two. */
-.start-others {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-2);
+@media (max-width: 1199px) {
+  .start-page {
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: 48rem;
+  }
 }
 
 @media (max-width: 639px) {
   .start-screen {
-    padding-block: var(--spacing-3);
+    padding: var(--spacing-2) var(--spacing-3) var(--spacing-4);
+  }
+
+  .start-page,
+  .start-main {
+    gap: var(--spacing-3);
+  }
+
+  .start-hero {
+    align-items: start;
+    gap: var(--spacing-3);
+    padding: var(--spacing-4);
+    border-radius: 1.25rem;
+  }
+
+  .start-hero-text {
+    gap: var(--spacing-2);
+  }
+
+  .start-hero .start-title {
+    font-size: 1.25rem;
+  }
+
+  .start-hero .character-portrait {
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+  }
+
+  .start-buttons {
+    gap: var(--spacing-2);
+    margin-block-start: 0;
+  }
+
+  .start-buttons .on-hero {
+    min-inline-size: 8rem;
+  }
+
+  .start-tutors {
+    padding: var(--spacing-1) var(--spacing-2);
+  }
+
+  .start-activities {
+    gap: var(--spacing-2);
+  }
+
+  .start-activities h2 {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
+  .activity-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-2);
+  }
+
+  .activity {
+    padding: var(--spacing-3);
+  }
+
+  .activity-icon {
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 0.75rem;
   }
 
   .start-card {

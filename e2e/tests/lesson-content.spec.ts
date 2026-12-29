@@ -13,6 +13,7 @@ import {
   AGENT_JOIN_TIMEOUT,
   registerAndOpenStart,
   saveScreen,
+  shownLesson,
   startConversation,
   statusLine,
   transcriptButton,
@@ -26,8 +27,9 @@ const LESSON = 'Báo tiến độ';
 /** Opens the lesson from the path, starts it and gives the Room Token. */
 async function startLessonOfPath(page: Page): Promise<string> {
   await page.getByRole('link', { name: 'Lộ trình' }).click();
-  await page
-    .getByRole('listitem', { name: LESSON })
+  await (
+    await shownLesson(page, LESSON)
+  )
     .getByRole('link', { name: 'Học bài này' })
     .click();
   const token = nextRoomToken(page);
@@ -69,9 +71,7 @@ test('a lesson of the path is named to the tutor and ticked after it', async ({
   await page.getByRole('link', { name: 'Lộ trình' }).click();
 
   await expect(
-    page
-      .getByRole('listitem', { name: LESSON })
-      .getByText('Đã xong', { exact: true }),
+    (await shownLesson(page, LESSON)).getByText('Đã xong', { exact: true }),
   ).toBeVisible();
   await saveScreen(page, 'path');
 });
@@ -132,10 +132,9 @@ test('a right answer of the quiz is marked right', async ({ page }) => {
 test('the test that ends a topic is named to the tutor', async ({ page }) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
-  await page
-    .getByRole('region', { name: 'Họp', exact: true })
-    .getByRole('link', { name: 'Kiểm tra chủ đề' })
-    .click();
+  const topic = page.getByRole('region', { name: 'Họp', exact: true });
+  await topic.getByRole('heading', { name: 'Họp' }).click();
+  await topic.getByRole('link', { name: 'Kiểm tra chủ đề' }).click();
   await expect(page.getByText('Bài: Kiểm tra: Họp')).toBeVisible();
 
   const token = nextRoomToken(page);

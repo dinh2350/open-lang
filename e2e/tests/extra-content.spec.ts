@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { dispatchMetadataOfToken, nextRoomToken } from './agent-ingest.ts';
-import { registerAndOpenStart, saveScreen } from './lesson.ts';
+import { registerAndOpenStart, saveScreen, shownLesson } from './lesson.ts';
 
 test('a role play is named to the tutor', async ({ page }) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
-  await page
-    .getByRole('listitem', { name: 'Phỏng vấn thử' })
+  await (
+    await shownLesson(page, 'Phỏng vấn thử')
+  )
     .getByRole('link', { name: 'Học bài này' })
     .click();
   await expect(page.getByText('Bài: Phỏng vấn thử')).toBeVisible();
@@ -21,7 +22,6 @@ test('a role play is named to the tutor', async ({ page }) => {
 
 test("a pack's quiz marks a right answer", async ({ page }) => {
   await registerAndOpenStart(page);
-  await page.getByRole('link', { name: 'Lộ trình' }).click();
   await page.getByRole('link', { name: 'Kho từ' }).click();
   await page.getByRole('button', { name: 'Tiến độ', exact: true }).click();
   await expect(
@@ -62,7 +62,6 @@ test("a pack's quiz marks a right answer", async ({ page }) => {
 
 test('a written question gets an answer', async ({ page }) => {
   await registerAndOpenStart(page);
-  await page.getByRole('link', { name: 'Lộ trình' }).click();
   await page.getByRole('link', { name: 'Hỏi gia sư' }).click();
 
   const field = page.getByRole('textbox', { name: 'Câu hỏi của bạn' });

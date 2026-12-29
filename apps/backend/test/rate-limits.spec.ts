@@ -63,7 +63,7 @@ describe('Rate limits on register and sign-in', () => {
     expect(statuses).toEqual([201, 201, 201, 201, 201]);
     expect(sixth.status).toBe(429);
     expect(errorResponseSchema.parse(sixth.body).message).toBe(
-      'Too many attempts. Wait a minute, then try again.',
+      'Bạn thử quá nhiều lần. Hãy đợi một phút rồi thử lại.',
     );
   });
 

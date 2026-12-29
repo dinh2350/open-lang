@@ -1,5 +1,5 @@
-import { Stack } from '@astryxdesign/core/Stack';
 import { useAuth } from '@/auth/auth-context';
+import { UsersIcon } from '@/icons';
 import { NavLink } from '@/nav-link';
 
 /** The link to the admin Users page, for Admins only. */
@@ -9,16 +9,10 @@ export function AdminNav() {
     return null;
   }
   return (
-    <Stack
-      as="nav"
-      aria-label="Admin"
-      direction="horizontal"
-      align="center"
-      gap={4}
-    >
-      <NavLink href="/admin/users" end={false}>
+    <nav aria-label="Admin" className="admin-nav">
+      <NavLink href="/admin/users" end={false} icon={UsersIcon}>
         Manage Users
       </NavLink>
-    </Stack>
+    </nav>
   );
 }

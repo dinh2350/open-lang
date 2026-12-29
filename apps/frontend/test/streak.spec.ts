@@ -1,6 +1,6 @@
 import type { ConversationSummary } from '@open-lang/shared';
 import { describe, expect, it } from 'vitest';
-import { daysSinceLastLesson, streakOf, xpOf } from '@/habit/streak';
+import { daysSinceLastLesson, streakOf, weekOf, xpOf } from '@/habit/streak';
 
 /** A Conversation that began at this local time and lasted `seconds`. */
 function lesson(
@@ -87,5 +87,27 @@ describe('xpOf', () => {
 
   it('gives nothing for a try under three minutes', () => {
     expect(xpOf([lesson(28, { seconds: 179 })])).toBe(0);
+  });
+});
+
+describe('weekOf', () => {
+  it('gives the days of this week from Monday, with those that had a lesson', () => {
+    // TODAY is a Monday; the 27th was the Sunday before it.
+    expect(weekOf([lesson(28), lesson(27)], TODAY)).toEqual([
+      { label: 'T2', isStudied: true, isToday: true },
+      { label: 'T3', isStudied: false, isToday: false },
+      { label: 'T4', isStudied: false, isToday: false },
+      { label: 'T5', isStudied: false, isToday: false },
+      { label: 'T6', isStudied: false, isToday: false },
+      { label: 'T7', isStudied: false, isToday: false },
+      { label: 'CN', isStudied: false, isToday: false },
+    ]);
+  });
+
+  it('counts Sunday as the last day of the week', () => {
+    const week = weekOf([lesson(21)], new Date(2026, 11, 27, 12));
+
+    expect(week.map(({ isToday }) => isToday).indexOf(true)).toBe(6);
+    expect(week[0]?.isStudied).toBe(true);
   });
 });

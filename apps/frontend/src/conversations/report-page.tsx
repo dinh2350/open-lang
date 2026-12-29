@@ -1,6 +1,7 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
@@ -29,6 +30,8 @@ import { AssessmentIcon, NotebookIcon } from '@/icons';
 import { LessonSentences } from '@/lessons/lesson-sentences';
 import { NoteGroups } from '@/notes/note-groups';
 import { formatDate, formatDuration, NO_VALUE } from './conversation-format';
+import '@/layout/page.css';
+import './report-page.css';
 import {
   ConversationNotFoundError,
   fetchConversation,
@@ -99,8 +102,9 @@ export function ReportPage() {
       gap={6}
       padding={6}
       paddingBlockStart={10}
+      width="100%"
       maxWidth="56rem"
-      style={{ marginInline: 'auto' }}
+      style={{ marginInline: 'auto', boxSizing: 'border-box' }}
     >
       <ReportContent
         conversation={conversation.data}
@@ -262,6 +266,9 @@ function ReportTabs({
           onAskAgain={onAskAgain}
         />
       </TabPanel>
+      <HStack>
+        <Button label="Học tiếp" variant="primary" size="lg" href="/" />
+      </HStack>
     </>
   );
 }
@@ -354,14 +361,15 @@ function isEmpty({ overview, strengths, improvements }: Assessment): boolean {
 /** The scores of a level check. */
 function LevelScores({ level }: { readonly level: Level }) {
   return (
-    <AssessmentList
-      title="Trình độ"
-      items={[
-        `Diễn đạt ${String(level.expression)}/5`,
-        `Từ vựng ${String(level.vocabulary)}/5`,
-        `Ngữ pháp ${String(level.grammar)}/5`,
-      ]}
-    />
+    <AssessmentSection title="Trình độ">
+      <Figures
+        figures={[
+          [`${String(level.expression)}/5`, 'Diễn đạt'],
+          [`${String(level.vocabulary)}/5`, 'Từ vựng'],
+          [`${String(level.grammar)}/5`, 'Ngữ pháp'],
+        ]}
+      />
+    </AssessmentSection>
   );
 }
 
@@ -381,30 +389,48 @@ function ReadyAssessment({ report }: { readonly report: ConversationReport }) {
               {assessment.overview}
             </Text>
           )}
-          <AssessmentList title="Làm tốt" items={assessment.strengths} />
-          <AssessmentList
-            title="Cần cải thiện"
-            items={assessment.improvements}
-          />
+          <div className="report-pair">
+            <AssessmentList
+              title="Làm tốt"
+              tone="good"
+              items={assessment.strengths}
+            />
+            <AssessmentList
+              title="Cần cải thiện"
+              tone="work"
+              items={assessment.improvements}
+            />
+          </div>
         </>
       )}
       <AssessmentSection title="Trôi chảy">
-        <FluencyLine fluency={fluency} />
+        <FluencyFigures fluency={fluency} />
       </AssessmentSection>
     </Stack>
   );
 }
 
+/** A good thing, or one to work on. */
+type Tone = 'good' | 'work';
+
 function AssessmentSection({
   title,
+  tone,
   children,
 }: {
   readonly title: string;
+  readonly tone?: Tone;
   readonly children: ReactNode;
 }) {
   const headingId = useId();
   return (
-    <Stack as="section" aria-labelledby={headingId} gap={3}>
+    <Stack
+      as="section"
+      aria-labelledby={headingId}
+      gap={3}
+      className={tone === undefined ? undefined : 'report-card'}
+      data-tone={tone}
+    >
       <Heading level={2} id={headingId}>
         {title}
       </Heading>
@@ -416,14 +442,16 @@ function AssessmentSection({
 /** A titled list of the assessment's items; nothing when there are none. */
 function AssessmentList({
   title,
+  tone,
   items,
 }: {
   readonly title: string;
+  readonly tone: Tone;
   readonly items: readonly string[];
 }) {
   if (items.length === 0) return null;
   return (
-    <AssessmentSection title={title}>
+    <AssessmentSection title={title} tone={tone}>
       <List listStyle="disc">
         {items.map((item) => (
           <ListItem key={item} label={<Text>{item}</Text>} />
@@ -437,13 +465,36 @@ function wholeNumber(value: number | null): string {
   return value === null ? NO_VALUE : String(Math.round(value));
 }
 
-/** The fluency numbers on one line; a number that could not be measured is a dash. */
-function FluencyLine({ fluency }: { readonly fluency: Fluency }) {
+/** Numbers side by side, each over what it counts. */
+function Figures({
+  figures,
+}: {
+  readonly figures: readonly (readonly [value: string, label: string])[];
+}) {
+  return (
+    <ul className="figures">
+      {figures.map(([value, label]) => (
+        <li key={label}>
+          <span className="figure">{value}</span>
+          <span className="figure-label">{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** How fluent the Member was; a number that could not be measured is a dash. */
+function FluencyFigures({ fluency }: { readonly fluency: Fluency }) {
   const talkPercent =
     fluency.talkRatio === null ? null : fluency.talkRatio * 100;
   return (
-    <Text as="p">
-      {`${wholeNumber(fluency.wordsPerMinute)} từ/phút · bạn nói ${wholeNumber(talkPercent)}% thời gian · từ đệm khoảng ${String(fluency.fillerWordsEstimate)} (ước lượng) · lượt dài nhất ${wholeNumber(fluency.longestTurnSeconds)} giây`}
-    </Text>
+    <Figures
+      figures={[
+        [wholeNumber(fluency.wordsPerMinute), 'từ/phút'],
+        [`${wholeNumber(talkPercent)}%`, 'thời gian bạn nói'],
+        [String(fluency.fillerWordsEstimate), 'từ đệm (ước lượng)'],
+        [wholeNumber(fluency.longestTurnSeconds), 'giây, lượt dài nhất'],
+      ]}
+    />
   );
 }

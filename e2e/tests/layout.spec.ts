@@ -15,7 +15,9 @@ test('the Gửi button of Hỏi gia sư shows its whole label', async ({ page })
   expect(await showsAllItsText(send)).toBe(true);
 });
 
-test('on a phone the four pages of the nav share one row', async ({ page }) => {
+test('on a phone the four pages of the nav share one row at the foot of the screen', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
   await registerNewUser(page);
@@ -34,6 +36,8 @@ test('on a phone the four pages of the nav share one row', async ({ page }) => {
   const boxes = await links.evaluateAll((all) =>
     all.map((link) => link.getBoundingClientRect().width),
   );
+  await expect(links.first()).toBeInViewport({ ratio: 1 });
+  expect(Math.min(...tops)).toBeGreaterThan(600);
   // They spread over the width rather than huddle at one end.
   const header = await page
     .getByRole('navigation', { name: 'Chính' })
@@ -56,7 +60,7 @@ test('on a phone Sign out shares the first row with the logo', async ({
     .getByRole('link', { name: 'Open Lang' })
     .boundingBox();
   const signOut = await page
-    .getByRole('button', { name: 'Sign out' })
+    .getByRole('button', { name: 'Đăng xuất' })
     .boundingBox();
   const middle = (signOut?.y ?? 0) + (signOut?.height ?? 0) / 2;
   expect(middle).toBeGreaterThan(logo?.y ?? 0);
@@ -68,6 +72,11 @@ test('on a phone every character can be pressed, and Bắt đầu shows without 
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await registerAndOpenStart(page);
+  // White on the blue card, whatever colour the page gives its paragraphs.
+  await expect(page.locator('.start-title')).toHaveCSS(
+    'color',
+    'rgb(255, 255, 255)',
+  );
 
   const faces = page.getByRole('radio');
   await expect(faces).toHaveCount(8);
@@ -83,5 +92,13 @@ test('on a phone every character can be pressed, and Bắt đầu shows without 
       ratio: 1,
     });
   }
+  // The bar at the foot covers neither.
+  const nav = await page
+    .getByRole('navigation', { name: 'Chính' })
+    .boundingBox();
+  const free = await page
+    .getByRole('button', { name: 'Nói chuyện tự do' })
+    .boundingBox();
+  expect((free?.y ?? 0) + (free?.height ?? 0)).toBeLessThanOrEqual(nav?.y ?? 0);
   await saveScreen(page, 'start-375');
 });

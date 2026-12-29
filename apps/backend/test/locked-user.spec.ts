@@ -15,7 +15,7 @@ import { startTestApp, stopTestApp } from './support/test-app.js';
 import { PASSWORD, registerUser } from './support/users.js';
 
 const ACCOUNT_LOCKED_MESSAGE =
-  'Your account is locked. Ask an Admin to unlock it.';
+  'Tài khoản của bạn đang bị khoá. Hãy nhờ Admin mở khoá.';
 
 describe('A Locked User', () => {
   let app: INestApplication<App>;
@@ -69,7 +69,7 @@ describe('A Locked User', () => {
 
       expect(response.status).toBe(401);
       expect(errorResponseSchema.parse(response.body).message).toBe(
-        'Wrong email or password.',
+        'Sai email hoặc mật khẩu.',
       );
     });
   });

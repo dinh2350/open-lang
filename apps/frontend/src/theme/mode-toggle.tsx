@@ -7,7 +7,7 @@ export function ModeToggle(): ReactElement {
   const { mode, setMode } = useThemeMode();
   return (
     <Switch
-      label="Dark mode"
+      label="Nền tối"
       value={mode === 'dark'}
       onChange={(on) => {
         setMode(on ? 'dark' : 'light');

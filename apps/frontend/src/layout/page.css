@@ -73,3 +73,36 @@
 .history-card tbody tr:last-child > * {
   border-block-end: none;
 }
+
+/* Numbers side by side, large, each over what it counts. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: var(--spacing-5);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+  list-style: none;
+}
+
+/* Three short figures share one row, on a phone too. */
+.figures:has(> li:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.figures li {
+  display: grid;
+}
+
+.figure {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.figure-label {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

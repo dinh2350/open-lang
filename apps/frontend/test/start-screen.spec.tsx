@@ -164,7 +164,7 @@ describe('The next lesson on the Start screen', () => {
     renderPage(LESSONS[0]);
 
     // This shows once the history has loaded.
-    await screen.findByText('Mới bắt đầu? Hãy kiểm tra trình độ trước.');
+    await screen.findByText('Mới bắt đầu? Làm bài này trước');
     expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
   });
 });

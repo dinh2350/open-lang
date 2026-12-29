@@ -12,12 +12,18 @@ import {
   TableRow,
 } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
-import type { ConversationSummary, ReportStatus } from '@open-lang/shared';
+import {
+  type ConversationSummary,
+  lessonById,
+  type ReportStatus,
+  USER_LESSON_ID,
+} from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { Page } from '@/layout/page';
 import { NotebookIcon } from '@/icons';
+import './history-page.css';
 import { formatDate, formatDuration } from './conversation-format';
 import { fetchConversations } from './conversations-api';
 
@@ -88,7 +94,7 @@ export function HistoryPage() {
               </caption>
               <TableHeader>
                 <TableRow>
-                  <TableHeaderCell scope="col">Ngày</TableHeaderCell>
+                  <TableHeaderCell scope="col">Buổi học</TableHeaderCell>
                   <TableHeaderCell scope="col">
                     <HStack as="span" gap={2} align="center">
                       <Icon icon={NotebookIcon} color="secondary" />
@@ -114,6 +120,15 @@ export function HistoryPage() {
   );
 }
 
+/** What the Conversation was about, as far as it is known. */
+function titleOf(lessonId: string | undefined): string {
+  const lesson = lessonById(lessonId);
+  if (lesson !== undefined) return lesson.title;
+  return lessonId !== undefined && USER_LESSON_ID.test(lessonId)
+    ? 'Bài của tôi'
+    : 'Buổi nói';
+}
+
 function ConversationRow({
   conversation,
 }: {
@@ -125,9 +140,14 @@ function ConversationRow({
         <Link
           href={`/conversations/${encodeURIComponent(conversation.roomName)}`}
         >
-          <time dateTime={conversation.createdAt}>
-            {formatDate(conversation.createdAt)}
-          </time>
+          <span className="history-link">
+            <span className="history-title">
+              {titleOf(conversation.lessonId)}
+            </span>
+            <time dateTime={conversation.createdAt}>
+              {formatDate(conversation.createdAt)}
+            </time>
+          </span>
         </Link>
       </TableHeaderCell>
       <TableCell>{conversation.noteCount}</TableCell>

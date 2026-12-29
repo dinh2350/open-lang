@@ -31,12 +31,14 @@ describe('HistoryPage', () => {
         createdAt: '2026-11-23T12:00:00.000Z',
         durationSeconds: 754,
         reportStatus: 'generating',
+        lessonId: 'greetings-first-meeting',
       }),
     );
     backendHasConversation(
       summaryOf('conversation-3', {
         createdAt: '2026-11-22T12:00:00.000Z',
         durationSeconds: null,
+        lessonId: 'mine-2f1f5a0e-6f0b-4a3e-9d58-0a5d0c1f7a11',
         reportStatus: null,
       }),
     );
@@ -48,10 +50,10 @@ describe('HistoryPage', () => {
     ).toBeVisible();
     const rows = within(await screen.findByRole('table')).getAllByRole('row');
     expect(rows.map((row) => row.textContent)).toEqual([
-      'NgàyGhi chúThời lượngBáo cáo',
-      '23 thg 11, 2026013 phútĐang tạo',
-      '22 thg 11, 20260—Chưa có',
-      '21 thg 11, 202605 phútSẵn sàng',
+      'Buổi họcGhi chúThời lượngBáo cáo',
+      'Gặp lần đầu23 thg 11, 2026013 phútĐang tạo',
+      'Bài của tôi22 thg 11, 20260—Chưa có',
+      'Buổi nói21 thg 11, 202605 phútSẵn sàng',
     ]);
     expect(conversationRequestAuthorizations()).toEqual([
       expect.stringMatching(/^Bearer /),
@@ -89,7 +91,7 @@ describe('HistoryPage', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Ngày', 'Ghi chú', 'Thời lượng', 'Báo cáo']);
+    ).toEqual(['Buổi học', 'Ghi chú', 'Thời lượng', 'Báo cáo']);
     const counts = within(table)
       .getAllByRole('row')
       .slice(1)

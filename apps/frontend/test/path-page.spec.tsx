@@ -19,6 +19,16 @@ function openPath(): void {
 
 const card = (title: string) => screen.findByRole('listitem', { name: title });
 
+/** The row of a lesson, with its topic unfolded. */
+async function shownCard(title: string): Promise<HTMLElement> {
+  const row = await card(title);
+  const topic = row.closest('details');
+  if (topic?.open === false) {
+    await userEvent.click(within(topic).getByRole('heading', { level: 3 }));
+  }
+  return row;
+}
+
 describe('The office path', () => {
   it('shows the four stages, from basic to advanced', async () => {
     openPath();
@@ -100,7 +110,7 @@ describe('Lộ trình page', () => {
     openPath();
 
     expect(
-      await within(await card(first.title)).findByText('Đã xong'),
+      await within(await shownCard(first.title)).findByText('Đã xong'),
     ).toBeVisible();
     expect(screen.getAllByText('Đã xong')).toHaveLength(1);
   });
@@ -112,7 +122,7 @@ describe('Lộ trình page', () => {
     openPath();
 
     expect(
-      await within(await card(first.title)).findByText(
+      await within(await shownCard(first.title)).findByText(
         `Đã tự nói 1/${String(first.sentences.length)} câu`,
       ),
     ).toBeVisible();
@@ -126,7 +136,7 @@ describe('Lộ trình page', () => {
     openPath();
 
     expect(
-      await within(await card(rolePlay.title)).findByText('Đã xong'),
+      await within(await shownCard(rolePlay.title)).findByText('Đã xong'),
     ).toBeVisible();
   });
 
@@ -207,6 +217,7 @@ describe('Lộ trình page', () => {
     openPath();
 
     const meetings = await screen.findByRole('region', { name: 'Họp' });
+    await userEvent.click(within(meetings).getByRole('heading', { level: 3 }));
     expect(await within(meetings).findByText('Đã kiểm tra')).toBeVisible();
     await userEvent.click(
       within(meetings).getByRole('link', { name: 'Kiểm tra chủ đề' }),
@@ -217,5 +228,31 @@ describe('Lộ trình page', () => {
     await vi.waitFor(() => {
       expect(roomTokenLessons()).toEqual(['test-meetings']);
     });
+  });
+
+  it('opens the topic of the next lesson, and folds the others', async () => {
+    didLessons(['greetings-first-meeting']);
+    openPath();
+
+    const row = await card('Ngày đầu đi làm');
+    await vi.waitFor(() => {
+      expect(row).toBeVisible();
+    });
+    expect(row).toHaveTextContent('Bài tiếp theo');
+    const meetings = screen.getByRole('region', { name: 'Họp' });
+    expect(meetings.querySelector('details')).not.toHaveAttribute('open');
+
+    await userEvent.click(within(meetings).getByRole('heading', { level: 3 }));
+
+    expect(meetings.querySelector('details')).toHaveAttribute('open');
+  });
+
+  it('goes on with the next lesson from the top of the page', async () => {
+    didLessons(['greetings-first-meeting']);
+    openPath();
+
+    expect(
+      await screen.findByRole('link', { name: 'Học tiếp: Ngày đầu đi làm' }),
+    ).toHaveAttribute('href', '/?lesson=greetings-first-day');
   });
 });

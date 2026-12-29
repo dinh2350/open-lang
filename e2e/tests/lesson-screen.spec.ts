@@ -106,7 +106,7 @@ test('the logo and the favicon are there, in light and dark mode', async ({
   const logo = page.getByRole('link', { name: 'Open Lang' });
   // The mark is decorative (alt=""), so it has no role of its own.
   const mark = logo.locator('img');
-  const modeSwitch = page.getByRole('switch', { name: 'Dark mode' });
+  const modeSwitch = page.getByRole('switch', { name: 'Nền tối' });
   const sources: string[] = [];
 
   for (const mode of ['light', 'dark'] as const) {
@@ -145,6 +145,9 @@ test('the lesson screen shows only the aura, the status line and the controls', 
     await page.setViewportSize(viewport);
     await expect(aura(page)).toBeVisible();
     await expect(statusLine(page)).toHaveText('Gia sư đang nghe bạn nói.');
+    // Nothing leads away from the lesson but Kết thúc.
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('banner')).toHaveCount(0);
     await expect(sidePanel(page)).toBeAttached();
     await expect(sidePanel(page)).toBeHidden();
     await expect(

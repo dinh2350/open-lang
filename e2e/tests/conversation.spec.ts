@@ -101,8 +101,8 @@ test("a second User cannot open the first User's Report", async ({ page }) => {
   await expect(page.getByText(privateNote)).toBeVisible({ timeout: 10_000 });
   const firstUsersReport = page.url();
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   await registerNewUser(page);
   await expect(
     page.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),

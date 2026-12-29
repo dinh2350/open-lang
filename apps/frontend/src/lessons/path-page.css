@@ -1,0 +1,180 @@
+/* The next lesson, from the top of a long page. */
+.path-next {
+  justify-self: start;
+  align-self: flex-start;
+  padding: var(--spacing-3) var(--spacing-6);
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.path-grid .tile[data-chosen='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.topics {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+.topic {
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+}
+
+.topic summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-5);
+  border-radius: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+
+.topic summary::-webkit-details-marker {
+  display: none;
+}
+
+.topic summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.topic summary h3 {
+  flex: 1 1 14rem;
+}
+
+.topic summary > :last-child {
+  flex: 0 1 12rem;
+}
+
+/* A corner that points down while folded, and up while open. */
+.topic summary::after {
+  content: '';
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline: var(--spacing-2);
+  border: solid var(--color-text-secondary);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.topic[open] summary::after {
+  rotate: 225deg;
+}
+
+.topic > :not(summary) {
+  margin: 0;
+  padding: 0 var(--spacing-5) var(--spacing-4);
+}
+
+/* The lessons as stops along a line. */
+.rail {
+  list-style: none;
+}
+
+.rail-lesson {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding-block: var(--spacing-3);
+}
+
+.rail-lesson:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: 50% -50%;
+  inset-inline-start: calc(0.875rem - 1px);
+  inline-size: 2px;
+  background-color: var(--color-border);
+}
+
+.rail-lesson[data-place='done']:not(:last-child)::before {
+  background-color: light-dark(#2b9a62, #4fbf86);
+}
+
+.rail-dot {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background-color: var(--color-background-card);
+}
+
+.rail-lesson[data-place='done'] .rail-dot {
+  border-color: transparent;
+  background-color: light-dark(#1f7f4e, #4fbf86);
+  color: light-dark(#ffffff, #06210f);
+}
+
+.rail-lesson[data-place='next'] .rail-dot {
+  border: 0.5rem solid var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-muted);
+}
+
+.rail-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.rail-lesson .tile-action {
+  flex: none;
+  margin: 0;
+}
+
+/* Only the next lesson has a filled button. */
+.rail-lesson[data-place='next'] .tile-action {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+@media (max-width: 639px) {
+  .topic summary {
+    padding: var(--spacing-3) var(--spacing-4);
+  }
+
+  .topic > :not(summary) {
+    padding-inline: var(--spacing-4);
+  }
+
+  .topic summary h3 {
+    flex-basis: 60%;
+  }
+
+  /* Under the name, so the name keeps its room beside the corner. */
+  .topic summary > :last-child {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .rail-lesson {
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--spacing-2) var(--spacing-3);
+  }
+
+  .rail-lesson:not(:last-child)::before {
+    inset-block: var(--spacing-6) calc(-1 * var(--spacing-3));
+  }
+
+  .rail-text {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .rail-lesson .tile-action {
+    margin-inline-start: calc(1.75rem + var(--spacing-3));
+  }
+}

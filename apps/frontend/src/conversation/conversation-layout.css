@@ -1,6 +1,6 @@
 /*
- * The lesson screen fills the window below the header (app.css gives it
- * that room) and never scrolls: the body takes the height the controls bar
+ * The lesson screen fills the window (app.css gives it that room, and
+ * app-header.css takes the header away) and never scrolls: the body takes the height the controls bar
  * leaves, and the bar is the last row, so it is always inside the window.
  *
  * The body holds the Aura's stage and the side panel. On a phone they are one
@@ -15,6 +15,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 35%,
+    var(--color-accent-muted),
+    transparent 60%
+  );
 }
 
 .conversation-body {
@@ -24,7 +29,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--spacing-4);
-  padding: var(--spacing-2) var(--spacing-4) 0;
+  padding: var(--spacing-4) var(--spacing-4) 0;
 }
 
 /* On a phone the open panel takes most of the height, under a smaller Aura. */
@@ -77,5 +82,41 @@
   .conversation-stage:has(.lesson-tasks) .agent-aura {
     flex: none;
     inline-size: min(12rem, 55cqmin);
+  }
+}
+
+/* The controls in one dock, set off from the scene behind them. */
+.controls-dock {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding: var(--spacing-2);
+  border: 1px solid var(--color-border);
+  border-radius: 1.5rem;
+  background-color: var(--color-background-card);
+  box-shadow: 0 0.75rem 2rem -1rem #0b1b3a59;
+}
+
+/* The mic's status line takes no room while it has nothing to say. */
+.controls-dock [role='status']:empty {
+  position: absolute;
+}
+
+.controls-dock button[aria-expanded='true'] {
+  background-color: var(--color-accent-muted);
+}
+
+/* What to do in the lesson, as a card beside the tutor. */
+.lesson-tasks {
+  box-sizing: border-box;
+  max-inline-size: 22rem;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+}
+
+@media (max-width: 639px) {
+  .lesson-tasks {
+    padding: var(--spacing-3);
   }
 }

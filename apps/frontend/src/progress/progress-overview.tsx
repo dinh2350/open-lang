@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchProgress } from './progress-api';
+import './progress-overview.css';
 import { weeksOf } from './weeks';
 
 /**
@@ -46,16 +47,29 @@ function Section({
   );
 }
 
+/** The minutes spoken week by week, as bars from the same start. */
 function Weeks({ lessons }: { readonly lessons: Progress['lessons'] }) {
+  const headingId = useId();
   if (lessons.length === 0) return null;
+  const weeks = weeksOf(lessons);
+  const most = Math.max(...weeks.map(({ minutes }) => minutes), 1);
   return (
-    <Section title="Theo tuần">
-      {weeksOf(lessons).map((week) => (
-        <li className="tile" key={week.label}>
-          <Text as="p">{`Tuần ${week.label}: ${String(week.lessons)} buổi · nói ${String(week.minutes)} phút`}</Text>
-        </li>
-      ))}
-    </Section>
+    <Stack as="section" aria-labelledby={headingId} gap={3}>
+      <Heading level={2} id={headingId}>
+        Theo tuần
+      </Heading>
+      <ul className="weeks">
+        {weeks.map((week) => (
+          <li key={week.label}>
+            <Text as="p">{`Tuần ${week.label}: ${String(week.lessons)} buổi · nói ${String(week.minutes)} phút`}</Text>
+            <span
+              className="week-bar"
+              style={{ inlineSize: `${String((week.minutes / most) * 100)}%` }}
+            />
+          </li>
+        ))}
+      </ul>
+    </Stack>
   );
 }
 
@@ -65,9 +79,11 @@ function Missed({ missed }: { readonly missed: Progress['missed'] }) {
     <Section title="Hay quên">
       {missed.map((item) => (
         <li className="tile" key={item.english}>
-          <Text as="p">
+          <Text as="p" weight="bold">
             <span lang="en">{item.english}</span>
-            {` · ${item.meaning} · quên ${String(item.lapses)} lần`}
+          </Text>
+          <Text as="p" color="secondary">
+            {`${item.meaning} · quên ${String(item.lapses)} lần`}
           </Text>
         </li>
       ))}

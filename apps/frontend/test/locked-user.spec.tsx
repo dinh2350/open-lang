@@ -15,19 +15,19 @@ describe('A Locked User', () => {
     changeLockedOnBackend(ada.id, true);
     renderApp('/sign-in');
 
-    await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
+    await submitCredentials('ada@example.test', PASSWORD, 'Đăng nhập');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       ACCOUNT_LOCKED_MESSAGE,
     );
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   });
 
   it('lands on sign-in with the account locked message when a request finds them locked', async () => {
     const grace = backendHasUser('grace@example.test', PASSWORD, 'admin');
     backendHasUser('ada@example.test', PASSWORD);
     renderApp('/sign-in');
-    await submitCredentials('grace@example.test', PASSWORD, 'Sign in');
+    await submitCredentials('grace@example.test', PASSWORD, 'Đăng nhập');
     await userEvent.click(
       await screen.findByRole('link', { name: 'Manage Users' }),
     );
@@ -40,7 +40,7 @@ describe('A Locked User', () => {
     await chooseRole(roleOfAda, 'Admin');
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent(ACCOUNT_LOCKED_MESSAGE);
   });

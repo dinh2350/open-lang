@@ -6,16 +6,19 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type {
-  AuthResponse,
-  registerRequestSchema,
-  signInRequestSchema,
+import {
+  type AuthResponse,
+  CHARACTERS,
+  type registerRequestSchema,
+  type signInRequestSchema,
 } from '@open-lang/shared';
 import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, type SubmitEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BackendRefusal } from './auth-api';
+import { portraitOf } from '@/avatar/look';
 import { useAuth } from './auth-context';
+import './credentials-form.css';
 
 interface Credentials {
   readonly email: string;
@@ -24,7 +27,7 @@ interface Credentials {
 
 interface CredentialsFormProps {
   /** The page heading, which is also the submit button's label. */
-  readonly action: 'Sign in' | 'Register';
+  readonly action: 'Đăng nhập' | 'Đăng ký';
   /** The shared schema the backend validates the request with. */
   readonly schema: typeof signInRequestSchema | typeof registerRequestSchema;
   readonly send: (credentials: Credentials) => Promise<AuthResponse>;
@@ -39,7 +42,7 @@ interface CredentialsFormProps {
 function errorMessage(error: Error): string {
   return error instanceof BackendRefusal
     ? error.message
-    : 'Something went wrong. Try again.';
+    : 'Có lỗi xảy ra. Hãy thử lại.';
 }
 
 /**
@@ -90,7 +93,8 @@ export function CredentialsForm({
     (request.isIdle ? initialError : null);
 
   return (
-    <Stack as="main" align="center" justify="center" minHeight="100%">
+    <main className="welcome">
+      <Welcome />
       <Card width="100%" maxWidth={384} padding={6}>
         <Stack gap={6}>
           <Heading level={1}>{action}</Heading>
@@ -107,7 +111,7 @@ export function CredentialsForm({
                   onChange={setEmail}
                 />
                 <TextInput
-                  label="Password"
+                  label="Mật khẩu"
                   htmlName="password"
                   type="password"
                   autoComplete={passwordAutoComplete}
@@ -133,6 +137,24 @@ export function CredentialsForm({
           </Text>
         </Stack>
       </Card>
-    </Stack>
+    </main>
+  );
+}
+
+/** What the app is for, beside the form on a wide window. */
+function Welcome() {
+  return (
+    <div className="welcome-words">
+      <p className="welcome-title">Nói tiếng Anh mỗi ngày với gia sư AI</p>
+      <p>
+        Bài ngắn theo việc bạn gặp ở chỗ làm. Nói sai cũng không sao, gia sư ghi
+        lại để bạn xem sau.
+      </p>
+      <div className="welcome-faces">
+        {CHARACTERS.slice(0, 5).map(({ id }) => (
+          <img key={id} src={portraitOf(id)} alt="" />
+        ))}
+      </div>
+    </div>
   );
 }

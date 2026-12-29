@@ -14,7 +14,7 @@ import { http, HttpResponse } from 'msw';
 
 /** The message the backend gives a Locked User with its `403`. */
 export const ACCOUNT_LOCKED_MESSAGE =
-  'Your account is locked. Ask an Admin to unlock it.';
+  'Tài khoản của bạn đang bị khoá. Hãy nhờ Admin mở khoá.';
 
 const AUTH_TOKEN_LIFETIME_MILLISECONDS = 15 * 60_000;
 const REFRESH_TOKEN_LIFETIME_MILLISECONDS = 7 * 24 * 60 * 60_000;
@@ -282,7 +282,7 @@ export const authHandlers = [
       await request.json(),
     );
     if (accounts.has(email)) {
-      return errorResponse(409, 'An account with this email already exists.');
+      return errorResponse(409, 'Email này đã có tài khoản.');
     }
     return signedIn(backendHasUser(email, password), 201);
   }),
@@ -291,7 +291,7 @@ export const authHandlers = [
     const { email, password } = signInRequestSchema.parse(await request.json());
     const account = accounts.get(email);
     if (account?.password !== password) {
-      return errorResponse(401, 'Wrong email or password.');
+      return errorResponse(401, 'Sai email hoặc mật khẩu.');
     }
     if (account.locked) {
       return accountLockedResponse();

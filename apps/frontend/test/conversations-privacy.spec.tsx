@@ -40,10 +40,10 @@ function backendAnswersLate(): { release: () => void } {
 }
 
 async function signOutAndSignInAs(email: string): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-  await screen.findByRole('heading', { name: 'Sign in' });
+  await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+  await screen.findByRole('heading', { name: 'Đăng nhập' });
   backendHasUser(email, PASSWORD);
-  await submitCredentials(email, PASSWORD, 'Sign in');
+  await submitCredentials(email, PASSWORD, 'Đăng nhập');
   await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' });
 }
 

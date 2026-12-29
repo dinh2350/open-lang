@@ -24,7 +24,7 @@ describe('The app', () => {
     await import('@/main');
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
     expect(window.location.pathname).toBe('/sign-in');
   });

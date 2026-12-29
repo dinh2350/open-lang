@@ -9,7 +9,7 @@ const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email({ error: 'Enter a valid email address.' }));
+  .pipe(z.email({ error: 'Hãy nhập đúng địa chỉ email.' }));
 
 /** What a User may do. Every new User is a Member. */
 export const roleSchema = z.enum(['member', 'admin']);
@@ -49,7 +49,7 @@ export type ChangeSettingsRequest = z.infer<typeof changeSettingsRequestSchema>;
 export const registerRequestSchema = z.object({
   email: emailSchema,
   password: z.string().min(MINIMUM_PASSWORD_LENGTH, {
-    error: `Use at least ${String(MINIMUM_PASSWORD_LENGTH)} characters for your password.`,
+    error: `Mật khẩu cần ít nhất ${String(MINIMUM_PASSWORD_LENGTH)} ký tự.`,
   }),
 });
 
@@ -58,7 +58,7 @@ export type RegisterRequest = z.input<typeof registerRequestSchema>;
 /** Body of a sign-in request. */
 export const signInRequestSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, { error: 'Enter your password.' }),
+  password: z.string().min(1, { error: 'Hãy nhập mật khẩu.' }),
 });
 
 export type SignInRequest = z.input<typeof signInRequestSchema>;

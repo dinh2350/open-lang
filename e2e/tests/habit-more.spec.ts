@@ -18,9 +18,7 @@ test('a new User is told to check their level, and a streak survives a missed da
   page,
 }) => {
   await registerAndOpenStart(page);
-  await expect(
-    page.getByText('Mới bắt đầu? Hãy kiểm tra trình độ trước.'),
-  ).toBeVisible();
+  await expect(page.getByText('Mới bắt đầu? Làm bài này trước')).toBeVisible();
 
   const rooms: string[] = [];
   for (let lesson = 0; lesson < 2; lesson += 1) {

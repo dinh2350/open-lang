@@ -32,13 +32,13 @@ export const PASSWORD = 'correct horse battery staple';
 export async function registerNewUser(page: Page): Promise<string> {
   const email = `e2e-${randomUUID()}@example.test`;
   await sendFromOwnClientAddress(page);
-  await page.getByRole('link', { name: 'Register' }).click();
+  await page.getByRole('link', { name: 'Đăng ký' }).click();
   // The router renders the new page asynchronously: until then, the
   // sign-in form's fields are the ones labelled Email and Password.
-  await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng ký' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Register' }).click();
+  await page.getByLabel('Mật khẩu').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Đăng ký' }).click();
   return email;
 }
 
@@ -48,8 +48,8 @@ export async function submitSignIn(
   email: string,
   password: string,
 ): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
 }

@@ -40,14 +40,14 @@ export function reloadApp(path: string): void {
 export async function submitCredentials(
   email: string,
   password: string,
-  submitButton: 'Sign in' | 'Register',
+  submitButton: 'Đăng nhập' | 'Đăng ký',
 ): Promise<void> {
   const user = userEvent.setup();
   if (email !== '') {
     await user.type(await screen.findByLabelText('Email'), email);
   }
   if (password !== '') {
-    await user.type(screen.getByLabelText('Password'), password);
+    await user.type(screen.getByLabelText('Mật khẩu'), password);
   }
   await user.click(screen.getByRole('button', { name: submitButton }));
 }
@@ -59,6 +59,6 @@ export async function signInAs(
 ): Promise<void> {
   backendHasUser(email, PASSWORD);
   renderApp('/sign-in', room);
-  await submitCredentials(email, PASSWORD, 'Sign in');
+  await submitCredentials(email, PASSWORD, 'Đăng nhập');
   await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' });
 }

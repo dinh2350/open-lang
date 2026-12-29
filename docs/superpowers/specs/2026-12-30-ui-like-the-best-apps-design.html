@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Giao diện học theo các app nổi tiếng: thiết kế</title>
+    <style>
+      body {
+        max-width: 60rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font: 1rem/1.6 system-ui;
+        color: #1d2433;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #dfe5f0;
+        padding: 0.5rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      pre {
+        background: #f5f7fc;
+        padding: 1rem;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Giao diện học theo các app nổi tiếng</h1>
+    <h2>Tóm tắt</h2>
+    <p>
+      Mọi tính năng giữ nguyên; cách bày thay đổi. Trang Học có một việc chính
+      thật rõ, trang Lộ trình thành một con đường ngắn thay cho 11.000 px thẻ,
+      điều hướng ở cạnh trái (máy tính) hoặc đáy màn hình (điện thoại), và trong
+      buổi học chỉ còn gia sư cùng các nút điều khiển. Điều cần để ý: nhiều bài
+      kiểm thử gắn với bố cục cũ, nên phải sửa theo.
+    </p>
+    <h2>Học gì từ ai</h2>
+    <table>
+      <tr>
+        <th>App</th>
+        <th>Điều họ làm (đã mở trang nguồn)</th>
+        <th>Áp dụng vào Open Lang</th>
+      </tr>
+      <tr>
+        <td>
+          <a
+            href="https://help.speak.com/en/articles/11430473-explore-your-new-home-screen"
+            >Speak</a
+          >
+        </td>
+        <td>
+          “instantly see where you are, what's next, and how far you've come”;
+          bài tiếp theo nổi màu xanh, bài xong có dấu tích
+        </td>
+        <td>
+          Khối bài tiếp theo trên trang Học; đường bài học có ba trạng thái
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <a href="https://www.babbel.com/en/magazine/course-overview-update"
+            >Babbel</a
+          >
+          (bài viết 2019)
+        </td>
+        <td>
+          Bản web xếp bài theo một đường dọc: nút tròn trạng thái, tên bài, nút
+          Start ở bên phải
+        </td>
+        <td>Hàng bài học trong Lộ trình</td>
+      </tr>
+      <tr>
+        <td>
+          Duolingo:
+          <a href="https://blog.duolingo.com/new-duolingo-home-screen-design/"
+            >đường học</a
+          >,
+          <a href="https://blog.duolingo.com/guide-to-duolingo-practice-hub/"
+            >thẻ Practice</a
+          >,
+          <a href="https://blog.duolingo.com/core-tabs-redesign">các tab</a>
+        </td>
+        <td>
+          Một đường đi từng bước; các bài tập chọn theo kỹ năng, mỗi loại một
+          biểu tượng màu; số liệu nằm trên nền trống thay vì mỗi thứ một khung
+        </td>
+        <td>Lưới “Thực hành thêm” có biểu tượng; ô số liệu gọn</td>
+      </tr>
+      <tr>
+        <td>
+          <a
+            href="https://techcrunch.com/2025/11/25/chatgpts-voice-mode-is-no-longer-a-separate-interface/"
+            >ChatGPT Voice</a
+          >
+        </td>
+        <td>Nói và đọc chữ trên cùng một màn hình</td>
+        <td>
+          Giữ bảng Cuộc nói mở được cạnh gia sư; thanh nút gom vào một khối, mỗi
+          nút có biểu tượng
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <a href="https://linear.app/now/behind-the-latest-design-refresh"
+            >Linear</a
+          >
+        </td>
+        <td>
+          “Don't compete for attention you haven't earned”: thanh bên dịu đi,
+          bớt đường viền
+        </td>
+        <td>Thanh bên dịu, viền nhạt, chỉ một nút đậm mỗi màn hình</td>
+      </tr>
+      <tr>
+        <td>
+          <a href="https://www.nngroup.com/articles/hamburger-menus/"
+            >Nielsen Norman Group</a
+          >,
+          <a
+            href="https://developer.android.com/develop/ui/compose/layouts/adaptive/build-adaptive-navigation"
+            >Android</a
+          >
+        </td>
+        <td>
+          Không giấu điều hướng trên máy tính; bốn mục trở xuống thì hiện hết;
+          màn hình hẹp đặt ở đáy
+        </td>
+        <td>Thanh bên trái từ 1024 px, thanh đáy trên điện thoại</td>
+      </tr>
+    </table>
+    <p>
+      Không đọc được: trang hỗ trợ của Khan Academy (403), ELSA (404), Engadget
+      (trống). Không tìm thấy nguồn chính thức nào tả bản web của Duolingo, nên
+      không viện dẫn nó.
+    </p>
+    <h2>Bố cục</h2>
+    <pre>
+Máy tính (≥1024)                         Điện thoại
+┌────────┬───────────────────┬───────┐   ┌──────────────┐
+│ logo   │ BÀI TIẾP THEO     │ chuỗi │   │ logo   ☾  ⎋  │
+│ Học    │ tên bài    (ảnh)  │ 7 ngày│   │ BÀI TIẾP THEO│
+│ Lộ trình [Bắt đầu]        │ lộ    │   │ [Bắt đầu]    │
+│ Lịch sử│ chọn gia sư       │ trình │   │ chọn gia sư  │
+│ Đã học │ Thực hành thêm    │ nhắc  │   │ thực hành…   │
+│ ☾  ⎋   │ ▢ ▢ ▢ ▢           │       │   │ ⌂  ⌁  ◷  ✓   │
+└────────┴───────────────────┴───────┘   └──────────────┘</pre>
+    <h2>Quyết định</h2>
+    <ul>
+      <li>
+        <b>Bạn đã quyết:</b> học theo các web app nổi tiếng; chọn nhân vật ngay
+        ở màn hình chính (yêu cầu trước đây, giữ nguyên).
+      </li>
+      <li>
+        <b>Mình chọn:</b> trang Học được cuộn; đổi lại Bắt đầu luôn thấy ngay
+        trên điện thoại nhỏ. Trước đây cả trang phải vừa một màn hình.
+      </li>
+      <li>
+        <b>Mình chọn:</b> trong buổi học ẩn điều hướng, vì bấm nhầm một mục là
+        mất buổi học. Kết thúc là lối ra duy nhất.
+      </li>
+      <li>
+        <b>Mình chọn:</b> chủ đề trong Lộ trình gập lại; chủ đề có bài tiếp theo
+        mở sẵn. Mọi bài vẫn vào được.
+      </li>
+      <li>
+        <b>Mình chọn:</b> Kho từ, Hỏi gia sư, Nghe và chép, Làm đố chuyển từ Lộ
+        trình về “Thực hành thêm” trên trang Học.
+      </li>
+      <li>
+        <b>Mình chọn:</b> phần đăng nhập, Sign out, Dark mode đổi sang tiếng
+        Việt như phần còn lại. Trang Admin giữ tiếng Anh.
+      </li>
+    </ul>
+    <h2>Các cách đã cân nhắc</h2>
+    <ul>
+      <li>
+        Chỉ đổi màu và bóng: rẻ, nhưng Lộ trình vẫn dài và việc chính vẫn mờ.
+      </li>
+      <li>
+        <b>Sắp lại bố cục trên bộ Astryx đang có (chọn):</b> đổi được trải
+        nghiệm, không thêm thư viện.
+      </li>
+      <li>Đổi cả thư viện giao diện: phải viết lại mọi màn hình.</li>
+    </ul>
+    <h2>Kiểm chứng</h2>
+    <ul>
+      <li>
+        Trên 375×667, thấy trọn Bắt đầu mà không cuộn; không trang nào tràn
+        ngang.
+      </li>
+      <li>
+        Trên 1280, thanh bên không che nội dung; mục đang mở được đánh dấu.
+      </li>
+      <li>
+        Trong buổi học không còn điều hướng; các nút vẫn nằm trong màn hình.
+      </li>
+      <li>
+        Lộ trình mở sẵn đúng chủ đề có bài tiếp theo, và chủ đề khác mở được.
+      </li>
+      <li>Chụp cả sáng và tối, máy tính và điện thoại, để người xem duyệt.</li>
+    </ul>
+  </body>
+</html>

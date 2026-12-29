@@ -438,7 +438,7 @@ test('History is titled Lịch sử học and shows counts', async ({ page }) =>
     page.getByRole('heading', { name: 'Lịch sử học' }),
   ).toBeVisible();
   await expect(page.getByRole('columnheader')).toHaveText([
-    'Ngày',
+    'Buổi học',
     'Ghi chú',
     'Thời lượng',
     'Báo cáo',

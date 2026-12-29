@@ -10,12 +10,12 @@ test('a User who signed out signs in again with their password, and not with a w
   await page.goto('/');
   const email = await registerNewUser(page);
   await expect(startScreen).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
 
   await submitSignIn(page, email, 'not the right password');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Wrong email or password.',
+    'Sai email hoặc mật khẩu.',
   );
   await expect(startScreen).toBeHidden();
 

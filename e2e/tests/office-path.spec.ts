@@ -11,6 +11,7 @@ import {
   AGENT_JOIN_TIMEOUT,
   registerAndOpenStart,
   saveScreen,
+  shownLesson,
   statusLine,
 } from './lesson.ts';
 
@@ -48,7 +49,9 @@ async function haveConversation(
   return token;
 }
 
-test('the path shows four stages, with every topic open', async ({ page }) => {
+test('the path shows four stages, unfolds the topic of the next lesson, and any other', async ({
+  page,
+}) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
 
@@ -67,6 +70,12 @@ test('the path shows four stages, with every topic open', async ({ page }) => {
   await expect(
     page.getByRole('region', { name: 'Nguồn nội dung' }).getByRole('link'),
   ).toHaveCount(3);
+  // The topic of the next lesson is open; the others open when pressed.
+  await expect(
+    page.getByRole('listitem', { name: 'Gặp lần đầu', exact: true }),
+  ).toContainText('Bài tiếp theo');
+  await expect(page.locator('details[open]')).toHaveCount(1);
+  await expect(await shownLesson(page, 'Nhắn hỏi nhanh')).toBeVisible();
   await saveScreen(page, 'office-path');
   await page.setViewportSize({ width: 375, height: 667 });
   await saveScreen(page, 'office-path-375');

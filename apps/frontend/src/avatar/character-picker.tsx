@@ -5,7 +5,20 @@ import { portraitOf } from './look';
 import type { Tutor } from './use-tutor';
 import './character-picker.css';
 
-/** Who teaches, large, over the faces of everyone the Member can choose. */
+/** Who teaches, large. */
+export function TutorPortrait({ character }: Pick<Tutor, 'character'>) {
+  return (
+    <img
+      // A new element for each character, so its entrance plays again.
+      key={character}
+      className="character-portrait"
+      src={portraitOf(character)}
+      alt={`Gia sư ${characterName(character)}`}
+    />
+  );
+}
+
+/** The faces of everyone the Member can choose to teach them. */
 export function CharacterPicker({
   character: chosen,
   choose,
@@ -15,13 +28,6 @@ export function CharacterPicker({
   return (
     <fieldset className="character-picker">
       <legend className="character-legend">Chọn người dạy bạn</legend>
-      <img
-        // A new element for each character, so its entrance plays again.
-        key={chosen}
-        className="character-portrait"
-        src={portraitOf(chosen)}
-        alt={`Gia sư ${characterName(chosen)}`}
-      />
       <div className="character-faces">
         {CHARACTERS.map(({ id, name: label }) => (
           <label key={id} className="character-face">

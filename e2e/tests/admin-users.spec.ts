@@ -80,7 +80,7 @@ test('a User an Admin locks is kept out until they are unlocked', async ({
   await member.page.reload();
   await submitSignIn(member.page, member.email, PASSWORD);
   await expect(member.page.getByRole('alert')).toContainText(
-    'Your account is locked.',
+    'Tài khoản của bạn đang bị khoá.',
   );
 
   await unlock.click();
@@ -112,7 +112,7 @@ test('a new password from an Admin signs the User out, and replaces the old one'
   await member.page.reload();
   await submitSignIn(member.page, member.email, PASSWORD);
   await expect(member.page.getByRole('alert')).toContainText(
-    'Wrong email or password.',
+    'Sai email hoặc mật khẩu.',
   );
   await submitSignIn(member.page, member.email, newPassword);
   await expect(startScreen(member.page)).toBeVisible();

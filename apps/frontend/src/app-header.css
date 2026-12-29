@@ -1,36 +1,22 @@
 /*
- * The bar across the top of every page. The logo sits at the start; the nav,
- * the mode switch and Sign out sit in one group at the end, centred on each
- * other. It paints the page's background, so a page scrolling under it does
- * not show through. On a narrow screen the group wraps below the logo and
- * stays at the end. A sign-out error takes a line of its own below the
- * controls.
- *
- * It sticks to the top but takes its own room in the page (see app.css), so
- * every page starts below it, however tall it really is.
+ * The logo, the pages and the settings. While nobody is signed in, and on a
+ * narrow window, it is a bar across the top that stays there; it paints the
+ * page's ground, so a page scrolling under it does not show through.
  */
 .app-header {
   position: sticky;
   inset-block-start: 0;
-  z-index: 1;
+  z-index: 2;
   box-sizing: border-box;
   /* One row; a sign-out error makes it taller. */
-  min-block-size: 4rem;
+  min-block-size: 3.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   align-content: center;
-  justify-content: space-between;
   gap: var(--spacing-1) var(--spacing-4);
   padding: var(--spacing-1) var(--spacing-4);
   background-color: var(--color-background-body);
-}
-
-/* Two rows when the group wraps below the logo. */
-@media (max-width: 639px) {
-  .app-header {
-    min-block-size: 7rem;
-  }
 }
 
 .app-header-end {
@@ -38,7 +24,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--spacing-1) var(--spacing-4);
+  gap: var(--spacing-1) var(--spacing-3);
   margin-inline-start: auto;
 }
 
@@ -46,54 +32,65 @@
   flex-basis: 100%;
 }
 
-.app-header {
-  border-block-end: 1px solid var(--color-border);
-  padding-inline: var(--spacing-6);
+.app-nav,
+.admin-nav {
+  display: flex;
+  gap: var(--spacing-1);
 }
 
-.app-header nav a {
-  padding-block: var(--spacing-2);
+.nav-link {
+  display: block;
+  padding: var(--spacing-3);
+  border-radius: 0.875rem;
+  text-decoration: none;
 }
 
-/* The page you are on is marked by a thick blue line under its name. */
-.app-header nav a[aria-current='page'] {
-  color: var(--color-text-accent);
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.6em;
+.nav-link-in {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
 }
 
-/*
- * On a phone the logo, the mode switch and Sign out share the first row, and
- * the pages are spread over a row of their own under them.
- */
-@media (max-width: 639px) {
-  .app-header {
-    column-gap: var(--spacing-2);
-    padding-inline: var(--spacing-3);
+.nav-link:hover {
+  background-color: var(--color-accent-muted);
+  text-decoration: none;
+}
+
+.nav-link[aria-current='page'] {
+  background-color: var(--color-accent-muted);
+}
+
+/* The main pages at the foot of the screen, under the thumb. */
+@media (max-width: 1023px) {
+  .app-nav {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    box-sizing: border-box;
+    justify-content: center;
+    padding: var(--spacing-1) var(--spacing-2)
+      calc(var(--spacing-1) + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--color-border);
+    background-color: var(--color-background-surface);
   }
 
-  .app-header-end {
-    display: contents;
-  }
-
-  .app-header nav {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: space-between;
-  }
-
-  .app-header nav a {
+  .app-nav .nav-link {
     flex: 1;
-    text-align: center;
+    max-inline-size: 9rem;
+    padding: var(--spacing-1);
+    font-size: 0.75rem;
+  }
+
+  .app-nav .nav-link-in {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 
-/*
- * A phone has no room for the words beside the mode switch: they are clipped
- * from sight, and still name the switch for a screen reader.
- */
+/* A phone has no room for the words beside the mode switch or the admin link:
+ * they are clipped from sight, and still name them for a screen reader. */
 @media (max-width: 639px) {
+  .admin-nav .nav-link-name,
   .app-header .astryx-switch-field .astryx-field-label {
     position: absolute;
     inline-size: 1px;
@@ -102,4 +99,59 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  .app-header {
+    column-gap: var(--spacing-1);
+    padding-inline: var(--spacing-3);
+  }
+
+  .app-header-end {
+    column-gap: var(--spacing-1);
+  }
+
+  .admin-nav .nav-link {
+    padding: var(--spacing-2);
+  }
+}
+
+/* A quiet column at the side, so the page has all the attention. */
+@media (min-width: 1024px) {
+  .app-header[data-signed-in='true'] {
+    block-size: 100svh;
+    flex-flow: column;
+    align-items: stretch;
+    align-content: normal;
+    gap: var(--spacing-1);
+    padding: var(--spacing-5) var(--spacing-3);
+    border-inline-end: 1px solid var(--color-border);
+    background-color: var(--color-background-surface);
+    overflow-y: auto;
+  }
+
+  .app-header[data-signed-in='true'] .brand-logo-link {
+    padding: 0 var(--spacing-3) var(--spacing-5);
+  }
+
+  .app-header[data-signed-in='true'] nav {
+    flex-direction: column;
+  }
+
+  .app-header[data-signed-in='true'] .app-header-end {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-3);
+    margin-block-start: auto;
+    margin-inline-start: 0;
+    padding-inline: var(--spacing-3);
+  }
+
+  .app-header[data-signed-in='true'] .app-header-end button {
+    align-self: flex-start;
+  }
+}
+
+/* A lesson has the screen to itself: Kết thúc is the one way out, so no press
+ * beside the controls ends it by accident. */
+.app-frame:has(.conversation-screen) .app-header {
+  display: none;
 }

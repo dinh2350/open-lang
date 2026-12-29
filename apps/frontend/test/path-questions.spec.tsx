@@ -181,6 +181,9 @@ describe('Changing the path', () => {
     );
 
     const topic = (name: string) => screen.findByRole('region', { name });
+    await userEvent.click(
+      within(await topic('Thời tiết')).getByRole('heading', { level: 3 }),
+    );
     expect(
       within(await topic('Thời tiết')).getByText(
         'Học kèm sách English for Everyone cấp 2, bài 12 và 13, nếu bạn có sách.',

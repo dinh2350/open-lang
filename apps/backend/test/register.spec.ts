@@ -68,12 +68,12 @@ describe('POST /api/auth/register', () => {
     [
       'an invalid email',
       { email: 'ada.example.test', password: PASSWORD },
-      'email: Enter a valid email address.',
+      'email: Hãy nhập đúng địa chỉ email.',
     ],
     [
       'a password shorter than 12 characters',
       { email: 'ada@example.test', password: 'abcdefghijk' },
-      'password: Use at least 12 characters for your password.',
+      'password: Mật khẩu cần ít nhất 12 ký tự.',
     ],
   ])(
     'rejects %s with 400 and a clear validation error',
@@ -95,7 +95,7 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(409);
     expect(errorResponseSchema.parse(response.body).message).toBe(
-      'An account with this email already exists.',
+      'Email này đã có tài khoản.',
     );
   });
 

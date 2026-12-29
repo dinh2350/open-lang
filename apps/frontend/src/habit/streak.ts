@@ -72,3 +72,27 @@ export function daysSinceLastLesson(
   const days = lessonDays(conversations);
   return days.size === 0 ? null : dayNumber(today) - Math.max(...days);
 }
+
+/** A day of this week, as the Start screen shows it. */
+export interface WeekDay {
+  readonly label: string;
+  readonly isStudied: boolean;
+  readonly isToday: boolean;
+}
+
+const DAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+/** The days of the week `today` is in, from Monday, and which had a lesson. */
+export function weekOf(
+  conversations: readonly ConversationSummary[],
+  today: Date,
+): WeekDay[] {
+  const days = lessonDays(conversations);
+  const now = dayNumber(today);
+  const monday = now - ((today.getDay() + 6) % 7);
+  return DAY_LABELS.map((label, index) => ({
+    label,
+    isStudied: days.has(monday + index),
+    isToday: monday + index === now,
+  }));
+}
