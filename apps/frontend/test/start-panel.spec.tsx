@@ -2,6 +2,7 @@ import { LESSONS } from '@open-lang/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { StartPanel } from '@/conversation/start-panel';
 
@@ -10,11 +11,13 @@ function renderStartPanel(
 ) {
   const onStart = vi.fn();
   render(
-    <StartPanel
-      onStart={onStart}
-      tutor={{ character: 'maya', choose: vi.fn(), hasSaveFailed: false }}
-      {...props}
-    />,
+    <MemoryRouter>
+      <StartPanel
+        onStart={onStart}
+        tutor={{ character: 'maya', choose: vi.fn(), hasSaveFailed: false }}
+        {...props}
+      />
+    </MemoryRouter>,
   );
   return { onStart };
 }
@@ -48,12 +51,18 @@ describe('StartPanel', () => {
     await press('Bắt đầu');
     await press('Ôn lại');
     await press('Kiểm tra trình độ');
+    await press('Nói lại 3 lần');
 
     expect(onStart.mock.calls).toEqual([
       ['lesson', undefined],
       ['review'],
       ['assessment'],
+      ['retell'],
     ]);
+    expect(screen.getByRole('link', { name: 'Nghe và chép' })).toHaveAttribute(
+      'href',
+      '/listening',
+    );
   });
 
   it('starts the next lesson with Bắt đầu, and none with Nói chuyện tự do', async () => {

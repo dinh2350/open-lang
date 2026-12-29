@@ -10,6 +10,7 @@ import { CharacterPicker } from '@/avatar/character-picker';
 import type { Tutor } from '@/avatar/use-tutor';
 import { Reminder } from '@/habit/reminder';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import type { SaidSoFar } from '@/lessons/use-lesson-history';
 import type { NextLesson } from '@/lessons/use-next-lesson';
 import './start-panel.css';
 
@@ -28,6 +29,8 @@ interface StartPanelProps {
   readonly hasPathSaveFailed?: boolean;
   /** The next lesson of the path, which it starts otherwise. */
   readonly next?: NextLesson;
+  /** How much of the lesson Bắt đầu starts the Member said alone already. */
+  readonly saidSoFar?: SaidSoFar;
   /** Which lesson Bắt đầu starts is not known yet. */
   readonly isLoading?: boolean;
   /** Called each time the Member asks for a Conversation of a kind. */
@@ -47,13 +50,15 @@ interface StartPanelProps {
 /**
  * Where the Member starts a Conversation with the tutor: who teaches, Bắt đầu
  * for the opened or the next lesson of the path, then a review when something
- * is due, a talk without a lesson, and a level check.
+ * is due, a talk without a lesson, a level check, telling one thing three times,
+ * and the dictation page.
  */
 export function StartPanel({
   tutor,
   onStart,
   lesson,
   next,
+  saidSoFar,
   questions = false,
   hasPathSaveFailed = false,
   isLoading = false,
@@ -101,7 +106,9 @@ export function StartPanel({
               {`${lesson === undefined ? 'Bài tiếp theo' : 'Bài'}: ${toStart.title}`}
             </Text>
             <Text as="p" justify="center">
-              {toStart.goal}
+              {saidSoFar === undefined
+                ? toStart.goal
+                : `Bạn đã tự nói được ${String(saidSoFar.said)}/${String(saidSoFar.of)} câu. Học tiếp nhé.`}
             </Text>
           </Stack>
         )}
@@ -168,6 +175,14 @@ export function StartPanel({
             onStart('assessment');
           }}
         />
+        <Button
+          label="Nói lại 3 lần"
+          variant="secondary"
+          onClick={() => {
+            onStart('retell');
+          }}
+        />
+        <Button label="Nghe và chép" variant="secondary" href="/listening" />
       </div>
       <Reminder />
     </Stack>

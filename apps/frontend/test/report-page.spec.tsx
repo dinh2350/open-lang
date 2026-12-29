@@ -13,6 +13,7 @@ import {
   reportRequestsReceived,
   summaryOf,
 } from './conversations-backend';
+import { didLessons, saidAloneOf } from './lessons-backend';
 import type { ConversationSummary, StoredNote } from '@open-lang/shared';
 
 const ADA = 'ada@example.test';
@@ -42,6 +43,45 @@ async function openAssessment(): Promise<HTMLElement> {
   );
   return screen.getByRole('tabpanel', { name: 'Gia sư đánh giá' });
 }
+
+describe('The sentences of the lesson', () => {
+  const sentences = () =>
+    screen.findByRole('region', { name: 'Câu mẫu của bài' });
+
+  it('show which ones the Member said alone, and how many are needed', async () => {
+    saidAloneOf({ 'greetings-first-meeting': 2 });
+    openReport({ lessonId: 'greetings-first-meeting', reportStatus: 'ready' });
+
+    const region = await sentences();
+    expect(
+      await within(region).findByText(
+        'Bạn đã tự nói được 2/4 câu. Tự nói được 3 câu là xong bài.',
+      ),
+    ).toBeVisible();
+    expect(within(region).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(region).getAllByText('Đã tự nói')).toHaveLength(2);
+  });
+
+  it('say that the lesson is done', async () => {
+    didLessons(['greetings-first-meeting']);
+    openReport({ lessonId: 'greetings-first-meeting', reportStatus: 'ready' });
+
+    expect(
+      await within(await sentences()).findByText(
+        'Bạn đã tự nói được 4/4 câu. Bài này đã xong.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('are left out for a talk without a lesson', async () => {
+    openReport({ reportStatus: 'ready' });
+
+    await screen.findByText(NO_NOTES);
+    expect(
+      screen.queryByRole('region', { name: 'Câu mẫu của bài' }),
+    ).toBeNull();
+  });
+});
 
 describe('Report page', () => {
   afterEach(() => {

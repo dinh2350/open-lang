@@ -1,10 +1,10 @@
-import { GoogleGenAI } from '@google/genai';
 import OpenAI from 'openai';
 import type { BackendEnv } from '../config/env.schema.js';
 import { FakeLearnerModel } from './fake-learner-model.js';
 import { GoogleLearnerModel } from './google-learner-model.js';
 import type { LearnerModel } from './learner-model.js';
 import { OpenAiLearnerModel } from './openai-learner-model.js';
+import { createGoogleClient } from '../reports/google-client.js';
 
 /** The part of the environment that picks and configures the LearnerModel. */
 export type LearnerEnv = Pick<
@@ -38,9 +38,7 @@ export function createLearnerModel(env: LearnerEnv): LearnerModel {
       );
     case 'google':
       return new GoogleLearnerModel(
-        new GoogleGenAI({
-          apiKey: requiredKey('GOOGLE_API_KEY', env.GOOGLE_API_KEY),
-        }),
+        createGoogleClient(requiredKey('GOOGLE_API_KEY', env.GOOGLE_API_KEY)),
         env.LEARNER_MODEL ?? DEFAULT_LEARNER_MODEL.google,
       );
     case 'fake':

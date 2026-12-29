@@ -6,9 +6,8 @@ import {
 } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/auth-context';
-import { fetchConversations } from '@/conversations/conversations-api';
 import { fetchProgress } from '@/progress/progress-api';
-import { doneLessonsOf } from './done-lessons';
+import { useLessonHistory } from './use-lesson-history';
 
 /** The next lesson of the path, or that all are done. */
 export type NextLesson = Lesson | 'all-done';
@@ -24,27 +23,19 @@ export function useNextLesson(path: LearningPath): {
   readonly isLoading: boolean;
 } {
   const { user, authorizedFetch } = useAuth();
-  const conversations = useQuery({
-    queryKey: ['conversations', user?.id],
-    queryFn: () => fetchConversations(authorizedFetch),
-    retry: false,
-  });
+  const lessons = useLessonHistory();
   const progress = useQuery({
     queryKey: ['progress', user?.id],
     queryFn: () => fetchProgress(authorizedFetch),
     retry: false,
   });
-  if (conversations.isPending || progress.isPending) return { isLoading: true };
-  if (conversations.data === undefined) return { isLoading: false };
+  if (lessons.isLoading || progress.isPending) return { isLoading: true };
+  if (!lessons.isKnown) return { isLoading: false };
   const from = startStage(
     path,
     progress.data?.level ?? null,
     user?.selfLevel ?? null,
   );
-  const next = nextLesson(
-    path,
-    doneLessonsOf(conversations.data.conversations),
-    from,
-  );
+  const next = nextLesson(path, lessons.history.passed, from);
   return { next: next ?? 'all-done', isLoading: false };
 }

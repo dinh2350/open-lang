@@ -121,7 +121,9 @@ export class RoomTokenService {
       const brief = await this.learner.briefFor(user.id, new Date(), focus);
       const says =
         brief.items.length > 0 ||
+        // A review of nothing is an ordinary lesson; the others are not.
         brief.focus === 'assessment' ||
+        brief.focus === 'retell' ||
         hasCharacter ||
         lessonId !== undefined;
       return says

@@ -1,12 +1,11 @@
 import { learningPath, LESSONS, lessonsOfPath } from '@open-lang/shared';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp, signInAs, PASSWORD } from './app';
 import { browserIsSignedInAs } from './auth-backend';
-import { backend, roomTokenLessons } from './backend';
-import { summaryOf } from './conversations-backend';
+import { roomTokenLessons } from './backend';
+import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { createUnconnectedRoom } from './unconnected-room';
 import { startButton } from './start-button';
 
@@ -16,18 +15,6 @@ const first = LESSONS[0];
 function openPath(): void {
   browserIsSignedInAs(ADA, PASSWORD);
   renderApp('/lessons');
-}
-
-function didLesson(lessonId: string, durationSeconds: number): void {
-  backend.use(
-    http.get('/api/conversations', () =>
-      HttpResponse.json({
-        conversations: [
-          summaryOf('conversation-1', { lessonId, durationSeconds }),
-        ],
-      }),
-    ),
-  );
 }
 
 const card = (title: string) => screen.findByRole('listitem', { name: title });
@@ -50,7 +37,7 @@ describe('The office path', () => {
   });
 
   it('counts the lessons done in a stage', async () => {
-    didLesson('greetings-first-meeting', 180);
+    didLessons(['greetings-first-meeting']);
 
     openPath();
 
@@ -107,8 +94,8 @@ describe('Lộ trình page', () => {
     expect(screen.queryByText('Đã xong')).toBeNull();
   });
 
-  it('marks a lesson done after three minutes of it', async () => {
-    didLesson(first.id, 180);
+  it('marks a lesson done once the Member said enough of it alone', async () => {
+    didLessons([first.id]);
 
     openPath();
 
@@ -118,17 +105,51 @@ describe('Lộ trình page', () => {
     expect(screen.getAllByText('Đã xong')).toHaveLength(1);
   });
 
-  it('does not mark a lesson done that was cut short', async () => {
-    didLesson(first.id, 179);
+  it('does not mark a long lesson done, and shows how far it is', async () => {
+    hadLessons([first.id]);
+    saidAloneOf({ [first.id]: 1 });
 
     openPath();
 
-    await card(first.title);
+    expect(
+      await within(await card(first.title)).findByText(
+        `Đã tự nói 1/${String(first.sentences.length)} câu`,
+      ),
+    ).toBeVisible();
     expect(screen.queryByText('Đã xong')).toBeNull();
   });
 
+  it('marks a role play done after three minutes of it', async () => {
+    const [rolePlay] = LESSONS.filter(({ role }) => role !== undefined);
+    hadLessons([rolePlay.id], 180);
+
+    openPath();
+
+    expect(
+      await within(await card(rolePlay.title)).findByText('Đã xong'),
+    ).toBeVisible();
+  });
+
+  it('does not mark a role play done that was cut short', async () => {
+    const [rolePlay] = LESSONS.filter(({ role }) => role !== undefined);
+    hadLessons([rolePlay.id], 179);
+
+    openPath();
+
+    await card(rolePlay.title);
+    expect(screen.queryByText('Đã xong')).toBeNull();
+  });
+
+  it('says when a lesson counts as done', async () => {
+    openPath();
+
+    expect(
+      await screen.findByText(/Bài xong khi bạn tự nói được phần lớn câu mẫu/),
+    ).toBeVisible();
+  });
+
   it('counts the lessons done in each topic', async () => {
-    didLesson(first.id, 180);
+    didLessons([first.id]);
 
     openPath();
 
@@ -182,7 +203,7 @@ describe('Lộ trình page', () => {
   });
 
   it('ends each topic with a test by voice, marked once taken', async () => {
-    didLesson('test-meetings', 180);
+    didLessons(['test-meetings']);
     openPath();
 
     const meetings = await screen.findByRole('region', { name: 'Họp' });

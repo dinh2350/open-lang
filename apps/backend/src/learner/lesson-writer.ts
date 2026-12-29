@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { type LessonContent, lessonContentSchema } from '@open-lang/shared';
 import OpenAI from 'openai';
 import { z } from 'zod';
@@ -10,6 +9,7 @@ import {
   DEFAULT_LEARNER_MODEL,
   type LearnerEnv,
 } from './create-learner-model.js';
+import { createGoogleClient } from '../reports/google-client.js';
 
 /** What the writer is told: the User's goal, and what they keep forgetting. */
 export interface LessonWriterInput {
@@ -169,7 +169,7 @@ export function createLessonWriter(env: LearnerEnv): LessonWriter {
       );
     case 'google':
       return new GoogleLessonWriter(
-        new GoogleGenAI({ apiKey: env.GOOGLE_API_KEY }),
+        createGoogleClient(env.GOOGLE_API_KEY),
         model ?? DEFAULT_LEARNER_MODEL.google,
       );
     case 'fake':

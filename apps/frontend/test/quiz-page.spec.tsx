@@ -1,10 +1,11 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
 import { backend } from './backend';
+import { browserSpeaks } from './browser-speech';
 
 const ADA = 'ada@example.test';
 const WORDS = ['deadline', 'blocker', 'release', 'invite'];
@@ -27,26 +28,6 @@ function backendHasWords(words: readonly string[]): void {
 function openQuiz(): void {
   browserIsSignedInAs(ADA, PASSWORD);
   renderApp('/quiz');
-}
-
-/** A browser that can read text aloud; gives what it was asked to say. */
-function browserSpeaks(): string[] {
-  const said: string[] = [];
-  vi.stubGlobal(
-    'SpeechSynthesisUtterance',
-    class {
-      lang = '';
-      constructor(readonly text: string) {}
-    },
-  );
-  vi.stubGlobal('speechSynthesis', {
-    cancel: () => undefined,
-    speak: (utterance: { text: string }) => said.push(utterance.text),
-  });
-  onTestFinished(() => {
-    vi.unstubAllGlobals();
-  });
-  return said;
 }
 
 /** The word the question on screen is about. */
@@ -102,9 +83,10 @@ describe('Đố page', () => {
     await press('Nghe');
 
     expect(said).toHaveLength(1);
-    expect(WORDS).toContain(said[0]);
-    expect(screen.queryByText(said[0] ?? '')).toBeNull();
-    await press(`Nghĩa ${said[0] ?? ''}`);
+    const [{ text }] = said;
+    expect(WORDS).toContain(text);
+    expect(screen.queryByText(text)).toBeNull();
+    await press(`Nghĩa ${text}`);
     expect(screen.getByText('Đúng rồi!')).toBeVisible();
   });
 

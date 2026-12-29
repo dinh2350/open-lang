@@ -2,11 +2,11 @@ import { type Lesson, LESSONS } from '@open-lang/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { ConversationPage } from '@/conversation/conversation-page';
 import { backend, roomTokenLessons, roomTokenModes } from './backend';
 import { summaryOf } from './conversations-backend';
+import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { withQueryClient } from './query-client';
 import { createUnconnectedRoom } from './unconnected-room';
 import { startButton } from './start-button';
@@ -14,14 +14,12 @@ import { startButton } from './start-button';
 function renderPage(lesson?: Lesson) {
   render(
     withQueryClient(
-      <MemoryRouter>
-        <ConversationPage
-          room={createUnconnectedRoom().room}
-          lesson={lesson}
-          agentJoinTimeoutMilliseconds={15_000}
-          onEnded={vi.fn()}
-        />
-      </MemoryRouter>,
+      <ConversationPage
+        room={createUnconnectedRoom().room}
+        lesson={lesson}
+        agentJoinTimeoutMilliseconds={15_000}
+        onEnded={vi.fn()}
+      />,
     ),
   );
 }
@@ -53,21 +51,6 @@ function lesson(daysAgo: number) {
   });
 }
 
-function didLessons(ids: readonly string[]): void {
-  backend.use(
-    http.get('/api/conversations', () =>
-      HttpResponse.json({
-        conversations: ids.map((lessonId) =>
-          summaryOf(`conversation-${lessonId}`, {
-            lessonId,
-            durationSeconds: 200,
-          }),
-        ),
-      }),
-    ),
-  );
-}
-
 function scored(score: number): void {
   const level = { expression: score, vocabulary: score, grammar: score };
   backend.use(
@@ -90,6 +73,42 @@ describe('The next lesson on the Start screen', () => {
     await vi.waitFor(() => {
       expect(roomTokenLessons()).toEqual(['greetings-first-day']);
     });
+  });
+
+  it('stays the same until enough was said alone, and says how far it is', async () => {
+    hadLessons(['greetings-first-meeting']);
+    saidAloneOf({ 'greetings-first-meeting': 1 });
+    renderPage();
+
+    expect(await nextTitle()).toHaveTextContent('Gặp lần đầu');
+    expect(
+      screen.getByText('Bạn đã tự nói được 1/4 câu. Học tiếp nhé.'),
+    ).toBeVisible();
+  });
+
+  it('moves on after three sittings, whatever was said', async () => {
+    hadLessons([
+      'greetings-first-meeting',
+      'greetings-first-meeting',
+      'greetings-first-meeting',
+    ]);
+    renderPage();
+
+    expect(await nextTitle()).toHaveTextContent('Ngày đầu đi làm');
+  });
+
+  it('is left out when what was said cannot be loaded', async () => {
+    hasDueItem();
+    hadLessons([]);
+    backend.use(
+      http.get('/api/learner/lessons', () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    renderPage();
+
+    await screen.findByRole('button', { name: 'Ôn lại' });
+    expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
   });
 
   it('starts from the stage the level check suggests', async () => {
@@ -176,6 +195,19 @@ describe('Start screen', () => {
     await vi.waitFor(() => {
       expect(roomTokenModes()).toEqual(['review']);
     });
+  });
+
+  it('starts a talk told three times, with its card on screen', async () => {
+    renderPage();
+    await startButton();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Nói lại 3 lần' }),
+    );
+
+    expect(await screen.findByRole('timer')).toHaveTextContent('2:00');
+    expect(roomTokenModes()).toEqual(['retell']);
+    expect(roomTokenLessons()).toEqual([]);
   });
 
   it('names no lesson for a free talk', async () => {

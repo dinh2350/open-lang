@@ -9,24 +9,12 @@ import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { Page } from '@/layout/page';
 import { fetchLearnerItems } from '@/progress/progress-api';
+import { canSpeak, speak } from '@/speech/speak';
 import { Matching } from './matching';
 import { buildQuiz, type Question, QUIZ_CHOICES } from './quiz';
+import { random } from './random';
 
 type QuizKind = 'vocabulary' | 'listening' | 'matching';
-
-/** A number from 0 to 1, for the order of questions and answers. */
-function random(): number {
-  const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
-  return value / 2 ** 32;
-}
-
-/** Reads the English aloud with the browser's own voice. */
-function speak(english: string): void {
-  const utterance = new SpeechSynthesisUtterance(english);
-  utterance.lang = 'en-US';
-  speechSynthesis.cancel();
-  speechSynthesis.speak(utterance);
-}
 
 /**
  * Quizzes on what the Member was taught, for when they cannot speak: choose
@@ -77,9 +65,7 @@ function Quizzes({ items }: { readonly items: readonly LearnerItemView[] }) {
   }
   const kinds: readonly { kind: QuizKind; label: string }[] = [
     { kind: 'vocabulary', label: 'Đố từ vựng' },
-    ...('speechSynthesis' in globalThis
-      ? [{ kind: 'listening' as const, label: 'Đố nghe' }]
-      : []),
+    ...(canSpeak() ? [{ kind: 'listening' as const, label: 'Đố nghe' }] : []),
     { kind: 'matching', label: 'Ghép cặp' },
   ];
   return (

@@ -1,6 +1,8 @@
 import {
   learnerItemListSchema,
   type LearnerItemView,
+  type LessonProgress,
+  lessonProgressListSchema,
   type Progress,
   progressSchema,
 } from '@open-lang/shared';
@@ -28,4 +30,16 @@ export async function fetchProgress(
     throw new Error(`${path} failed with status ${String(response.status)}`);
   }
   return progressSchema.parse(await response.json());
+}
+
+/** What the User has said on their own of each lesson, any sitting of it. */
+export async function fetchLessonProgress(
+  authorizedFetch: AuthorizedFetch,
+): Promise<LessonProgress[]> {
+  const path = '/api/learner/lessons';
+  const response = await authorizedFetch(path);
+  if (!response.ok) {
+    throw new Error(`${path} failed with status ${String(response.status)}`);
+  }
+  return lessonProgressListSchema.parse(await response.json()).lessons;
 }

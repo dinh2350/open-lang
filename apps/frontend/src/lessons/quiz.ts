@@ -1,4 +1,5 @@
 import type { LearnerItemView } from '@open-lang/shared';
+import { shuffled } from './random';
 
 /** How many meanings each question offers. */
 export const QUIZ_CHOICES = 4;
@@ -10,16 +11,6 @@ export interface Question {
   readonly choices: readonly string[];
   /** The place of the right meaning in `choices`. */
   readonly answer: number;
-}
-
-/** A copy of `values` in an order picked by `random`, which gives [0, 1). */
-function shuffled<T>(values: readonly T[], random: () => number): T[] {
-  const rest = [...values];
-  const order: T[] = [];
-  while (rest.length > 0) {
-    order.push(...rest.splice(Math.floor(random() * rest.length), 1));
-  }
-  return order;
 }
 
 /**

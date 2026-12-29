@@ -15,6 +15,7 @@ import { ConversationPage } from './conversation/conversation-page';
 import { AppNav } from './conversations/app-nav';
 import { HistoryPage } from './conversations/history-page';
 import { ReportPage } from './conversations/report-page';
+import { DictationPage } from './lessons/dictation-page';
 import { PathPage } from './lessons/path-page';
 import { QuizPage } from './lessons/quiz-page';
 import { useChosenLesson } from './lessons/use-chosen-lesson';
@@ -80,6 +81,7 @@ export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
                   <Route path="/progress" element={<ProgressPage />} />
                   <Route path="/lessons" element={<PathPage />} />
                   <Route path="/quiz" element={<QuizPage />} />
+                  <Route path="/listening" element={<DictationPage />} />
                   <Route path="/words" element={<WordsPage />} />
                   <Route path="/chat" element={<ChatPage />} />
                   <Route

@@ -26,6 +26,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '@/auth/auth-context';
 import { AssessmentIcon, NotebookIcon } from '@/icons';
+import { LessonSentences } from '@/lessons/lesson-sentences';
 import { NoteGroups } from '@/notes/note-groups';
 import { formatDate, formatDuration, NO_VALUE } from './conversation-format';
 import {
@@ -237,7 +238,17 @@ function ReportTabs({
         />
       </TabList>
       <TabPanel id={learnedId} title="Đã học" isHidden={tab !== 'learned'}>
-        <LearnedNotes notes={notes} failed={notesFailed} />
+        <Stack gap={6}>
+          <LearnedNotes notes={notes} failed={notesFailed} />
+          <LessonSentences
+            lessonId={conversation.lessonId}
+            refetchInterval={
+              conversation.reportStatus === 'generating'
+                ? POLL_MILLISECONDS
+                : false
+            }
+          />
+        </Stack>
       </TabPanel>
       <TabPanel
         id={assessmentId}

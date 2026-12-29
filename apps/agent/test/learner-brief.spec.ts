@@ -153,6 +153,27 @@ describe('The learner brief in the tutor instructions', () => {
     expect(lines.join('\n')).not.toContain('review lesson');
   });
 
+  it.each([
+    ['without items', []],
+    ['after the items', brief.items],
+  ])('has the User tell one thing three times, %s', (_name, items) => {
+    const lines = learnerBriefInstructions({
+      version: 1,
+      items,
+      focus: 'retell',
+    });
+
+    expect(lines).toContain(
+      'This is a retelling lesson: the User tells the same thing three times.',
+    );
+    expect(lines).toContain(
+      'While the User is telling it, do not correct, ask or teach: answer a pause with "Mm-hm" and nothing else.',
+    );
+    expect(lines).toContain(
+      'After the third round, say in Vietnamese what got better from the first round to the third, and name the one thing to remember.',
+    );
+  });
+
   it('has the tutor run a level check, with or without items', () => {
     const lines = learnerBriefInstructions({
       version: 1,

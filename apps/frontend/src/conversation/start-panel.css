@@ -32,11 +32,10 @@
   text-align: center;
 }
 
-/* Side by side, so a second choice makes the card no taller. */
+/* Two by two, so four choices take the height of two. */
 .start-others {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: var(--spacing-2);
 }
 

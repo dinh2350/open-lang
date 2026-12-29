@@ -36,7 +36,7 @@ export const learnerBriefSchema = z.object({
    * What the Conversation is for, when it is not an ordinary lesson. An Agent
    * that does not know the field drops it and gives a lesson.
    */
-  focus: z.enum(['review', 'assessment']).optional(),
+  focus: z.enum(['review', 'assessment', 'retell']).optional(),
   /** The lesson of the path the Conversation is, by its id in the catalog. */
   lessonId: z.string().min(1).optional(),
   /** A lesson written for the User, which the Agent has no catalog of. */

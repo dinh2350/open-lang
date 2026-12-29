@@ -16,8 +16,19 @@ import {
 
 const nextTitle = (page: Page) => page.getByText(/^Bài tiếp theo/);
 
-/** Presses `button`, speaks for over three minutes, ends, and gives the token. */
-async function haveConversation(page: Page, button: string): Promise<string> {
+/** Three of the four sentences of the first lesson. */
+const MOST_OF_FIRST_LESSON =
+  "Hi there! I'm Anna. Nice to meet you! Where are you from?";
+
+/**
+ * Presses `button`, says `text` over more than three minutes, ends, and gives
+ * the token.
+ */
+async function haveConversation(
+  page: Page,
+  button: string,
+  text = MOST_OF_FIRST_LESSON,
+): Promise<string> {
   const asked = nextRoomToken(page);
   await page.getByRole('button', { name: button }).click();
   const token = await asked;
@@ -27,7 +38,7 @@ async function haveConversation(page: Page, button: string): Promise<string> {
   const roomName = roomNameOfToken(token);
   await postTurn(roomName, {
     role: 'user',
-    text: 'Nice to meet you!',
+    text,
     startedAt: secondsAgo(200),
     endedAt: secondsAgo(1),
   });
@@ -79,6 +90,35 @@ test('Bắt đầu gives the next lesson, and finishing it moves the Start scree
   await page.goto('/');
   await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Ngày đầu đi làm');
   await saveScreen(page, 'next-lesson-after');
+});
+
+test('a lesson hardly spoken stays the next one, and the pages say how far it is', async ({
+  page,
+}) => {
+  await registerAndOpenStart(page);
+
+  await haveConversation(page, 'Bắt đầu', 'Nice to meet you!');
+
+  const sentences = page.getByRole('region', { name: 'Câu mẫu của bài' });
+  await expect(sentences).toContainText(
+    'Bạn đã tự nói được 1/4 câu. Tự nói được 3 câu là xong bài.',
+  );
+  await expect(sentences.getByText('Đã tự nói', { exact: true })).toHaveCount(
+    1,
+  );
+  await saveScreen(page, 'report-sentences');
+  await page.setViewportSize({ width: 375, height: 667 });
+  await saveScreen(page, 'report-sentences-375');
+  await page.goto('/');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
+  await expect(
+    page.getByText('Bạn đã tự nói được 1/4 câu. Học tiếp nhé.'),
+  ).toBeVisible();
+  await saveScreen(page, 'start-said-375');
+  await page.goto('/lessons');
+  await expect(
+    page.getByRole('listitem', { name: 'Gặp lần đầu', exact: true }),
+  ).toContainText('Đã tự nói 1/4 câu');
 });
 
 test('Nói chuyện tự do gives no lesson of the path', async ({ page }) => {

@@ -8,6 +8,7 @@ import {
 import {
   ConnectionState,
   MediaDeviceFailure,
+  RemoteTrackPublication,
   type Room,
   RoomEvent,
 } from 'livekit-client';
@@ -18,6 +19,7 @@ import { ControlsBar } from './controls-bar';
 import { NotesEmpty, NotesPanel, useNoteCount } from './notes-panel';
 import type { PendingNoteChange } from './pending-note-changes';
 import { createRoomTokenSource } from './room-token-source';
+import { RetellCard } from './retell-card';
 import { SidePanel } from './side-panel';
 import { LessonTasks } from './lesson-tasks';
 import { TextInput } from './text-input';
@@ -188,6 +190,8 @@ export function ConversationSession({
   const noteCount = useNoteCount(roomName, pending);
   const hasUnseenNotes = useUnseenNotes(noteCount, panel === 'notes');
 
+  const tutorVoice = agent.microphoneTrack?.publication;
+
   if (failure !== null) {
     return null;
   }
@@ -207,6 +211,16 @@ export function ConversationSession({
               onVoiceTaken={setIsVoiceTaken}
             />
             {lesson !== undefined && <LessonTasks lesson={lesson} />}
+            {mode === 'retell' && (
+              <RetellCard
+                isReady={agent.canListen}
+                voice={
+                  tutorVoice instanceof RemoteTrackPublication
+                    ? tutorVoice
+                    : undefined
+                }
+              />
+            )}
           </div>
           <SidePanel
             panel={panel}

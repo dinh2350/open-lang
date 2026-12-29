@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PASSWORD, reloadApp, renderApp } from './app';
 import { browserIsSignedInAs, hasNoPath, settingsSaved } from './auth-backend';
 import { backend, roomTokenLessons } from './backend';
-import { summaryOf } from './conversations-backend';
+import { didLessons } from './lessons-backend';
 import { startButton } from './start-button';
 
 const ADA = 'ada@example.test';
@@ -22,21 +22,6 @@ const press = async (name: string) => {
 };
 const heading = (name: string) => screen.findByRole('heading', { name });
 const nextTitle = () => screen.findByText(/^Bài tiếp theo/);
-
-function didLessons(ids: readonly string[]): void {
-  backend.use(
-    http.get('/api/conversations', () =>
-      HttpResponse.json({
-        conversations: ids.map((lessonId) =>
-          summaryOf(`conversation-${lessonId}`, {
-            lessonId,
-            durationSeconds: 200,
-          }),
-        ),
-      }),
-    ),
-  );
-}
 
 describe('The questions that lead to a path', () => {
   it('lead a beginner to the first lesson for beginners', async () => {

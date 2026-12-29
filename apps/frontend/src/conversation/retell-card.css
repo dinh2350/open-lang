@@ -1,0 +1,50 @@
+.retell-card {
+  box-sizing: border-box;
+  inline-size: min(100%, 20rem);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background-color: var(--color-background-card);
+}
+
+.retell-paces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.retell-round {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-5);
+}
+
+/* Figures of one width, so the clock does not shake as it runs. */
+.retell-clock {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.retell-rounds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.retell-rounds:empty {
+  display: none;
+}
+
+/* On a phone the tutor is smaller, so the card and its button need no scroll. */
+@media (max-width: 639px) {
+  .conversation-stage:has(.lesson-tasks.retell-card) .agent-aura {
+    inline-size: min(8rem, 35cqmin);
+  }
+
+  .conversation-stage:has(.lesson-tasks.retell-card) .tutor-avatar {
+    inline-size: 9rem;
+    block-size: min(38cqh, 10rem);
+  }
+}

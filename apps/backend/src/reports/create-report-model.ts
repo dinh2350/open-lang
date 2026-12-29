@@ -1,10 +1,10 @@
-import { GoogleGenAI } from '@google/genai';
 import OpenAI from 'openai';
 import type { BackendEnv } from '../config/env.schema.js';
 import { FakeReportModel } from './fake-report-model.js';
 import { GoogleReportModel } from './google-report-model.js';
 import { OpenAiReportModel } from './openai-report-model.js';
 import type { ReportModel } from './report-model.js';
+import { createGoogleClient } from './google-client.js';
 
 /** The part of the environment that picks and configures the ReportModel. */
 export type ReportEnv = Pick<
@@ -38,9 +38,7 @@ export function createReportModel(env: ReportEnv): ReportModel {
       );
     case 'google':
       return new GoogleReportModel(
-        new GoogleGenAI({
-          apiKey: requiredKey('GOOGLE_API_KEY', env.GOOGLE_API_KEY),
-        }),
+        createGoogleClient(requiredKey('GOOGLE_API_KEY', env.GOOGLE_API_KEY)),
         env.REPORT_MODEL ?? DEFAULT_REPORT_MODEL.google,
       );
     case 'fake':

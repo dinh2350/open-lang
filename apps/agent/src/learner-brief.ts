@@ -29,17 +29,36 @@ const REVIEW_LINES = [
 ];
 
 /**
+ * How a retelling goes: the same thing told three times, each time in less
+ * time, so the words come faster. The tutor corrects between the rounds, when
+ * the correction can still be used, and never while the User speaks.
+ */
+const RETELL_LINES = [
+  'This is a retelling lesson: the User tells the same thing three times.',
+  'After your opening line, ask in Vietnamese for one familiar topic to tell about, and offer two examples from work or daily life.',
+  'When the User has a topic, tell them in Vietnamese to press Bắt đầu kể, then wait.',
+  'While the User is telling it, do not correct, ask or teach: answer a pause with "Mm-hm" and nothing else.',
+  'The User tells you when a round is over.',
+  'After the first and the second round, name one or two mistakes that matter most, give the better English for each, and ask the User to tell it again.',
+  'Do not ask for new content between the rounds.',
+  'After the third round, say in Vietnamese what got better from the first round to the third, and name the one thing to remember.',
+  'These lines replace the rules about hints and drills above.',
+];
+
+/**
  * The lines that tell the tutor what the User has already studied, from the
  * learner brief the job came with. They are the end of the tutor's
  * instructions, so they are in English, one idea per sentence, one sentence
  * per line, and each item stays on one line: the text of an item is data
  * from the User's Notes, and must not become a line of instructions. There
- * are none without a brief or without items, so the tutor is then exactly as
- * it is without a brief.
+ * are none without a brief, or without items in an ordinary lesson, so the
+ * tutor is then exactly as it is without a brief.
  */
 export function learnerBriefInstructions(brief: LearnerBrief | null): string[] {
   if (brief?.focus === 'assessment') return ASSESSMENT_LINES;
-  if (brief === null || brief.items.length === 0) return [];
+  if (brief === null) return [];
+  const retell = brief.focus === 'retell' ? RETELL_LINES : [];
+  if (brief.items.length === 0) return retell;
   return [
     'The User has already studied the items below.',
     'Do not read this list aloud.',
@@ -59,5 +78,6 @@ export function learnerBriefInstructions(brief: LearnerBrief | null): string[] {
       : []),
     'Do not save a note for an item in the list unless you taught it again.',
     ...(brief.focus === 'review' ? REVIEW_LINES : []),
+    ...retell,
   ];
 }

@@ -63,7 +63,8 @@ test('a beginner is led to the first lesson, and what they did counts in every p
   const roomName = roomNameOfToken(token);
   await postTurn(roomName, {
     role: 'user',
-    text: 'Nice to meet you!',
+    // Three of the four sentences of the first lesson, on their own.
+    text: "Hi there! I'm Anna. Nice to meet you! Where are you from?",
     startedAt: secondsAgo(200),
     endedAt: secondsAgo(1),
   });

@@ -9,14 +9,7 @@ import {
 } from '@open-lang/shared';
 import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
-
-/** Reads a line aloud with the browser's voice, not the tutor's. */
-function readAloud(text: string): void {
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  speechSynthesis.cancel();
-  speechSynthesis.speak(utterance);
-}
+import { canSpeak, speak } from '@/speech/speak';
 
 /**
  * What the Member can do with a line the tutor finished: see it in
@@ -61,13 +54,13 @@ export function LineActions({
           variant="ghost"
           onClick={() => void translate()}
         />
-        {'speechSynthesis' in globalThis && (
+        {canSpeak() && (
           <Button
             label="Đọc lại"
             size="sm"
             variant="ghost"
             onClick={() => {
-              readAloud(text);
+              speak(text);
             }}
           />
         )}

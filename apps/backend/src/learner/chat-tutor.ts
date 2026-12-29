@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { CHAT_LIMITS, type ChatMessage } from '@open-lang/shared';
 import OpenAI from 'openai';
 import type { GoogleClient } from '../reports/google-report-model.js';
@@ -8,6 +7,7 @@ import {
   DEFAULT_LEARNER_MODEL,
   type LearnerEnv,
 } from './create-learner-model.js';
+import { createGoogleClient } from '../reports/google-client.js';
 
 /** The injection token of the configured ChatTutor. */
 export const CHAT_TUTOR = Symbol('CHAT_TUTOR');
@@ -105,7 +105,7 @@ export function createChatTutor(env: LearnerEnv): ChatTutor {
       );
     case 'google':
       return new GoogleChatTutor(
-        new GoogleGenAI({ apiKey: env.GOOGLE_API_KEY }),
+        createGoogleClient(env.GOOGLE_API_KEY),
         env.LEARNER_MODEL ?? DEFAULT_LEARNER_MODEL.google,
       );
     case 'fake':

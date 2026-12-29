@@ -59,7 +59,7 @@ test('a lesson of the path is named to the tutor and ticked after it', async ({
   const roomName = roomNameOfToken(token);
   await postTurn(roomName, {
     role: 'user',
-    text: 'I finished the login page yesterday.',
+    text: "I finished the login page yesterday. I'm working on the payment screen today. I should be done by Friday.",
     startedAt: secondsAgo(200),
     endedAt: secondsAgo(1),
   });

@@ -1,0 +1,9 @@
+/* Underlined too, so a missed word is not told by its color alone. */
+.dictation-answer mark {
+  padding-inline: 0.15em;
+  border-radius: 0.25em;
+  background-color: var(--color-accent-muted);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

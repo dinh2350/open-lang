@@ -18,36 +18,31 @@ import {
   type PathTopic,
   TOPIC_TESTS,
 } from '@open-lang/shared';
-import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
-import { useAuth } from '@/auth/auth-context';
-import { fetchConversations } from '@/conversations/conversations-api';
 import { Page } from '@/layout/page';
-import { doneLessonsOf } from './done-lessons';
 import { MyLessons } from './my-lessons';
 import { PathQuestions } from './path-questions';
 import { useLearningPath } from './use-learning-path';
+import {
+  type LessonHistory,
+  type SaidSoFar,
+  useLessonHistory,
+} from './use-lesson-history';
 
 /**
  * The paths to choose from, the stages of the one the Member follows, then the
- * lessons beside the paths. Any lesson can be opened; one the Member spent at
- * least three minutes on is marked done.
+ * lessons beside the paths. Any lesson can be opened; one the Member said enough
+ * of on their own is marked done.
  */
 export function PathPage() {
-  const { user, authorizedFetch } = useAuth();
   const { path, choose, hasSaveFailed } = useLearningPath();
-  const conversations = useQuery({
-    queryKey: ['conversations', user?.id],
-    queryFn: () => fetchConversations(authorizedFetch),
-    retry: false,
-  });
   // Without the history the lessons still open; none is marked.
-  const done = doneLessonsOf(conversations.data?.conversations);
+  const { history } = useLessonHistory();
 
   return (
     <Page
       title="Lộ trình"
-      intro="Mỗi lộ trình đi từ dễ đến khó. Bài nào cũng mở sẵn."
+      intro="Mỗi lộ trình đi từ dễ đến khó. Bài nào cũng mở sẵn. Bài xong khi bạn tự nói được phần lớn câu mẫu, không phải lặp lại ngay sau gia sư. Bài nhập vai xong sau 3 phút nói."
     >
       <HStack gap={3} wrap="wrap">
         <Link href="/words" className="tile-action">
@@ -56,19 +51,22 @@ export function PathPage() {
         <Link href="/chat" className="tile-action">
           Hỏi gia sư
         </Link>
+        <Link href="/listening" className="tile-action">
+          Nghe và chép
+        </Link>
       </HStack>
       <Paths
         chosen={path}
         choose={choose}
         hasSaveFailed={hasSaveFailed}
-        done={done}
+        history={history}
       />
       <MyLessons />
       {path.stages.map((stage) => (
-        <StageSection key={stage.id} stage={stage} done={done} />
+        <StageSection key={stage.id} stage={stage} history={history} />
       ))}
       <Section title="Bài khác" intro="Thêm bài theo chủ đề và IELTS.">
-        <Topics topics={LESSON_TOPICS} done={done} />
+        <Topics topics={LESSON_TOPICS} history={history} />
       </Section>
       <Section
         title="Nguồn nội dung"
@@ -88,8 +86,6 @@ export function PathPage() {
     </Page>
   );
 }
-
-type DoneLessons = ReadonlySet<string | undefined>;
 
 /** A part of the page under a heading of its own. */
 function Section({
@@ -122,12 +118,12 @@ function Paths({
   chosen,
   choose,
   hasSaveFailed,
-  done,
+  history,
 }: {
   readonly chosen: LearningPath;
   readonly choose: ReturnType<typeof useLearningPath>['choose'];
   readonly hasSaveFailed: boolean;
-  readonly done: DoneLessons;
+  readonly history: LessonHistory;
 }) {
   const [isAsking, setIsAsking] = useState(false);
   return (
@@ -144,7 +140,7 @@ function Paths({
             onChoose={() => {
               choose(path.id);
             }}
-            done={done}
+            history={history}
           />
         ))}
       </ul>
@@ -184,12 +180,12 @@ function PathCard({
   path,
   isChosen,
   onChoose,
-  done,
+  history,
 }: {
   readonly path: LearningPath;
   readonly isChosen: boolean;
   readonly onChoose: () => void;
-  readonly done: DoneLessons;
+  readonly history: LessonHistory;
 }) {
   const titleId = useId();
   return (
@@ -206,7 +202,7 @@ function PathCard({
       <DoneCount
         title={`lộ trình ${path.title}`}
         lessons={lessonsOfPath(path)}
-        done={done}
+        history={history}
       />
       {!isChosen && (
         <Button
@@ -222,26 +218,30 @@ function PathCard({
 /** One stage: how much of it is done, then its topics. */
 function StageSection({
   stage: { id, title, intro, topics },
-  done,
+  history,
 }: {
   readonly stage: PathStage;
-  readonly done: DoneLessons;
+  readonly history: LessonHistory;
 }) {
   const lessons = lessonsOfTopics(topics);
   return (
     <Section title={`Chặng ${String(id)}: ${title}`} intro={intro}>
-      <DoneCount title={`chặng ${String(id)}`} lessons={lessons} done={done} />
-      <Topics topics={topics} done={done} />
+      <DoneCount
+        title={`chặng ${String(id)}`}
+        lessons={lessons}
+        history={history}
+      />
+      <Topics topics={topics} history={history} />
     </Section>
   );
 }
 
 function Topics({
   topics,
-  done,
+  history,
 }: {
   readonly topics: readonly PathTopic[];
-  readonly done: DoneLessons;
+  readonly history: LessonHistory;
 }) {
   return topics.map((topic) => (
     <Topic
@@ -250,7 +250,7 @@ function Topics({
       book={topic.book}
       lessons={lessonsOfTopics([topic])}
       topicTest={TOPIC_TESTS.find((test) => test.topic === topic.id)}
-      done={done}
+      history={history}
     />
   ));
 }
@@ -259,13 +259,13 @@ function Topics({
 function DoneCount({
   title,
   lessons,
-  done,
+  history,
 }: {
   readonly title: string;
   readonly lessons: readonly Lesson[];
-  readonly done: DoneLessons;
+  readonly history: LessonHistory;
 }) {
-  const doneCount = lessons.filter((lesson) => done.has(lesson.id)).length;
+  const doneCount = lessons.filter(({ id }) => history.done.has(id)).length;
   return (
     <Stack gap={1} width="100%" maxWidth="18rem">
       <ProgressBar
@@ -287,13 +287,13 @@ function Topic({
   book,
   lessons,
   topicTest,
-  done,
+  history,
 }: {
   readonly title: string;
   readonly book: string | undefined;
   readonly topicTest: Lesson | undefined;
   readonly lessons: readonly Lesson[];
-  readonly done: DoneLessons;
+  readonly history: LessonHistory;
 }) {
   const headingId = useId();
   return (
@@ -301,7 +301,7 @@ function Topic({
       <Heading level={3} id={headingId}>
         {title}
       </Heading>
-      <DoneCount title={title} lessons={lessons} done={done} />
+      <DoneCount title={title} lessons={lessons} history={history} />
       {book !== undefined && (
         <Text as="p" type="supporting" color="secondary">
           {`Học kèm sách English for Everyone ${book}, nếu bạn có sách.`}
@@ -312,14 +312,15 @@ function Topic({
           <LessonRow
             key={lesson.id}
             lesson={lesson}
-            isDone={done.has(lesson.id)}
+            isDone={history.done.has(lesson.id)}
+            saidSoFar={history.saidSoFar(lesson.id)}
           />
         ))}
       </ul>
       {topicTest !== undefined && (
         <HStack gap={2} align="center">
           <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
-          {done.has(topicTest.id) && (
+          {history.done.has(topicTest.id) && (
             <Badge variant="success" label="Đã kiểm tra" />
           )}
         </HStack>
@@ -331,9 +332,11 @@ function Topic({
 function LessonRow({
   lesson,
   isDone,
+  saidSoFar,
 }: {
   readonly lesson: Lesson;
   readonly isDone: boolean;
+  readonly saidSoFar: SaidSoFar | undefined;
 }) {
   const titleId = useId();
   return (
@@ -347,6 +350,11 @@ function LessonRow({
       <Text as="p" color="secondary">
         {lesson.goal}
       </Text>
+      {saidSoFar !== undefined && (
+        <Text as="p" type="supporting">
+          {`Đã tự nói ${String(saidSoFar.said)}/${String(saidSoFar.of)} câu`}
+        </Text>
+      )}
       <Link href={`/?lesson=${lesson.id}`} className="tile-action">
         Học bài này
       </Link>

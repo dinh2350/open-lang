@@ -6,6 +6,7 @@ import { createLearnerModel } from './create-learner-model.js';
 import { LEARNER_MODEL, type LearnerModel } from './learner-model.js';
 import { LearnerController } from './learner.controller.js';
 import { LearnerService } from './learner.service.js';
+import { LessonProgressService } from './lesson-progress.service.js';
 import {
   createLessonWriter,
   LESSON_WRITER,
@@ -81,6 +82,7 @@ import { UserLessonsService } from './user-lessons.service.js';
         }),
     },
     LearnerService,
+    LessonProgressService,
     UserLessonsService,
   ],
   exports: [LearnerService, UserLessonsService],

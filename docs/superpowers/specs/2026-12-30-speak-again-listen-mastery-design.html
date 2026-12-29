@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nói lại, nghe chép và tiến bộ thật</title>
+    <style>
+      body {
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+        color: #1c2430;
+        background: #fff;
+      }
+      h1,
+      h2 {
+        line-height: 1.25;
+      }
+      code {
+        background: #eef1f5;
+        padding: 0.1em 0.3em;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Nói lại 3 lần, nghe chép và tiến bộ thật</h1>
+    <p>
+      Đã duyệt 2026-12-30 (“OK làm tat ca cac tinh nang do luon”), theo bản đề
+      xuất trong cuộc trò chuyện.
+    </p>
+    <h2>Tóm tắt</h2>
+    <p>
+      Sửa phần đánh giá sau buổi học đang hay lỗi, rồi thêm ba thứ: kể một
+      chuyện ba lần, nghe và chép lại, và chỉ tính bài là xong khi người học tự
+      nói được câu. Cần để ý: máy so chữ nghe được, không chấm phát âm.
+    </p>
+    <h2>Đã xác nhận</h2>
+    <ul>
+      <li>
+        14/19 đánh giá trong dữ liệu trên máy bị lỗi. Gọi thử
+        <code>gemini-3.8-flash</code> 4 lần (2026-12-30): một lần trả lời sau
+        123 giây, một lần 503, hai lần hết giờ.
+        <code>gemini-3.5-flash-lite</code> trả lời sau 10 giây (một lần thử).
+      </li>
+      <li>
+        Kể 4/3/2 phút có sửa lỗi: 36 sinh viên Việt Nam, trôi chảy hơn, dùng
+        đúng động từ bất quy tắc quá khứ hơn (<a
+          href="https://discovery.ucl.ac.uk/10156231/1/OASIS_Summary_Tran_and_Saito_2021.pdf"
+          >Tran &amp; Saito 2021</a
+        >). Nhóm nhỏ, ba buổi 20 phút.
+      </li>
+      <li>
+        Người học nói 37% thời gian với AI, 48% với người (<a
+          href="https://arxiv.org/pdf/2606.22225"
+          >78 người</a
+        >).
+      </li>
+      <li>
+        Trước thay đổi này, bài học đủ 3 phút là tính xong
+        (<code>done-lessons.ts</code>).
+      </li>
+    </ul>
+    <h2>Mình tự quyết, bạn đổi được</h2>
+    <ul>
+      <li>
+        <b>Model dự phòng:</b> model chính có một phần ba thời gian chờ; hết giờ
+        hoặc lỗi thì hỏi <code>gemini-3.5-flash-lite</code> trong phần còn lại.
+        Dùng chung cho đánh giá, hồ sơ, soạn bài, dịch, hỏi gia sư.
+      </li>
+      <li>
+        <b>Nói lại:</b> chọn 4–3–2 phút, hoặc 2–1½–1 phút cho người mới (bản
+        ngắn là của mình, nghiên cứu không thử). Khi đang kể, trình duyệt tắt
+        tiếng gia sư. Hết giờ hoặc bấm “Kể xong” thì gia sư chỉ một hai lỗi. Thẻ
+        hiện số từ mỗi phút của từng lượt.
+      </li>
+      <li>
+        <b>Nghe chép:</b> 8 câu ở chặng đang học, giọng của trình duyệt, đổi
+        giọng theo câu nếu máy có nhiều giọng Anh. Gõ lại, xem từ sót, nghe lại
+        các câu sót. Không lưu kết quả. Muốn nói thay vì gõ thì bảo gia sư trong
+        buổi học (đã có).
+      </li>
+      <li>
+        <b>Tự nói được một câu:</b> lượt nói của người học có ít nhất 70% số từ
+        của câu, đúng thứ tự, và lượt gia sư ngay trước đó không chứa câu ấy.
+        Bài xong khi tự nói được 2/3 số câu; bài kiểm tra chủ đề: 6 câu; nhập
+        vai: vẫn 3 phút.
+      </li>
+      <li>
+        <b>Không kẹt:</b> sau ba buổi từ 3 phút ở cùng một bài, app gợi ý bài
+        kế; bài cũ vẫn ghi là chưa xong.
+      </li>
+    </ul>
+    <h2>Các cách khác đã cân nhắc</h2>
+    <ul>
+      <li>
+        Nhờ model chấm “đã thuộc”: linh hoạt hơn nhưng phụ thuộc đúng thứ đang
+        hay lỗi. So chữ thì kiểm được.
+      </li>
+      <li>
+        Để gia sư tự canh giờ: model giọng nói không có đồng hồ. Trình duyệt đếm
+        chắc hơn.
+      </li>
+      <li>Nút “đã xong” tự bấm: dễ, nhưng không đo được gì.</li>
+    </ul>
+    <h2>Không làm</h2>
+    <p>Chấm phát âm, thông báo đẩy, bảng xếp hạng, lưu điểm nghe chép.</p>
+    <h2>Kiểm bằng gì</h2>
+    <ul>
+      <li>
+        Model chính treo: đánh giá vẫn có nhờ model dự phòng (test đơn vị, và
+        một lần gọi thật).
+      </li>
+      <li>
+        Kể ba lượt: đồng hồ, lời báo gửi gia sư, số từ mỗi phút (test giao diện,
+        e2e).
+      </li>
+      <li>
+        Chép sai một từ: từ đó được đánh dấu, câu đó quay lại (test giao diện,
+        e2e).
+      </li>
+      <li>
+        Nhắc lại theo gia sư không được tính; tự nói thì được tính và bài kế mở
+        ra (test đơn vị, API, e2e).
+      </li>
+    </ul>
+    <h2>Giới hạn</h2>
+    <p>
+      Máy nhận giọng có thể tự sửa chữ người học nói sai. Nói đúng ý bằng câu
+      khác thì chưa được tính. Gemini Live có giữ đúng lời dẫn khi nghe kể hay
+      không thì cần thử bằng giọng thật.
+    </p>
+  </body>
+</html>

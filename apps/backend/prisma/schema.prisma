@@ -94,6 +94,7 @@ enum ConversationMode {
   lesson
   review
   assessment
+  retell
 }
 
 model Conversation {

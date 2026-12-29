@@ -195,3 +195,13 @@ export {
   type ChatReply,
   type ChatRequest,
 } from './chat.ts';
+export {
+  isLessonDone,
+  type LessonProgress,
+  type LessonProgressList,
+  lessonProgressListSchema,
+  lessonProgressSchema,
+  saidAlone,
+  sentencesToSay,
+} from './lesson-progress.ts';
+export { type HeardWord, heardWords, saysSentence } from './sentence-match.ts';

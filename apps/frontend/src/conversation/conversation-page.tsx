@@ -13,6 +13,7 @@ import { StartPanel } from './start-panel';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 import { PathQuestions } from '@/lessons/path-questions';
 import { useLearningPath } from '@/lessons/use-learning-path';
+import { useLessonHistory } from '@/lessons/use-lesson-history';
 import { useNextLesson } from '@/lessons/use-next-lesson';
 
 interface ConversationPageProps {
@@ -155,6 +156,8 @@ function StartScreen({
 }) {
   const { path, isUnchosen, choose, hasSaveFailed } = useLearningPath();
   const { next, isLoading } = useNextLesson(path);
+  const { history } = useLessonHistory();
+  const toStart = lesson ?? (next === 'all-done' ? undefined : next);
   const isAsking = isUnchosen && lesson === undefined && !isLessonLoading;
   return (
     <StartPanel
@@ -173,6 +176,7 @@ function StartScreen({
       lesson={lesson}
       onStart={onStart}
       next={next}
+      saidSoFar={toStart && history.saidSoFar(toStart.id)}
       isLoading={isLessonLoading || (lesson === undefined && isLoading)}
       {...useHabit()}
     />

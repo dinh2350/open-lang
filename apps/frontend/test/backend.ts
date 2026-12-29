@@ -92,6 +92,7 @@ export const backend = setupServer(
   http.get('/api/learner/progress', () =>
     HttpResponse.json({ lessons: [], missed: [], level: null }),
   ),
+  http.get('/api/learner/lessons', () => HttpResponse.json({ lessons: [] })),
   http.get('/api/learner/items', () => HttpResponse.json({ items: [] })),
   http.post('/api/token', async ({ request }) => {
     roomTokenModesAsked.push(

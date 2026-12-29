@@ -318,6 +318,22 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(brief).toEqual({ version: 1, items: [], focus: 'assessment' });
   });
 
+  it('tells the Agent of a retelling even for a User with no items', async () => {
+    const brief = briefOf(await claimsFor('retell'));
+
+    expect(brief).toEqual({ version: 1, items: [], focus: 'retell' });
+  });
+
+  it('briefs a retelling with what the User has studied, due or not', async () => {
+    await prisma.learnerItem.create({
+      data: itemOf('later', new Date(Date.now() + 86_400_000)),
+    });
+
+    const brief = briefOf(await claimsFor('retell'));
+
+    expect(brief.items.map(({ english }) => english)).toEqual(['later']);
+  });
+
   it('briefs a lesson as before, without a focus', async () => {
     await prisma.learnerItem.create({ data: phraseOf(signedIn.user.id) });
 
@@ -334,7 +350,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(await storedConversations()).toBe(0);
   });
 
-  it.each(['lesson', 'review', 'assessment'])(
+  it.each(['lesson', 'review', 'assessment', 'retell'])(
     'records a Conversation asked for as a %s as one',
     async (mode) => {
       await claimsFor(mode);

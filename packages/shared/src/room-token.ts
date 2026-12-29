@@ -20,7 +20,12 @@ export type RoomTokenRequest = z.infer<typeof roomTokenRequestSchema>;
  * The kind of Conversation a User asks for, in the `mode` query of the request:
  * the one choice about it that is theirs.
  */
-export const lessonModeSchema = z.enum(['lesson', 'review', 'assessment']);
+export const lessonModeSchema = z.enum([
+  'lesson',
+  'review',
+  'assessment',
+  'retell',
+]);
 
 export type LessonMode = z.infer<typeof lessonModeSchema>;
 
