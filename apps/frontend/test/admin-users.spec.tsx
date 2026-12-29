@@ -46,28 +46,36 @@ describe('Admin Users page', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('marks the admin nav link to the page you are on as the current page', async () => {
+  it('gives an Admin one link to each page', async () => {
     await openUsersPageAsAdmin();
-    const nav = screen.getByRole('navigation', { name: 'Admin' });
 
-    expect(
-      within(nav).getByRole('link', { name: 'Manage Users' }),
-    ).toHaveAttribute('aria-current', 'page');
-    expect(
-      within(nav).getByRole('link', { name: 'Conversation' }),
-    ).not.toHaveAttribute('aria-current');
+    const targets = screen
+      .getAllByRole('navigation')
+      .flatMap((nav) => within(nav).getAllByRole('link'))
+      .map((link) => link.getAttribute('href'));
 
-    await userEvent.click(
-      within(nav).getByRole('link', { name: 'Conversation' }),
-    );
+    expect(targets).toEqual([
+      '/',
+      '/lessons',
+      '/conversations',
+      '/progress',
+      '/admin/users',
+    ]);
+  });
+
+  it('marks the nav link to the page you are on as the current page', async () => {
+    await openUsersPageAsAdmin();
+    const users = screen.getByRole('link', { name: 'Manage Users' });
+    const learn = screen.getByRole('link', { name: 'Học' });
+
+    expect(users).toHaveAttribute('aria-current', 'page');
+    expect(learn).not.toHaveAttribute('aria-current');
+
+    await userEvent.click(learn);
     await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' });
 
-    expect(
-      within(nav).getByRole('link', { name: 'Conversation' }),
-    ).toHaveAttribute('aria-current', 'page');
-    expect(
-      within(nav).getByRole('link', { name: 'Manage Users' }),
-    ).not.toHaveAttribute('aria-current');
+    expect(learn).toHaveAttribute('aria-current', 'page');
+    expect(users).not.toHaveAttribute('aria-current');
   });
 
   it('sends a Member who opens the Users page to the Conversation page', async () => {
