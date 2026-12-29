@@ -25,14 +25,25 @@ test('after speaking, Nghe lại tôi plays what was said', async ({ page }) => 
   try {
     await transcriptButton(page).click();
     await page.getByRole('button', { name: 'Ghi giọng tôi' }).click();
-    // Off and on again, so the User starts to speak while all are listening.
-    await page.getByRole('button', { name: 'Tắt mic' }).click();
-    const speaking = tutor.hearsUserSpeak();
-    await page.getByRole('button', { name: 'Bật mic' }).click();
-    await speaking;
+    // Word that the User spoke can come from before the mic was last off, and
+    // the mic then goes off again before anything is said: they say it again.
+    await expect(async () => {
+      // Off and on again, so the User starts to speak while all are listening.
+      await page.getByRole('button', { name: 'Tắt mic' }).click();
+      const speaking = tutor.hearsUserSpeak();
+      await page.getByRole('button', { name: 'Bật mic' }).click();
+      await speaking;
 
-    // Turning the mic off ends the turn being said.
-    await page.getByRole('button', { name: 'Tắt mic' }).click();
+      // Turning the mic off ends the turn being said.
+      await page.getByRole('button', { name: 'Tắt mic' }).click();
+      const replay = page.getByRole('button', { name: 'Nghe lại tôi' });
+      try {
+        await expect(replay).toBeVisible({ timeout: 2000 });
+      } catch (error) {
+        await page.getByRole('button', { name: 'Bật mic' }).click();
+        throw error;
+      }
+    }).toPass({ timeout: 40_000 });
   } finally {
     await tutor.leave();
   }
