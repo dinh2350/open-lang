@@ -38,9 +38,7 @@ async function haveConversation(page: Page, button: string): Promise<string> {
   return token;
 }
 
-test('the path shows four stages, and what is still being written', async ({
-  page,
-}) => {
+test('the path shows four stages, with every topic open', async ({ page }) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
 
@@ -52,12 +50,13 @@ test('the path shows four stages, and what is still being written', async ({
     'Chặng 3: Phối hợp',
     'Chặng 4: Tự tin',
   ]);
-  const drafts = page.getByRole('list', { name: 'Đang soạn ở chặng 2' });
-  await expect(drafts.getByRole('listitem')).toHaveCount(5);
-  await expect(drafts.getByRole('link')).toHaveCount(0);
+  await expect(page.getByText('Đang soạn')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Chặng 2: Việc hằng ngày' }),
+  ).toContainText('0/18 bài đã xong');
   await expect(
     page.getByRole('region', { name: 'Nguồn nội dung' }).getByRole('link'),
-  ).toHaveCount(4);
+  ).toHaveCount(3);
   await saveScreen(page, 'office-path');
   await page.setViewportSize({ width: 375, height: 667 });
   await saveScreen(page, 'office-path-375');
@@ -98,6 +97,6 @@ test('a level check moves the next lesson to the stage it suggests', async ({
   });
   await page.goto('/');
 
-  await expect(nextLink(page)).toHaveText('Bài tiếp theo: Nhờ việc qua email');
+  await expect(nextLink(page)).toHaveText('Bài tiếp theo: Nhắn hỏi nhanh');
   await saveScreen(page, 'next-lesson-level');
 });

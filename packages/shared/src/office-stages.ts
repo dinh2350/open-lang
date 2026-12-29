@@ -1,7 +1,6 @@
 /**
  * The stages of the office path, from basic to advanced, and their topics in
- * the order to learn them. A topic with no lessons in the catalog is still
- * being written.
+ * the order to learn them.
  */
 export const OFFICE_STAGES = [
   {

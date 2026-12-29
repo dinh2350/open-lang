@@ -107,7 +107,7 @@ function Section({
   );
 }
 
-/** One stage: its topics with lessons, then those still being written. */
+/** One stage: how much of it is done, then its topics. */
 function StageSection({
   stage: { id, title, intro, topics },
   done,
@@ -116,28 +116,10 @@ function StageSection({
   readonly done: DoneLessons;
 }) {
   const lessons = LESSONS.filter(({ stage }) => stage === id);
-  const open = new Set(lessons.map(({ topic }) => topic));
-  const drafts = topics.filter((topic) => !open.has(topic.id));
   return (
     <Section title={`Chặng ${String(id)}: ${title}`} intro={intro}>
       <DoneCount title={`chặng ${String(id)}`} lessons={lessons} done={done} />
-      <Topics
-        topics={topics.filter((topic) => open.has(topic.id))}
-        done={done}
-      />
-      <Stack gap={2}>
-        <Text as="p" type="supporting" color="secondary">
-          Đang soạn
-        </Text>
-        <ul
-          className="draft-topics"
-          aria-label={`Đang soạn ở chặng ${String(id)}`}
-        >
-          {drafts.map((topic) => (
-            <li key={topic.id}>{topic.title}</li>
-          ))}
-        </ul>
-      </Stack>
+      <Topics topics={topics} done={done} />
     </Section>
   );
 }

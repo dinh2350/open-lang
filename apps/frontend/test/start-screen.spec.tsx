@@ -93,7 +93,7 @@ describe('The next lesson on the Start screen', () => {
     scored(4);
     renderPage();
 
-    expect(await nextLink()).toHaveTextContent('Hỏi khách cần gì');
+    expect(await nextLink()).toHaveTextContent('Xin nói trong cuộc họp');
   });
 
   it('counts from the first stage when the level cannot be loaded', async () => {

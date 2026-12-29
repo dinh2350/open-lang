@@ -5,7 +5,6 @@ import { OFFICE_STAGES } from './office-stages.ts';
 const ORIGINS: Readonly<Record<string, string>> = {
   V: 'quoted',
   A: 'adapted',
-  N: 'new',
 };
 
 /** What the User tries in every role play that ends a topic. */

@@ -56,27 +56,28 @@ describe('The office path', () => {
     const stage = await screen.findByRole('region', {
       name: 'Chặng 1: Nền tảng',
     });
-    expect(await within(stage).findByText('1/15 bài đã xong')).toBeVisible();
+    expect(await within(stage).findByText('1/18 bài đã xong')).toBeVisible();
   });
 
-  it('names the topics still being written, with nothing to open', async () => {
+  it('opens every topic of a stage', async () => {
     openPath();
 
-    const drafts = await screen.findByRole('list', {
-      name: 'Đang soạn ở chặng 2',
+    const stage = await screen.findByRole('region', {
+      name: 'Chặng 2: Việc hằng ngày',
     });
     expect(
-      within(drafts)
-        .getAllByRole('listitem')
+      within(stage)
+        .getAllByRole('heading', { level: 3 })
         .map(({ textContent }) => textContent),
     ).toEqual([
       'Nhắn tin với đồng nghiệp',
       'Gọi điện',
+      'Email lịch sự',
       'Báo cáo tiến độ',
       'Nghỉ phép, ốm, đi trễ',
       'Sự cố máy tính',
     ]);
-    expect(within(drafts).queryByRole('link')).toBeNull();
+    expect(screen.queryByText('Đang soạn')).toBeNull();
   });
 
   it('credits the sources of the sentences', async () => {
@@ -88,7 +89,7 @@ describe('The office path', () => {
     expect(
       within(credits).getByRole('link', { name: 'VOA Learning English' }),
     ).toHaveAttribute('href', 'https://learningenglish.voanews.com/');
-    expect(within(credits).getAllByRole('link')).toHaveLength(4);
+    expect(within(credits).getAllByRole('link')).toHaveLength(3);
   });
 });
 

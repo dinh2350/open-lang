@@ -24,8 +24,8 @@ const officeTopics: readonly { id: OfficeTopicId; title: string }[] =
 /** Where a sentence comes from, and how close to its source it is. */
 const sentenceSourceSchema = z.object({
   id: z.enum(Object.keys(OFFICE_SOURCES) as OfficeSourceId[]),
-  /** Word for word, adapted, or new on what the source teaches. */
-  origin: z.enum(['quoted', 'adapted', 'new']),
+  /** Word for word, or adapted. */
+  origin: z.enum(['quoted', 'adapted']),
   /** The words of the source, for an adapted sentence. */
   original: z.string().min(1).optional(),
 });

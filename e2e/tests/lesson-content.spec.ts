@@ -133,7 +133,7 @@ test('the test that ends a topic is named to the tutor', async ({ page }) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
   await page
-    .getByRole('region', { name: 'Họp' })
+    .getByRole('region', { name: 'Họp', exact: true })
     .getByRole('link', { name: 'Kiểm tra chủ đề' })
     .click();
   await expect(page.getByText('Bài: Kiểm tra: Họp')).toBeVisible();

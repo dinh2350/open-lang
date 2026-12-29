@@ -18,24 +18,16 @@ const idsOf = (topic: string) =>
   LESSONS.filter((lesson) => lesson.topic === topic).map(({ id }) => id);
 
 describe('The office path', () => {
-  it('has 24 topics in four stages, nine of them with lessons', () => {
+  it('has 24 topics in four stages, all of them with lessons', () => {
     expect(OFFICE_STAGES.map(({ topics }) => topics.length)).toEqual([
       6, 6, 6, 6,
     ]);
-    expect(
-      OFFICE_STAGES.map(({ topics }) =>
-        topics.filter(({ id }) => idsOf(id).length > 0).map(({ id }) => id),
-      ),
-    ).toEqual([
-      ['greetings', 'my-job', 'asking-favours', 'office-chat', 'asking-again'],
-      ['polite-email'],
-      ['handling-complaints'],
-      ['presenting', 'job-interview'],
-    ]);
+    const topics = OFFICE_STAGES.flatMap((stage) => [...stage.topics]);
+    expect(topics.filter(({ id }) => idsOf(id).length !== 3)).toEqual([]);
   });
 
-  it('gives each open topic two lessons, then a role play of their sentences', () => {
-    expect(office).toHaveLength(27);
+  it('gives each topic two lessons, then a role play of their sentences', () => {
+    expect(office).toHaveLength(72);
     for (const topic of new Set(office.map((lesson) => lesson.topic))) {
       const [one, two, rolePlay, ...rest] = office.filter(
         (lesson) => lesson.topic === topic,
@@ -49,7 +41,7 @@ describe('The office path', () => {
 
   it('names a known source for every sentence, and the original of an adapted one', () => {
     const sentences = taught.flatMap((lesson) => lesson.sentences);
-    const counts = { quoted: 0, adapted: 0, new: 0 };
+    const counts = { quoted: 0, adapted: 0 };
     for (const { source } of sentences) {
       if (source === undefined) throw new Error('A sentence has no source.');
       expect(OFFICE_SOURCES).toHaveProperty(source.id);
@@ -57,24 +49,32 @@ describe('The office path', () => {
       counts[source.origin] += 1;
     }
 
-    expect(counts).toEqual({ quoted: 51, adapted: 10, new: 11 });
+    expect(counts).toEqual({ quoted: 182, adapted: 10 });
   });
 
-  it('copies no sentence from a source that must be shared alike', () => {
-    const origins = taught
-      .flatMap(({ sentences }) => sentences)
-      .flatMap(({ source }) => (source === undefined ? [] : [source]))
-      .filter(({ id }) => OFFICE_SOURCES[id].shareAlike)
-      .map(({ origin }) => origin);
+  it('has the topics of a stage in the order to learn them', () => {
+    const inOrder = OFFICE_STAGES.flatMap(({ topics }) =>
+      topics.map(({ id }) => id),
+    );
 
-    expect(new Set(origins)).toEqual(new Set(['new']));
+    expect([...new Set(office.map(({ topic }) => topic))]).toEqual(inOrder);
+  });
+
+  it('teaches no sentence twice', () => {
+    const english = taught.flatMap(({ sentences }) =>
+      sentences.map((sentence) => sentence.english),
+    );
+
+    expect(
+      english.filter((text, index) => english.indexOf(text) !== index),
+    ).toEqual([]);
   });
 
   it('credits each publisher once, with a link', () => {
     expect(OFFICE_CREDITS.map(({ url }) => new URL(url).protocol)).toEqual(
       OFFICE_CREDITS.map(() => 'https:'),
     );
-    expect(new Set(OFFICE_CREDITS.map(({ name }) => name)).size).toBe(4);
+    expect(new Set(OFFICE_CREDITS.map(({ name }) => name)).size).toBe(3);
   });
 
   it('tests a topic on each sentence once', () => {
@@ -83,7 +83,7 @@ describe('The office path', () => {
     expect(topicTest?.sentences).toHaveLength(8);
     expect(topicTest?.stage).toBe(1);
     expect(TOPIC_TESTS.filter(({ stage }) => stage !== undefined)).toHaveLength(
-      9,
+      24,
     );
     expect(topicTest !== undefined && isTopicTest(topicTest)).toBe(true);
   });
@@ -99,13 +99,14 @@ function formsOf(file: string): string[] {
 }
 
 describe('The words of the office path', () => {
-  it('are common in general or business English, but for four', () => {
+  it('are common in general or business English, but for seven', () => {
     const known = new Set([
       ...formsOf('ngsl.csv'),
       ...formsOf('bsl.csv'),
-      // The lists leave out days, small numbers and set replies.
-      ...['i', 'a', 'thursday', 'sorry', 'please', 'thanks'],
-      ...['two', 'three', 'five'],
+      // The lists leave out days, small numbers, set replies and names.
+      ...['i', 'a', 'monday', 'thursday', 'friday', 'sorry', 'please'],
+      ...['two', 'three', 'five', 'seven', 'thanks', 'smith'],
+      ...["can't", "won't"],
     ]);
     const words = taught
       .flatMap(({ sentences }) => sentences)
@@ -120,7 +121,10 @@ describe('The words of the office path', () => {
 
     expect([...new Set(unknown)].sort((a, b) => a.localeCompare(b))).toEqual([
       'anna',
+      'anytime',
       'caty',
+      'interrupt',
+      'password',
       'reschedule',
       'scissors',
     ]);
@@ -149,7 +153,7 @@ describe('The stage a level check suggests', () => {
 describe('The next lesson', () => {
   it('is the first of the stage to start from', () => {
     expect(nextLesson(new Set(), 1)?.id).toBe('greetings-first-meeting');
-    expect(nextLesson(new Set(), 3)?.id).toBe('handling-complaints-needs');
+    expect(nextLesson(new Set(), 3)?.id).toBe('joining-meetings-speak-up');
   });
 
   it('is the first one not done, skipping those done out of order', () => {
