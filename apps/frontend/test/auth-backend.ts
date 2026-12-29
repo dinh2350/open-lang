@@ -1,8 +1,10 @@
 import {
   ACCOUNT_LOCKED,
-  changeCharacterRequestSchema,
+  changeSettingsRequestSchema,
+  type ChangeSettingsRequest,
   type CharacterId,
   DEFAULT_CHARACTER,
+  DEFAULT_PATH,
   registerRequestSchema,
   type Role,
   signInRequestSchema,
@@ -37,7 +39,7 @@ const authTokenExpiries = new Map<string, number>();
 const authTokenOwners = new Map<string, string>();
 const refreshTokens = new Map<string, RefreshToken>();
 const authRequests: string[] = [];
-const savedCharacters: CharacterId[] = [];
+const savedSettings: ChangeSettingsRequest[] = [];
 let refreshes = 0;
 
 /**
@@ -57,6 +59,9 @@ export function backendHasUser(
     email,
     role,
     character: DEFAULT_CHARACTER,
+    // Most tests are not about the questions that lead to a path.
+    learningPath: DEFAULT_PATH,
+    selfLevel: null,
   };
   accounts.set(email, { user, password, locked: false });
   return user;
@@ -173,7 +178,20 @@ export function authRequestsReceived(): readonly string[] {
 
 /** The characters the backend was asked to keep, oldest first. */
 export function charactersSaved(): readonly CharacterId[] {
-  return savedCharacters;
+  return savedSettings.flatMap(({ character }) => character ?? []);
+}
+
+/** Every change of settings the backend was asked to keep, oldest first. */
+export function settingsSaved(): readonly ChangeSettingsRequest[] {
+  return savedSettings;
+}
+
+/** The User has not chosen a learning path yet, as one who just registered. */
+export function hasNoPath(email: string): void {
+  const account = accounts.get(email);
+  if (account === undefined) throw new Error(`There is no User ${email}.`);
+  const user = { ...account.user, learningPath: null };
+  accounts.set(email, { ...account, user });
 }
 
 /** How many refresh requests the backend received. */
@@ -226,7 +244,7 @@ export function resetAuthBackend(): void {
   authTokenOwners.clear();
   refreshTokens.clear();
   authRequests.length = 0;
-  savedCharacters.length = 0;
+  savedSettings.length = 0;
   refreshes = 0;
   refreshCookie = null;
 }
@@ -309,11 +327,9 @@ export const authHandlers = [
     if (refusal !== undefined || account === undefined) {
       return refusal ?? errorResponse(401, 'Unauthorized');
     }
-    const { character } = changeCharacterRequestSchema.parse(
-      await request.json(),
-    );
-    savedCharacters.push(character);
-    const user = { ...account.user, character };
+    const settings = changeSettingsRequestSchema.parse(await request.json());
+    savedSettings.push(settings);
+    const user = { ...account.user, ...settings };
     accounts.set(user.email, { ...account, user });
     return HttpResponse.json(user);
   }),

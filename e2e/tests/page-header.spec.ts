@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { registerNewUser } from './users.ts';
+import { registerAndOpenStart } from './lesson.ts';
 
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 667 };
@@ -44,10 +44,7 @@ test('the header covers no part of the sign-in, Start and History pages', async 
   }
 
   await page.setViewportSize(WIDE);
-  await registerNewUser(page);
-  await expect(
-    page.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
-  ).toBeVisible();
+  await registerAndOpenStart(page);
 
   for (const viewport of [WIDE, PHONE]) {
     await page.setViewportSize(viewport);

@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nhiều lộ trình, hợp với từng người học</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      .phones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      .phone {
+        flex: 1 1 230px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 16px;
+      }
+      .phone p {
+        margin: 0 0 8px;
+      }
+      .opt {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin: 6px 0;
+      }
+      .opt.on {
+        border-color: var(--human);
+        background: var(--human-bg);
+      }
+      .thin {
+        color: var(--call);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Chờ bạn duyệt · 29/12/2026</p>
+        <h1>Nhiều lộ trình, hợp với từng người học</h1>
+      </header>
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          App sẽ có nhiều lộ trình thay vì một. Người mới trả lời hai câu hỏi
+          ngắn, app gợi ý lộ trình hợp với họ, và nút Bắt đầu mở đúng bài tiếp
+          theo. Đợt này làm phần chọn lộ trình và lộ trình mới
+          <b>Bắt đầu lại từ đầu</b>: 20 chủ đề, trong đó 18 chủ đề mới với 54
+          bài. <b>Giao tiếp tự tin</b> làm ở đợt sau. Điều cần soi kỹ: danh sách
+          20 chủ đề và thứ tự học, vì sửa ở bước này dễ hơn nhiều so với khi đã
+          soạn bài.
+        </p>
+      </section>
+      <section id="overview">
+        <h2>Thay đổi gì</h2>
+        <div class="pair">
+          <figure>
+            <svg
+              viewBox="0 0 450 66"
+              role="img"
+              aria-label="Trước: một lộ trình cho mọi người"
+            >
+              <defs>
+                <marker
+                  id="m1"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="10" width="112" height="44" rx="6" />
+              <text class="tb" x="66.0" y="37" text-anchor="middle">
+                Người học
+              </text>
+              <rect class="box" x="169" y="10" width="112" height="44" rx="6" />
+              <text class="tb" x="225.0" y="37" text-anchor="middle">
+                Văn phòng
+              </text>
+              <rect class="box" x="328" y="10" width="112" height="44" rx="6" />
+              <text class="tb" x="384.0" y="37" text-anchor="middle">
+                Gia sư
+              </text>
+              <line
+                class="ln"
+                x1="122"
+                y1="32"
+                x2="169"
+                y2="32"
+                marker-end="url(#m1)"
+              />
+              <line
+                class="ln"
+                x1="281"
+                y1="32"
+                x2="328"
+                y2="32"
+                marker-end="url(#m1)"
+              />
+              <text class="ts" x="145" y="24" text-anchor="middle">học</text>
+              <text class="ts" x="304" y="24" text-anchor="middle">mở bài</text>
+            </svg>
+            <figcaption>
+              Hiện nay: ai cũng học một lộ trình văn phòng.
+            </figcaption>
+          </figure>
+          <figure>
+            <svg
+              viewBox="0 0 610 170"
+              role="img"
+              aria-label="Sau: hai câu hỏi chọn ra một trong các lộ trình"
+            >
+              <defs>
+                <marker
+                  id="m2"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="63" width="112" height="44" rx="6" />
+              <text class="tb" x="66.0" y="90" text-anchor="middle">
+                Người học
+              </text>
+              <rect
+                class="box chg"
+                x="169"
+                y="63"
+                width="112"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="225.0" y="90" text-anchor="middle">
+                Hai câu hỏi
+              </text>
+              <rect
+                class="box chg"
+                x="328"
+                y="8"
+                width="112"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="384.0" y="35" text-anchor="middle">
+                Từ đầu
+              </text>
+              <rect class="box" x="328" y="63" width="112" height="44" rx="6" />
+              <text class="tb" x="384.0" y="90" text-anchor="middle">
+                Văn phòng
+              </text>
+              <rect
+                class="box"
+                x="328"
+                y="118"
+                width="116"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="386.0" y="145" text-anchor="middle">
+                Tự tin (đợt sau)
+              </text>
+              <rect class="box" x="488" y="63" width="112" height="44" rx="6" />
+              <text class="tb" x="544.0" y="90" text-anchor="middle">
+                Gia sư
+              </text>
+              <line
+                class="ln"
+                x1="122"
+                y1="85"
+                x2="169"
+                y2="85"
+                marker-end="url(#m2)"
+              />
+              <text class="ts" x="145" y="77" text-anchor="middle">
+                trả lời
+              </text>
+              <path class="ln" d="M281,85 L328,32" marker-end="url(#m2)" />
+              <line
+                class="ln"
+                x1="281"
+                y1="85"
+                x2="328"
+                y2="85"
+                marker-end="url(#m2)"
+              />
+              <path
+                class="ln"
+                d="M281,85 L328,138"
+                stroke-dasharray="4 4"
+                marker-end="url(#m2)"
+              />
+              <text class="ts" x="286" y="48" text-anchor="end">gợi ý</text>
+              <path class="ln" d="M440,30 L488,78" marker-end="url(#m2)" />
+              <line
+                class="ln"
+                x1="440"
+                y1="85"
+                x2="488"
+                y2="85"
+                marker-end="url(#m2)"
+              />
+              <text class="ts" x="484" y="42" text-anchor="start">
+                mở bài tiếp theo
+              </text>
+            </svg>
+            <figcaption>
+              Sau khi làm: hai câu hỏi dẫn tới lộ trình phù hợp. Màu hồng là
+              phần mới.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="screens">
+        <h2>Người học sẽ thấy gì</h2>
+        <div class="phones">
+          <div class="phone">
+            <p><b>Bạn học tiếng Anh để làm gì?</b></p>
+            <div class="opt on">Giao tiếp hằng ngày</div>
+            <div class="opt">Dùng trong công việc</div>
+            <p class="src">Câu 1/2 · Để sau</p>
+          </div>
+          <div class="phone">
+            <p><b>Hiện bạn nói được tới đâu?</b></p>
+            <div class="opt on">Gần như chưa nói được</div>
+            <div class="opt">Nói được vài câu đơn giản</div>
+            <div class="opt">Trò chuyện được, còn lúng túng</div>
+            <p class="src">Câu 2/2 · Quay lại</p>
+          </div>
+          <div class="phone">
+            <p><b>Hợp với bạn: Bắt đầu lại từ đầu</b></p>
+            <p>
+              Bạn đang làm quen lại với tiếng Anh, nên mình đi từ những câu đầu
+              tiên.
+            </p>
+            <div class="opt on">Học lộ trình này</div>
+            <div class="opt">Chọn lộ trình khác</div>
+          </div>
+        </div>
+        <p>
+          Các câu hỏi hiện ngay trên màn hình chính, mỗi lần một câu. Chọn xong,
+          màn hình trở về như hiện nay với bài tiếp theo của lộ trình vừa chọn.
+        </p>
+      </section>
+      <section id="structure">
+        <h2>Các phần được sửa</h2>
+        <pre class="tree">open-lang/
+├── packages/shared/src/
+│   ├── <span class="add">learning-paths.ts</span>        <span class="note">← các lộ trình, gợi ý lộ trình, bài tiếp theo</span>
+│   ├── <span class="add">beginner-lesson-texts.ts</span> <span class="note">← 36 bài học và 18 bài nhập vai mới, ghi nguồn từng câu</span>
+│   ├── <span class="mod">office-stages.ts</span>         <span class="note">← thành một trong các lộ trình</span>
+│   ├── <span class="del">office-path.ts</span>           <span class="note">← chuyển vào learning-paths.ts</span>
+│   ├── <span class="mod">office-lessons.ts</span>, <span class="mod">office-sources.ts</span>, <span class="mod">lessons.ts</span> <span class="note">← dùng chung cho mọi lộ trình</span>
+│   └── <span class="mod">auth.ts</span>                  <span class="note">← thông tin người học có thêm lộ trình và mức tự đánh giá</span>
+├── apps/backend/                <span class="note">← <span class="mod">database</span> thêm hai cột; <span class="mod">PATCH /api/auth/me</span> nhận thêm lựa chọn</span>
+├── apps/frontend/src/
+│   ├── <span class="add">lessons/path-questions.tsx</span> <span class="note">← hai câu hỏi và lời gợi ý</span>
+│   ├── <span class="mod">lessons/path-page.tsx</span>      <span class="note">← xem và đổi lộ trình</span>
+│   ├── <span class="mod">lessons/use-next-lesson.ts</span> <span class="note">← tính theo lộ trình đang học</span>
+│   └── <span class="mod">conversation/start-panel.tsx</span>
+└── e2e/tests/<span class="add">learning-paths.spec.ts</span></pre>
+        <p class="legend">
+          <span class="add">mới</span> <span class="mod">sửa</span>
+          <span class="del">bỏ</span> · Cách gia sư dạy một bài không đổi.
+        </p>
+      </section>
+      <section id="review">
+        <h2>Để bạn xem lại</h2>
+        <div class="group human">
+          <h3>Bạn đã chốt</h3>
+          <ul>
+            <li>Nhiều lộ trình, app gợi ý lộ trình hợp với người học.</li>
+            <li>
+              Ba nhóm: Bắt đầu lại từ đầu, Tiếng Anh văn phòng, Giao tiếp tự
+              tin.
+            </li>
+            <li>Lộ trình soạn sẵn trong code, dùng chung bài khi có thể.</li>
+            <li>App dùng cho bạn và vài người bạn, chưa bán.</li>
+            <li>
+              Sách chỉ dùng để tham khảo chủ đề, ngữ pháp, độ khó. Câu trong app
+              lấy từ nguồn khác.
+            </li>
+          </ul>
+        </div>
+        <div class="group fact">
+          <h3>Đã kiểm tra</h3>
+          <ul>
+            <li>
+              App chưa lưu mục tiêu hay lộ trình của người học (<a href="#ev-db"
+                >bảng User</a
+              >).
+            </li>
+            <li>
+              Lịch sử lưu theo từng bài, không theo lộ trình. Vì vậy bài dùng
+              chung tự được tính ở mọi lộ trình, và đổi lộ trình không mất tiến
+              độ (<a href="#ev-conv">bảng Conversation</a>).
+            </li>
+            <li>
+              VOA có khóa cho người mới, có lời thoại cho hầu hết chủ đề mới (<a
+                href="#ev-voa"
+                >khóa Let’s Learn English</a
+              >).
+            </li>
+            <li>
+              Phần gọi món còn mỏng: bài 23 của VOA ăn ở xe bán đồ ăn, không có
+              cảnh gọi món với phục vụ (<a href="#ev-food">bài 23</a>).
+            </li>
+            <li>
+              Sách cấp 1 có 48 bài, cấp 2 có 49 bài; mình đã đối chiếu chủ đề và
+              ngữ pháp với hai mục lục (<a href="#ev-book">mục lục</a>).
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Mình tự quyết, bạn sửa được</h3>
+          <ul>
+            <li>
+              Người gần như chưa nói được mà học vì công việc vẫn được gợi ý Bắt
+              đầu lại từ đầu trước, vì lộ trình văn phòng cần chút căn bản.
+            </li>
+            <li>
+              Chưa mở Giao tiếp tự tin thì không hiện trong app, tránh để người
+              học bấm vào chỗ trống.
+            </li>
+            <li>
+              Bấm “Để sau” thì học lộ trình văn phòng như hiện nay, và app không
+              hỏi lại.
+            </li>
+            <li>
+              Người đang dùng app cũng được hỏi một lần. Tiến độ cũ vẫn giữ.
+            </li>
+            <li>
+              Mỗi chủ đề mới có 2 bài học và 1 bài nhập vai, giống lộ trình văn
+              phòng.
+            </li>
+            <li>
+              Chặng 1–2 gia sư giảng bằng tiếng Việt. Chặng 3–4 dặn dò bằng
+              tiếng Anh đơn giản, vẫn sửa lỗi bằng tiếng Việt.
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section id="design">
+        <h2>Thiết kế</h2>
+        <h3>Vì sao làm</h3>
+        <p>
+          Bạn muốn dạy nhiều kiểu người. Người mất gốc mà vào thẳng họp hành,
+          email thì dễ nản. Người đi làm thì không cần học lại từ bảng chữ cái.
+        </p>
+        <h3>Mục tiêu</h3>
+        <ul>
+          <li>Người mới có lộ trình phù hợp sau hai câu hỏi.</li>
+          <li>Bắt đầu luôn mở bài tiếp theo của lộ trình đang học.</li>
+          <li>Đổi lộ trình lúc nào cũng được, không mất tiến độ.</li>
+          <li>
+            Lần sau thêm lộ trình thì chỉ thêm nội dung, không sửa màn hình.
+          </li>
+        </ul>
+        <h3>Không làm đợt này</h3>
+        <ul>
+          <li>Nội dung của Giao tiếp tự tin.</li>
+          <li>Trang admin để tự soạn lộ trình; AI tự tạo lộ trình.</li>
+          <li>Đổi cách tính “đã xong” (vẫn là học đủ 3 phút).</li>
+        </ul>
+        <h3>Coi là thất bại nếu</h3>
+        <ul>
+          <li>Người mới phải trả lời dài dòng mới được học.</li>
+          <li>Có câu không rõ nguồn, hoặc câu chép từ sách DK hay Oxford.</li>
+        </ul>
+        <h3>Ràng buộc</h3>
+        <ul>
+          <li>Màn hình chính vẫn vừa một màn hình điện thoại 375 × 667.</li>
+          <li>
+            Mỗi câu có tên nguồn và đường dẫn. Nguồn chỉ cho dùng phi thương mại
+            phải được đánh dấu riêng, để thay nếu sau này bán app.
+          </li>
+          <li>Giao diện dùng chữ “học”, theo quy ước hiện có.</li>
+        </ul>
+        <h3>App gợi ý thế nào</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Nói được tới đâu</th>
+              <th>Học để giao tiếp hằng ngày</th>
+              <th>Học để đi làm</th>
+            </tr>
+            <tr>
+              <td>Gần như chưa nói được</td>
+              <td>Từ đầu, chặng 1</td>
+              <td>Từ đầu, chặng 1</td>
+            </tr>
+            <tr>
+              <td>Vài câu đơn giản</td>
+              <td>Từ đầu, chặng 2</td>
+              <td>Văn phòng, chặng 1</td>
+            </tr>
+            <tr>
+              <td>Trò chuyện được, còn lúng túng</td>
+              <td>Từ đầu, chặng 4 (sau này: Giao tiếp tự tin)</td>
+              <td>Văn phòng, chặng 2</td>
+            </tr>
+          </table>
+        </div>
+        <ul>
+          <li>
+            Đã làm Kiểm tra trình độ thì điểm kiểm tra quyết định chặng bắt đầu,
+            theo cách chia hiện nay. Chưa làm thì dùng câu trả lời ở trên.
+          </li>
+          <li>
+            Tự chuyển sang lộ trình khác: Từ đầu bắt đầu ở chặng 1, 2 hoặc 4;
+            Văn phòng ở chặng 1, 1 hoặc 2, tương ứng ba mức tự đánh giá.
+          </li>
+          <li>
+            Bài tiếp theo là bài chưa xong đầu tiên từ chặng đó, hết thì quay
+            lại các chặng trước.
+          </li>
+          <li>Học xong Từ đầu thì app mời sang Văn phòng.</li>
+        </ul>
+        <h3>Trang Lộ trình</h3>
+        <ul>
+          <li>
+            Trên cùng là các lộ trình: tên, dành cho ai, đã xong bao nhiêu bài.
+            Lộ trình đang học có nhãn “Đang học”, lộ trình khác có nút “Chuyển
+            sang lộ trình này”. Có nút làm lại hai câu hỏi.
+          </li>
+          <li>
+            Bên dưới là các chặng của lộ trình đang học. “Bài của tôi”, “Bài
+            khác” và “Nguồn nội dung” giữ nguyên.
+          </li>
+          <li>
+            Chủ đề có bài tương ứng trong sách thì ghi: “Học kèm sách English
+            for Everyone cấp 1, bài 11–14, nếu bạn có sách”.
+          </li>
+        </ul>
+        <h3>Khi có trục trặc</h3>
+        <ul>
+          <li>
+            Không lưu được lựa chọn: vẫn dùng cho lần này và báo là chưa lưu,
+            giống khi chọn nhân vật.
+          </li>
+          <li>
+            Mở một bài bằng đường dẫn khi chưa chọn lộ trình: vào học bài đó
+            luôn, lần sau mới hỏi.
+          </li>
+          <li>Lộ trình đã lưu không còn trong app: coi như chưa chọn.</li>
+        </ul>
+        <h3>Lộ trình “Bắt đầu lại từ đầu”</h3>
+        <p>
+          Trình độ dự kiến A1 đến A2. Cột “Sách” là bài liên quan trong English
+          for Everyone, để người có sách học kèm. Cột “Nguồn câu” là bài VOA sẽ
+          lấy câu.
+        </p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>#</th>
+              <th>Chủ đề</th>
+              <th>Học được gì</th>
+              <th>Sách</th>
+              <th>Nguồn câu</th>
+            </tr>
+            <tr>
+              <th colspan="5">Chặng 1 · Những câu đầu tiên</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Chào hỏi, giới thiệu</td>
+              <td>Tên, quê quán; “I am…”</td>
+              <td>Cấp 1: 1, 3</td>
+              <td>dùng lại từ lộ trình văn phòng</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Đánh vần tên, đọc số</td>
+              <td>Bảng chữ cái, số điện thoại</td>
+              <td>Cấp 1: 1, 3</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html"
+                  >bài 1</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-3-i-am-here/3126527.html"
+                  >bài 3</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Đồ vật quanh mình</td>
+              <td>“What is it?”, của ai</td>
+              <td>Cấp 1: 7, 8</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-4/3168920.html"
+                  >bài 4</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-37-lets-agree-to-disagree/3574029.html"
+                  >bài 37</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Gia đình</td>
+              <td>“This is my…”, “have”</td>
+              <td>Cấp 1: 4–6</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-12-meet-my-family/3301733.html"
+                  >bài 12</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Nghe không kịp, hỏi lại</td>
+              <td>Xin nhắc lại, nói chậm</td>
+              <td>—</td>
+              <td>dùng lại từ lộ trình văn phòng</td>
+            </tr>
+            <tr>
+              <th colspan="5">Chặng 2 · Một ngày của mình</th>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>Thói quen hằng ngày</td>
+              <td>Hiện tại đơn, giờ và thứ</td>
+              <td>Cấp 1: 11–14; cấp 2: 2</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/are-you-free-on-friday-lets-learn-english/3355785.html"
+                  >bài 17</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-18-she-always-does-that/3357748.html"
+                  >bài 18</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td>Nhà cửa</td>
+              <td>“There is”, các phòng</td>
+              <td>Cấp 1: 27–29</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-5-where-are-you/3168971.html"
+                  >bài 5</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>8</td>
+              <td>Sở thích</td>
+              <td>“like”, “love” + việc làm</td>
+              <td>Cấp 1: 36–42</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-16-where-are-you-from/3355849.html"
+                  >bài 16</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-51-a-good-habit/3773577.html"
+                  >bài 51</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>9</td>
+              <td>Thời tiết</td>
+              <td>“It is cold”, hỏi có/không</td>
+              <td>Cấp 2: 12, 13</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-9-is-it-cold/3261789.html"
+                  >bài 9</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td>Việc mình biết làm</td>
+              <td>“can”, “can’t”</td>
+              <td>Cấp 1: 43–46</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-20-what-can-you-do/3384429.html"
+                  >bài 20</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <th colspan="5">Chặng 3 · Ra ngoài</th>
+            </tr>
+            <tr>
+              <td>11</td>
+              <td>Hỏi đường</td>
+              <td>Mệnh lệnh, “across from”</td>
+              <td>Cấp 1: 20–23</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-6-where-is-the-gym/3225958.html"
+                  >bài 6</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-10/3285228.html"
+                  >bài 10</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-11-this-is-my-neighborhood/3293986.html"
+                  >bài 11</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>12</td>
+              <td>Mua sắm</td>
+              <td>“how much”, “too small”</td>
+              <td>Cấp 1: 31–34</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-14-how-about-this/3323771.html"
+                  >bài 14</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-30-rolling-river/3522798.html"
+                  >bài 30</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>13</td>
+              <td>Ăn uống, gọi món</td>
+              <td>Hỏi món, gọi món</td>
+              <td>Cấp 1: 30; cấp 2: 48</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-23-what-do-you-want/3413753.html"
+                  >bài 23</a
+                >
+                <span class="thin">còn thiếu câu gọi món</span>
+              </td>
+            </tr>
+            <tr>
+              <td>14</td>
+              <td>Đi lại</td>
+              <td>So sánh: “faster than”</td>
+              <td>Cấp 2: 8, 15</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-31-take-me-out-to-the-ball-game/3535235.html"
+                  >bài 31</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>15</td>
+              <td>Sức khỏe</td>
+              <td>Nói mình đau, ốm</td>
+              <td>Cấp 2: 10, 11</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-27-i-cant-come-in/3457316.html"
+                  >bài 27</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <th colspan="5">Chặng 4 · Kể chuyện, lên kế hoạch</th>
+            </tr>
+            <tr>
+              <td>16</td>
+              <td>Rủ rê, hẹn gặp</td>
+              <td>“Are you free…?”, từ chối</td>
+              <td>Cấp 2: 34, 35</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/are-you-free-on-friday-lets-learn-english/3355785.html"
+                  >bài 17</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-21-can-you-come-to-the-party/3406732.html"
+                  >bài 21</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>17</td>
+              <td>Kể chuyện đã qua</td>
+              <td>Quá khứ đơn</td>
+              <td>Cấp 2: 22, 23, 26</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-24-yesterday-was-amazing/3439164.html"
+                  >bài 24</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-28-i-passed-it/3487865.html"
+                  >bài 28</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>18</td>
+              <td>Dự định</td>
+              <td>“going to”, “might”</td>
+              <td>Cấp 2: 36, 37, 41</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-22/3397314.html"
+                  >bài 22</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-34-what-will-i-do/3566043.html"
+                  >bài 34</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>19</td>
+              <td>Khuyên, gợi ý</td>
+              <td>“should”, “let’s”</td>
+              <td>Cấp 2: 42, 43</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-25-watch-out/3431138.html"
+                  >bài 25</a
+                >,
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-31-take-me-out-to-the-ball-game/3535235.html"
+                  >bài 31</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>20</td>
+              <td>Đã từng làm gì</td>
+              <td>“Have you ever…?”</td>
+              <td>Cấp 2: 46, 47</td>
+              <td>
+                <a
+                  href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-48-have-you-ever/3753664.html"
+                  >bài 48</a
+                >
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p>
+          Chủ đề 13 cần tìm thêm nguồn trước khi soạn. Nếu không đủ câu có nguồn
+          tốt, chủ đề đó chưa mở, và mình báo bạn thay vì tự viết câu.
+        </p>
+        <h3>Một bài mẫu: Nói mình không khỏe</h3>
+        <p>
+          Bốn câu này nguyên văn từ
+          <a
+            href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-27-i-cant-come-in/3457316.html"
+            >VOA bài 27</a
+          >; bản dịch do mình viết.
+        </p>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Câu</th>
+              <th>Nghĩa</th>
+            </tr>
+            <tr>
+              <td>What is wrong?</td>
+              <td>Bạn bị sao vậy?</td>
+            </tr>
+            <tr>
+              <td>I do not feel well.</td>
+              <td>Mình thấy không khỏe.</td>
+            </tr>
+            <tr>
+              <td>I think I’m sick.</td>
+              <td>Chắc mình ốm rồi.</td>
+            </tr>
+            <tr>
+              <td>You should call your doctor.</td>
+              <td>Bạn nên gọi cho bác sĩ.</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Các cách đã cân nhắc</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Cách</th>
+              <th>Được và mất</th>
+              <th>Chọn</th>
+            </tr>
+            <tr>
+              <td>Soạn sẵn trong code</td>
+              <td>
+                Nội dung được kiểm tra kỹ, nhanh nhất; thêm lộ trình phải sửa
+                code
+              </td>
+              <td>Có, vì chỉ có ba lộ trình</td>
+            </tr>
+            <tr>
+              <td>Lưu trong database, có trang admin</td>
+              <td>Bạn tự sửa được; lâu hơn nhiều, dễ lọt câu chưa kiểm tra</td>
+              <td>Không, để sau nếu cần</td>
+            </tr>
+            <tr>
+              <td>AI tạo cho từng người</td>
+              <td>Riêng cho từng người nhất; không bảo đảm chất lượng</td>
+              <td>Không</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Kiểm tra thế nào</h3>
+        <ul>
+          <li>
+            Người mới chọn “giao tiếp” và “chưa nói được”, thấy gợi ý Từ đầu,
+            bấm Bắt đầu thì vào bài 1.
+          </li>
+          <li>Người chọn “công việc” và “vài câu” được gợi ý Văn phòng.</li>
+          <li>
+            Đổi lộ trình, tải lại trang, app vẫn nhớ. Bài chung đã học hiện “Đã
+            xong” ở cả hai.
+          </li>
+          <li>Người bấm “Để sau” học như hiện nay.</li>
+        </ul>
+        <p>
+          Test từng phần kiểm bảng gợi ý, bài tiếp theo và nguồn của mọi câu.
+          Test tích hợp kiểm việc lưu vào database. Test cả luồng trên trình
+          duyệt chạy bốn tình huống trên. Máy cũng đối chiếu từng câu với trang
+          nguồn.
+        </p>
+        <p>
+          Chưa kiểm được bằng máy: câu có tự nhiên không, bản dịch có hay không,
+          và học thử bằng giọng thật.
+        </p>
+        <h3>Để người làm quyết định</h3>
+        <ul>
+          <li>
+            Chọn câu cụ thể cho từng bài, theo các quy tắc trên. Danh sách câu
+            được xuất ra file để bạn đọc lại.
+          </li>
+          <li>
+            Tên hàm, cách chia file, kiểu dáng chi tiết theo giao diện hiện có.
+          </li>
+        </ul>
+      </section>
+      <section id="evidence">
+        <h2>Bằng chứng</h2>
+        <article id="ev-db">
+          <h3>App chưa lưu mục tiêu của người học</h3>
+          <p class="src">
+            apps/backend/prisma/schema.prisma, model User · 29/12/2026
+          </p>
+          <blockquote>
+            Các trường: id, email, passwordHash, role, locked, character,
+            createdAt, updatedAt.
+          </blockquote>
+        </article>
+        <article id="ev-conv">
+          <h3>Tiến độ lưu theo bài</h3>
+          <p class="src">
+            apps/backend/prisma/schema.prisma, model Conversation · 29/12/2026
+          </p>
+          <blockquote>
+            “The lesson of the catalog the User started, if any.” — trường
+            lessonId; không có trường lộ trình.
+          </blockquote>
+        </article>
+        <article id="ev-voa">
+          <h3>VOA có khóa cho người mới</h3>
+          <p class="src">
+            <a href="https://learningenglish.voanews.com/p/5644.html"
+              >Let’s Learn English</a
+            >; đã tải 50 bài và đọc lời thoại · 29/12/2026
+          </p>
+          <blockquote>
+            Ví dụ bài 9: “Is it windy today?”; bài 10: “turn right, turn left,
+            then go straight ahead”.
+          </blockquote>
+        </article>
+        <article id="ev-food">
+          <h3>Bài 23 không có cảnh gọi món với phục vụ</h3>
+          <p class="src">
+            <a
+              href="https://learningenglish.voanews.com/a/lets-learn-english-lesson-23-what-do-you-want/3413753.html"
+              >VOA bài 23</a
+            >
+            · 29/12/2026
+          </p>
+          <blockquote>
+            “We’re not eating at a restaurant.” … “We are eating at ... food
+            trucks !”
+          </blockquote>
+        </article>
+        <article id="ev-book">
+          <h3>Chủ đề và ngữ pháp của sách</h3>
+          <p class="src">
+            English for Everyone, Course Book cấp 1 và cấp 2, trang mục lục
+            trong file bạn gửi · 29/12/2026
+          </p>
+          <blockquote>
+            Cấp 1, bài 21: “There is” and “there are”. Cấp 2, bài 11: Health
+            complaints. Mình đọc mục lục và tên các điểm ngữ pháp, chưa đọc hết
+            từng trang.
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

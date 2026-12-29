@@ -35,6 +35,8 @@ describe('POST /api/auth/register', () => {
       email: 'ada@example.test',
       role: 'member',
       character: 'maya',
+      learningPath: null,
+      selfLevel: null,
     });
     await expect(verifyAuthToken(authToken)).resolves.toMatchObject({
       sub: user.id,

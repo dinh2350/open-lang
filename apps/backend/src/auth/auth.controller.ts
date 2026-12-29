@@ -1,6 +1,6 @@
 import {
-  changeCharacterRequestSchema,
-  type ChangeCharacterRequest,
+  changeSettingsRequestSchema,
+  type ChangeSettingsRequest,
   registerRequestSchema,
   signInRequestSchema,
   type AuthResponse,
@@ -109,13 +109,13 @@ export class AuthController {
     return user;
   }
 
-  /** The current User chooses who teaches them. */
+  /** The current User chooses who teaches them, or the path they follow. */
   @Patch('me')
-  async chooseCharacter(
+  async changeSettings(
     @CurrentUser() user: User,
-    @Body({ schema: changeCharacterRequestSchema })
-    { character }: ChangeCharacterRequest,
+    @Body({ schema: changeSettingsRequestSchema })
+    settings: ChangeSettingsRequest,
   ): Promise<User> {
-    return toUser(await this.users.chooseCharacter(user.id, character));
+    return toUser(await this.users.changeSettings(user.id, settings));
   }
 }

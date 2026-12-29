@@ -7,6 +7,7 @@ export const OFFICE_STAGES = [
     id: 1,
     title: 'Nền tảng',
     intro: 'Chào hỏi, nói về mình và nhờ những việc nhỏ.',
+    support: 1,
     topics: [
       { id: 'greetings', title: 'Chào hỏi, giới thiệu' },
       { id: 'my-job', title: 'Nói về công việc, công ty' },
@@ -20,6 +21,7 @@ export const OFFICE_STAGES = [
     id: 2,
     title: 'Việc hằng ngày',
     intro: 'Nhắn tin, gọi điện, viết email và báo việc.',
+    support: 2,
     topics: [
       { id: 'messages', title: 'Nhắn tin với đồng nghiệp' },
       { id: 'phone-calls', title: 'Gọi điện' },
@@ -33,6 +35,7 @@ export const OFFICE_STAGES = [
     id: 3,
     title: 'Phối hợp',
     intro: 'Làm việc cùng nhóm, đón khách và xử lý phàn nàn.',
+    support: 3,
     topics: [
       { id: 'joining-meetings', title: 'Tham gia cuộc họp' },
       { id: 'online-meetings', title: 'Họp online' },
@@ -46,6 +49,7 @@ export const OFFICE_STAGES = [
     id: 4,
     title: 'Tự tin',
     intro: 'Trình bày, phỏng vấn và nói những chuyện khó.',
+    support: 4,
     topics: [
       { id: 'presenting', title: 'Trình bày số liệu' },
       { id: 'reviews', title: 'Góp ý, đánh giá 1-1' },
@@ -57,7 +61,5 @@ export const OFFICE_STAGES = [
   },
 ] as const;
 
-/** A stage of the office path: 1 is the most basic. */
-export type Stage = (typeof OFFICE_STAGES)[number]['id'];
 export type OfficeTopicId =
   (typeof OFFICE_STAGES)[number]['topics'][number]['id'];

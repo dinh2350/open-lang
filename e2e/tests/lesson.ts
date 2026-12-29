@@ -34,10 +34,27 @@ export async function saveScreen(
     : target.screenshot({ path: file }));
 }
 
-/** Registers a new User and waits for the start screen. */
-export async function registerAndOpenStart(page: Page): Promise<void> {
+/** Registers a new User, who is asked first what path suits them. */
+export async function registerAndOpenQuestions(page: Page): Promise<void> {
   await page.goto('/');
   await registerNewUser(page);
+  await expect(
+    page.getByRole('heading', { name: 'Bạn học tiếng Anh để làm gì?' }),
+  ).toBeVisible();
+}
+
+/**
+ * Registers a new User, who leaves the questions for later and so follows the
+ * office path, and waits for the start screen.
+ */
+export async function registerAndOpenStart(page: Page): Promise<void> {
+  await registerAndOpenQuestions(page);
+  // Leaving the page before the choice is kept would ask again.
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH' && response.ok(),
+  );
+  await page.getByRole('button', { name: 'Để sau' }).click();
+  await saved;
   await expect(
     page.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
   ).toBeVisible();
@@ -104,4 +121,14 @@ export async function pretendToHaveAGpu(page: Page): Promise<void> {
       });
     }
   });
+}
+
+/** Whether the element shows all of its text, with none of it cut off. */
+export async function showsAllItsText(element: Locator): Promise<boolean> {
+  return element.evaluate((node) =>
+    [node, ...node.querySelectorAll('*')].every(
+      (part) =>
+        part.scrollWidth <= part.clientWidth + 1 || part.clientWidth === 0,
+    ),
+  );
 }

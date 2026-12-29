@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { postNote, roomNameOfNextConversation } from './agent-ingest.ts';
+import { registerAndOpenStart } from './lesson.ts';
 import { registerNewUser } from './users.ts';
 
 /** The Agent has to join the room before the tutor listens. */
@@ -59,9 +60,7 @@ test('a person registers, starts a Conversation, the Agent joins its room and sh
   page,
 }) => {
   await recordPeerConnections(page);
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await registerNewUser(page);
+  await registerAndOpenStart(page);
 
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
@@ -84,8 +83,7 @@ test('a person registers, starts a Conversation, the Agent joins its room and sh
 
 test("a second User cannot open the first User's Report", async ({ page }) => {
   const privateNote = 'My password is in this sentence.';
-  await page.goto('/');
-  await registerNewUser(page);
+  await registerAndOpenStart(page);
   const nextRoomName = roomNameOfNextConversation(page);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   const roomName = await nextRoomName;

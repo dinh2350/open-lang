@@ -2,8 +2,8 @@ export {
   ACCOUNT_LOCKED,
   accountLockedResponseSchema,
   authResponseSchema,
-  changeCharacterRequestSchema,
-  type ChangeCharacterRequest,
+  changeSettingsRequestSchema,
+  type ChangeSettingsRequest,
   errorResponseSchema,
   MINIMUM_PASSWORD_LENGTH,
   registerRequestSchema,
@@ -113,10 +113,27 @@ export {
   TOPIC_TESTS,
   lessonSchema,
   type Lesson,
+  type Stage,
 } from './lessons.ts';
-export { nextLesson, suggestedStage } from './office-path.ts';
-export { OFFICE_CREDITS, OFFICE_SOURCES } from './office-sources.ts';
-export { OFFICE_STAGES, type Stage } from './office-stages.ts';
+export {
+  DEFAULT_PATH,
+  learningPath,
+  LEARNING_PATHS,
+  learningPathIdSchema,
+  lessonsOfPath,
+  lessonsOfTopics,
+  nextLesson,
+  recommendedPath,
+  selfLevelSchema,
+  startStage,
+  type LearningGoal,
+  type LearningPath,
+  type LearningPathId,
+  type PathStage,
+  type PathTopic,
+  type SelfLevel,
+} from './learning-paths.ts';
+export { CREDITS, LESSON_SOURCES } from './lesson-sources.ts';
 export {
   characterIdSchema,
   type CharacterId,

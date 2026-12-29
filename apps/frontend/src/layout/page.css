@@ -8,6 +8,11 @@
   list-style: none;
 }
 
+/* Fewer and wider cards, for a path's title, badge and progress. */
+.path-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+}
+
 /* A card's box, for a list item or any block that stands on its own. */
 .tile {
   display: flex;

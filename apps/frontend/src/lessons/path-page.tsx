@@ -1,4 +1,5 @@
 import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Link } from '@astryxdesign/core/Link';
@@ -6,27 +7,35 @@ import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
+  CREDITS,
+  LEARNING_PATHS,
+  type LearningPath,
   type Lesson,
   LESSON_TOPICS,
-  LESSONS,
-  OFFICE_CREDITS,
-  OFFICE_STAGES,
+  lessonsOfPath,
+  lessonsOfTopics,
+  type PathStage,
+  type PathTopic,
   TOPIC_TESTS,
 } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { fetchConversations } from '@/conversations/conversations-api';
 import { Page } from '@/layout/page';
 import { doneLessonsOf } from './done-lessons';
 import { MyLessons } from './my-lessons';
+import { PathQuestions } from './path-questions';
+import { useLearningPath } from './use-learning-path';
 
 /**
- * The path of office English, by stage, then the lessons beside it. Any lesson can be opened; one
- * the Member spent at least three minutes on is marked done.
+ * The paths to choose from, the stages of the one the Member follows, then the
+ * lessons beside the paths. Any lesson can be opened; one the Member spent at
+ * least three minutes on is marked done.
  */
 export function PathPage() {
   const { user, authorizedFetch } = useAuth();
+  const { path, choose, hasSaveFailed } = useLearningPath();
   const conversations = useQuery({
     queryKey: ['conversations', user?.id],
     queryFn: () => fetchConversations(authorizedFetch),
@@ -38,7 +47,7 @@ export function PathPage() {
   return (
     <Page
       title="Lộ trình"
-      intro="Bốn chặng tiếng Anh văn phòng, từ dễ đến khó. Bài nào cũng mở sẵn."
+      intro="Mỗi lộ trình đi từ dễ đến khó. Bài nào cũng mở sẵn."
     >
       <HStack gap={3} wrap="wrap">
         <Link href="/words" className="tile-action">
@@ -48,8 +57,14 @@ export function PathPage() {
           Hỏi gia sư
         </Link>
       </HStack>
+      <Paths
+        chosen={path}
+        choose={choose}
+        hasSaveFailed={hasSaveFailed}
+        done={done}
+      />
       <MyLessons />
-      {OFFICE_STAGES.map((stage) => (
+      {path.stages.map((stage) => (
         <StageSection key={stage.id} stage={stage} done={done} />
       ))}
       <Section title="Bài khác" intro="Thêm bài theo chủ đề và IELTS.">
@@ -57,10 +72,10 @@ export function PathPage() {
       </Section>
       <Section
         title="Nguồn nội dung"
-        intro="Câu mẫu trong bốn chặng lấy hoặc dựa theo các nguồn sau."
+        intro="Câu mẫu trong các lộ trình lấy hoặc dựa theo các nguồn sau."
       >
         <ul>
-          {OFFICE_CREDITS.map(({ name, url, note }) => (
+          {CREDITS.map(({ name, url, note }) => (
             <li key={name}>
               <Link href={url}>{name}</Link>
               <Text as="p" type="supporting" color="secondary">
@@ -72,11 +87,6 @@ export function PathPage() {
       </Section>
     </Page>
   );
-}
-
-interface TopicSummary {
-  readonly id: Lesson['topic'];
-  readonly title: string;
 }
 
 type DoneLessons = ReadonlySet<string | undefined>;
@@ -107,15 +117,117 @@ function Section({
   );
 }
 
+/** Every path, with the one the Member follows marked, and how to change. */
+function Paths({
+  chosen,
+  choose,
+  hasSaveFailed,
+  done,
+}: {
+  readonly chosen: LearningPath;
+  readonly choose: ReturnType<typeof useLearningPath>['choose'];
+  readonly hasSaveFailed: boolean;
+  readonly done: DoneLessons;
+}) {
+  const [isAsking, setIsAsking] = useState(false);
+  return (
+    <Section
+      title="Chọn lộ trình"
+      intro="Đổi lúc nào cũng được. Bài đã học vẫn được tính."
+    >
+      <ul className="card-grid path-grid">
+        {LEARNING_PATHS.map((path) => (
+          <PathCard
+            key={path.id}
+            path={path}
+            isChosen={path.id === chosen.id}
+            onChoose={() => {
+              choose(path.id);
+            }}
+            done={done}
+          />
+        ))}
+      </ul>
+      {hasSaveFailed && (
+        <Text as="p" role="alert">
+          Chưa lưu được lộ trình này. Lần sau có thể bạn phải chọn lại.
+        </Text>
+      )}
+      {isAsking ? (
+        <Stack maxWidth="24rem">
+          <PathQuestions
+            onChoose={(id, selfLevel) => {
+              choose(id, selfLevel);
+              setIsAsking(false);
+            }}
+            onSkip={() => {
+              setIsAsking(false);
+            }}
+          />
+        </Stack>
+      ) : (
+        <HStack>
+          <Button
+            label="Trả lời lại hai câu hỏi"
+            variant="secondary"
+            onClick={() => {
+              setIsAsking(true);
+            }}
+          />
+        </HStack>
+      )}
+    </Section>
+  );
+}
+
+function PathCard({
+  path,
+  isChosen,
+  onChoose,
+  done,
+}: {
+  readonly path: LearningPath;
+  readonly isChosen: boolean;
+  readonly onChoose: () => void;
+  readonly done: DoneLessons;
+}) {
+  const titleId = useId();
+  return (
+    <li className="tile" aria-labelledby={titleId}>
+      <HStack gap={2} align="center" wrap="wrap">
+        <Heading level={3} id={titleId}>
+          {path.title}
+        </Heading>
+        {isChosen && <Badge variant="info" label="Đang học" />}
+      </HStack>
+      <Text as="p" color="secondary">
+        {path.audience}
+      </Text>
+      <DoneCount
+        title={`lộ trình ${path.title}`}
+        lessons={lessonsOfPath(path)}
+        done={done}
+      />
+      {!isChosen && (
+        <Button
+          label="Chuyển sang lộ trình này"
+          variant="secondary"
+          onClick={onChoose}
+        />
+      )}
+    </li>
+  );
+}
+
 /** One stage: how much of it is done, then its topics. */
 function StageSection({
   stage: { id, title, intro, topics },
   done,
 }: {
-  readonly stage: (typeof OFFICE_STAGES)[number];
+  readonly stage: PathStage;
   readonly done: DoneLessons;
 }) {
-  const lessons = LESSONS.filter(({ stage }) => stage === id);
+  const lessons = lessonsOfTopics(topics);
   return (
     <Section title={`Chặng ${String(id)}: ${title}`} intro={intro}>
       <DoneCount title={`chặng ${String(id)}`} lessons={lessons} done={done} />
@@ -128,14 +240,15 @@ function Topics({
   topics,
   done,
 }: {
-  readonly topics: readonly TopicSummary[];
+  readonly topics: readonly PathTopic[];
   readonly done: DoneLessons;
 }) {
   return topics.map((topic) => (
     <Topic
       key={topic.id}
       title={topic.title}
-      lessons={LESSONS.filter((lesson) => lesson.topic === topic.id)}
+      book={topic.book}
+      lessons={lessonsOfTopics([topic])}
       topicTest={TOPIC_TESTS.find((test) => test.topic === topic.id)}
       done={done}
     />
@@ -154,7 +267,7 @@ function DoneCount({
 }) {
   const doneCount = lessons.filter((lesson) => done.has(lesson.id)).length;
   return (
-    <Stack gap={1} maxWidth="18rem">
+    <Stack gap={1} width="100%" maxWidth="18rem">
       <ProgressBar
         label={`Tiến độ ${title}`}
         isLabelHidden
@@ -171,11 +284,13 @@ function DoneCount({
 
 function Topic({
   title,
+  book,
   lessons,
   topicTest,
   done,
 }: {
   readonly title: string;
+  readonly book: string | undefined;
   readonly topicTest: Lesson | undefined;
   readonly lessons: readonly Lesson[];
   readonly done: DoneLessons;
@@ -187,6 +302,11 @@ function Topic({
         {title}
       </Heading>
       <DoneCount title={title} lessons={lessons} done={done} />
+      {book !== undefined && (
+        <Text as="p" type="supporting" color="secondary">
+          {`Học kèm sách English for Everyone ${book}, nếu bạn có sách.`}
+        </Text>
+      )}
       <ul className="card-grid">
         {lessons.map((lesson) => (
           <LessonRow

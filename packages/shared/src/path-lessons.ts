@@ -1,5 +1,16 @@
+import { BEGINNER_LESSON_TEXTS } from './beginner-lesson-texts.ts';
+import { BEGINNER_STAGES } from './beginner-stages.ts';
+import { CONFIDENT_LESSON_TEXTS } from './confident-lesson-texts.ts';
+import { CONFIDENT_STAGES } from './confident-stages.ts';
 import { OFFICE_LESSON_TEXTS } from './office-lesson-texts.ts';
 import { OFFICE_STAGES } from './office-stages.ts';
+
+/** What the lessons of a stage need to know of it. */
+interface StageOfTexts {
+  /** How much Vietnamese the tutor speaks in it; see `lessonSchema`. */
+  readonly support: number;
+  readonly topics: readonly { readonly id: string; readonly title: string }[];
+}
 
 /** What the letter before a source says of a sentence. */
 const ORIGINS: Readonly<Record<string, string>> = {
@@ -40,15 +51,15 @@ function lessonOf(block: string) {
 }
 
 /** The lessons of one topic, then the role play that uses their sentences. */
-function topicLessons(text: string) {
+function topicLessons(text: string, stages: readonly StageOfTexts[]) {
   const [topic = '', ...blocks] = text.trim().split('\n\n');
-  const stage = OFFICE_STAGES.find(({ topics }) =>
+  const stage = stages.find(({ topics }) =>
     topics.some(({ id }) => id === topic),
   );
   const title = stage?.topics.find(({ id }) => id === topic)?.title ?? '';
   const lessons = blocks
     .filter((block) => block.startsWith('@'))
-    .map((block) => ({ ...lessonOf(block), topic, stage: stage?.id }));
+    .map((block) => ({ ...lessonOf(block), topic, stage: stage?.support }));
   const [character, scene] =
     blocks
       .find((block) => block.startsWith('? '))
@@ -57,7 +68,7 @@ function topicLessons(text: string) {
   const rolePlay = {
     id: `${topic}-role-play`,
     topic,
-    stage: stage?.id,
+    stage: stage?.support,
     role: { character, scene },
     title: `Nhập vai: ${title}`,
     goal: 'Dùng các câu của chủ đề trong một tình huống thật.',
@@ -67,7 +78,17 @@ function topicLessons(text: string) {
   return [...lessons, rolePlay];
 }
 
-/** The lessons of the office path as written; `lessons.ts` checks them. */
-export const OFFICE_LESSONS = OFFICE_LESSON_TEXTS.split('\n# ')
-  .slice(1)
-  .flatMap(topicLessons);
+/** The lessons a text writes for the topics of these stages. */
+function lessonsOf(texts: string, stages: readonly StageOfTexts[]) {
+  return texts
+    .split('\n# ')
+    .slice(1)
+    .flatMap((text) => topicLessons(text, stages));
+}
+
+/** The lessons of the paths as written; `lessons.ts` checks them. */
+export const PATH_LESSONS = [
+  ...lessonsOf(OFFICE_LESSON_TEXTS, OFFICE_STAGES),
+  ...lessonsOf(BEGINNER_LESSON_TEXTS, BEGINNER_STAGES),
+  ...lessonsOf(CONFIDENT_LESSON_TEXTS, CONFIDENT_STAGES),
+];

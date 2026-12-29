@@ -1,4 +1,9 @@
-import type { CharacterId, Role, User, UserDetails } from '@open-lang/shared';
+import type {
+  ChangeSettingsRequest,
+  Role,
+  User,
+  UserDetails,
+} from '@open-lang/shared';
 import {
   ConflictException,
   Injectable,
@@ -79,9 +84,15 @@ export class UsersService {
     return this.prisma.user.create({ data });
   }
 
-  /** Keeps who teaches the User from now on. */
-  chooseCharacter(id: string, character: CharacterId): Promise<UserRecord> {
-    return this.prisma.user.update({ where: { id }, data: { character } });
+  /** Keeps what the User chose, and leaves the settings that are not named. */
+  changeSettings(
+    id: string,
+    { character, learningPath, selfLevel }: ChangeSettingsRequest,
+  ): Promise<UserRecord> {
+    return this.prisma.user.update({
+      where: { id },
+      data: { character, learningPath, selfLevel },
+    });
   }
 
   /** Every User, oldest first. */

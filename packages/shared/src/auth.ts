@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { characterIdSchema } from './characters.ts';
+import { learningPathIdSchema, selfLevelSchema } from './learning-paths.ts';
 
 export const MINIMUM_PASSWORD_LENGTH = 12;
 
@@ -22,18 +23,27 @@ export const userSchema = z.object({
   role: roleSchema,
   /** Who teaches them. */
   character: characterIdSchema,
+  /** The path they follow; null until they choose. */
+  learningPath: learningPathIdSchema.nullable(),
+  /** How well they say they speak; null until they say. */
+  selfLevel: selfLevelSchema.nullable(),
 });
 
 export type User = z.infer<typeof userSchema>;
 
-/** Body of a request by which a User chooses who teaches them. */
-export const changeCharacterRequestSchema = userSchema.pick({
-  character: true,
-});
+/** Body of a request by which a User changes what they chose; any of it. */
+export const changeSettingsRequestSchema = z
+  .object({
+    character: characterIdSchema,
+    learningPath: learningPathIdSchema,
+    selfLevel: selfLevelSchema,
+  })
+  .partial()
+  .refine((settings) => Object.keys(settings).length > 0, {
+    error: 'Send at least one setting.',
+  });
 
-export type ChangeCharacterRequest = z.infer<
-  typeof changeCharacterRequestSchema
->;
+export type ChangeSettingsRequest = z.infer<typeof changeSettingsRequestSchema>;
 
 /** Body of a register request: at least 12 characters, no composition rules. */
 export const registerRequestSchema = z.object({

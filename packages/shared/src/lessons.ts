@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { LESSON_TEXTS } from './lesson-texts.ts';
-import { OFFICE_LESSONS } from './office-lessons.ts';
-import { OFFICE_SOURCES, type OfficeSourceId } from './office-sources.ts';
+import { BEGINNER_STAGES, type BeginnerTopicId } from './beginner-stages.ts';
+import { CONFIDENT_STAGES, type ConfidentTopicId } from './confident-stages.ts';
+import { LESSON_SOURCES, type LessonSourceId } from './lesson-sources.ts';
 import { OFFICE_STAGES, type OfficeTopicId } from './office-stages.ts';
+import { PATH_LESSONS } from './path-lessons.ts';
 
-/** The topics beside the office path, in the order the path page shows them. */
+/** The topics beside the paths, in the order the path page shows them. */
 export const LESSON_TOPICS = [
   { id: 'meetings', title: 'Họp' },
   { id: 'work-chat', title: 'Nhắn tin công việc' },
@@ -18,12 +20,32 @@ export const LESSON_TOPICS = [
   { id: 'ielts', title: 'IELTS Speaking' },
 ] as const;
 
-const officeTopics: readonly { id: OfficeTopicId; title: string }[] =
-  OFFICE_STAGES.flatMap(({ topics }) => [...topics]);
+interface PathTopicTitle {
+  readonly id: OfficeTopicId | BeginnerTopicId | ConfidentTopicId;
+  readonly title: string;
+}
+
+const officeTopics: readonly PathTopicTitle[] = OFFICE_STAGES.flatMap(
+  ({ topics }) => [...topics],
+);
+
+/** The topics of the paths; one that several paths have is here once. */
+const pathTopics: readonly PathTopicTitle[] = [
+  ...officeTopics,
+  ...BEGINNER_STAGES.flatMap(({ topics }): PathTopicTitle[] => [
+    ...topics,
+  ]).filter(({ id }) => !officeTopics.some((topic) => topic.id === id)),
+  ...CONFIDENT_STAGES.flatMap(({ topics }): PathTopicTitle[] => [...topics]),
+];
+
+/** How hard a lesson of a path is: 1 is the most basic. */
+const stageSchema = z.literal([1, 2, 3, 4]);
+
+export type Stage = z.infer<typeof stageSchema>;
 
 /** Where a sentence comes from, and how close to its source it is. */
 const sentenceSourceSchema = z.object({
-  id: z.enum(Object.keys(OFFICE_SOURCES) as OfficeSourceId[]),
+  id: z.enum(Object.keys(LESSON_SOURCES) as LessonSourceId[]),
   /** Word for word, or adapted. */
   origin: z.enum(['quoted', 'adapted']),
   /** The words of the source, for an adapted sentence. */
@@ -31,17 +53,20 @@ const sentenceSourceSchema = z.object({
 });
 
 /**
- * One lesson of the path: a goal, the sentences the tutor teaches in order and
+ * One lesson: a goal, the sentences the tutor teaches in order and
  * the tasks the Member tries with them.
  */
 export const lessonSchema = z.object({
   id: z.string().min(1),
   topic: z.enum([
     ...LESSON_TOPICS.map((topic) => topic.id),
-    ...officeTopics.map((topic) => topic.id),
+    ...pathTopics.map((topic) => topic.id),
   ]),
-  /** The stage of the office path; none for a lesson beside it. */
-  stage: z.literal(OFFICE_STAGES.map(({ id }) => id)).optional(),
+  /**
+   * How much Vietnamese the tutor speaks: all of it at 1, hardly any at 4.
+   * None for a lesson beside the paths.
+   */
+  stage: stageSchema.optional(),
   /**
    * Who the tutor plays and where, for a role play; both in English.
    */
@@ -99,7 +124,7 @@ function lessonOfText(block: string): Lesson {
  */
 export const LESSONS: readonly Lesson[] = [
   ...LESSON_TEXTS.trim().split('\n\n').map(lessonOfText),
-  ...OFFICE_LESSONS.map((lesson) => lessonSchema.parse(lesson)),
+  ...PATH_LESSONS.map((lesson) => lessonSchema.parse(lesson)),
 ];
 
 /** What the id of the test of a topic starts with. */
@@ -111,7 +136,7 @@ const TOPIC_TEST_PREFIX = 'test-';
  */
 export const TOPIC_TESTS: readonly Lesson[] = [
   ...LESSON_TOPICS,
-  ...officeTopics,
+  ...pathTopics,
 ].flatMap((topic) => {
   // A role play has no sentences of its own to be tested on.
   const lessons = LESSONS.filter(

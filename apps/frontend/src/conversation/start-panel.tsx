@@ -5,6 +5,7 @@ import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import type { LessonMode } from '@open-lang/shared';
+import type { ReactNode } from 'react';
 import { CharacterPicker } from '@/avatar/character-picker';
 import type { Tutor } from '@/avatar/use-tutor';
 import { Reminder } from '@/habit/reminder';
@@ -21,7 +22,11 @@ interface StartPanelProps {
   readonly tutor: Tutor;
   /** The lesson that was opened, which Bắt đầu starts. */
   readonly lesson?: ChosenLesson;
-  /** The next lesson of the office path, which it starts otherwise. */
+  /** Questions to answer before anything can start, instead of the rest. */
+  readonly questions?: ReactNode;
+  /** Whether the path just chosen is not kept for the next visit. */
+  readonly hasPathSaveFailed?: boolean;
+  /** The next lesson of the path, which it starts otherwise. */
   readonly next?: NextLesson;
   /** Which lesson Bắt đầu starts is not known yet. */
   readonly isLoading?: boolean;
@@ -49,6 +54,8 @@ export function StartPanel({
   onStart,
   lesson,
   next,
+  questions = false,
+  hasPathSaveFailed = false,
   isLoading = false,
   streak = 0,
   daysAway = null,
@@ -60,6 +67,22 @@ export function StartPanel({
   const afterBreak = canReview && daysAway !== null && daysAway >= BREAK_DAYS;
   const toStart = lesson ?? (next === 'all-done' ? undefined : next);
   const canTalkFreely = isLoading || toStart !== undefined;
+  if (questions !== false) {
+    return (
+      <Stack
+        className="start-card"
+        gap={4}
+        width="100%"
+        maxWidth={MAXIMUM_WIDTH}
+      >
+        <CharacterPicker {...tutor} />
+        <Heading level={1} justify="center">
+          Gia sư tiếng Anh của bạn
+        </Heading>
+        {questions}
+      </Stack>
+    );
+  }
   return (
     <Stack className="start-card" gap={4} width="100%" maxWidth={MAXIMUM_WIDTH}>
       <CharacterPicker {...tutor} />
@@ -81,6 +104,12 @@ export function StartPanel({
               {toStart.goal}
             </Text>
           </Stack>
+        )}
+        {hasPathSaveFailed && (
+          <Text as="p" role="alert" justify="center">
+            Chưa lưu được lộ trình này. Bạn vẫn học được, nhưng lần sau có thể
+            phải chọn lại.
+          </Text>
         )}
         {streak > 0 && (
           <p className="start-streak">
@@ -110,7 +139,7 @@ export function StartPanel({
       />
       {lesson === undefined && next === 'all-done' && (
         <Link href="/lessons" className="start-next">
-          Bạn đã xong lộ trình. Chọn bài để ôn lại
+          Bạn đã xong lộ trình. Chọn lộ trình tiếp theo
         </Link>
       )}
       {canReview && (

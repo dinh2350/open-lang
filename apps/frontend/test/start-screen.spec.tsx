@@ -135,7 +135,7 @@ describe('The next lesson on the Start screen', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'Bạn đã xong lộ trình. Chọn bài để ôn lại',
+        name: 'Bạn đã xong lộ trình. Chọn lộ trình tiếp theo',
       }),
     ).toHaveAttribute('href', '/lessons');
   });

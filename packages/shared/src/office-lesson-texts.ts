@@ -10,7 +10,7 @@
  *     * a task
  *     ? who the tutor plays | where
  *
- * The sources are in `office-sources.ts`. No English teacher has
+ * The sources are in `lesson-sources.ts`. No English teacher has
  * reviewed the sentences yet.
  */
 export const OFFICE_LESSON_TEXTS = `

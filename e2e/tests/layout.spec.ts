@@ -1,16 +1,6 @@
-import { expect, type Locator, test } from '@playwright/test';
-import { saveScreen } from './lesson.ts';
+import { expect, test } from '@playwright/test';
+import { registerAndOpenStart, saveScreen, showsAllItsText } from './lesson.ts';
 import { registerNewUser } from './users.ts';
-
-/** Whether the element shows all of its text, with none of it cut off. */
-async function showsAllItsText(element: Locator): Promise<boolean> {
-  return element.evaluate((node) =>
-    [node, ...node.querySelectorAll('*')].every(
-      (part) =>
-        part.scrollWidth <= part.clientWidth + 1 || part.clientWidth === 0,
-    ),
-  );
-}
 
 test('the Gửi button of Hỏi gia sư shows its whole label', async ({ page }) => {
   await page.goto('/');
@@ -77,8 +67,7 @@ test('on a phone every character can be pressed, and Bắt đầu shows without 
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto('/');
-  await registerNewUser(page);
+  await registerAndOpenStart(page);
 
   const faces = page.getByRole('radio');
   await expect(faces).toHaveCount(8);

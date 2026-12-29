@@ -1,6 +1,6 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Stack } from '@astryxdesign/core/Stack';
-import type { LessonMode } from '@open-lang/shared';
+import { DEFAULT_PATH, type LessonMode } from '@open-lang/shared';
 import type { Room } from 'livekit-client';
 import { useRef, useState } from 'react';
 import { type Tutor, useTutor } from '@/avatar/use-tutor';
@@ -11,6 +11,8 @@ import {
 } from './conversation-session';
 import { StartPanel } from './start-panel';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import { PathQuestions } from '@/lessons/path-questions';
+import { useLearningPath } from '@/lessons/use-learning-path';
 import { useNextLesson } from '@/lessons/use-next-lesson';
 
 interface ConversationPageProps {
@@ -136,7 +138,10 @@ export function ConversationPage({
   );
 }
 
-/** The Start panel with what is known of the Member's habit. */
+/**
+ * The Start panel with what is known of the Member's habit. One who has not
+ * chosen a path is asked first, unless they opened a lesson.
+ */
 function StartScreen({
   tutor,
   lesson,
@@ -148,9 +153,22 @@ function StartScreen({
   readonly isLessonLoading: boolean;
   readonly onStart: (mode: LessonMode, lesson?: ChosenLesson) => void;
 }) {
-  const { next, isLoading } = useNextLesson();
+  const { path, isUnchosen, choose, hasSaveFailed } = useLearningPath();
+  const { next, isLoading } = useNextLesson(path);
+  const isAsking = isUnchosen && lesson === undefined && !isLessonLoading;
   return (
     <StartPanel
+      questions={
+        isAsking && (
+          <PathQuestions
+            onChoose={choose}
+            onSkip={() => {
+              choose(DEFAULT_PATH);
+            }}
+          />
+        )
+      }
+      hasPathSaveFailed={hasSaveFailed}
       tutor={tutor}
       lesson={lesson}
       onStart={onStart}

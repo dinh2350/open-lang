@@ -20,7 +20,7 @@ describe('The lesson catalog', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('has four lessons in each of the ten topics beside the office path', () => {
+  it('has four lessons in each of the ten topics beside the learning paths', () => {
     expect(LESSON_TOPICS.map(({ id }) => id)).toEqual([
       'meetings',
       'work-chat',

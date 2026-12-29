@@ -1,10 +1,10 @@
-interface OfficeSource {
+interface LessonSource {
   readonly title: string;
   readonly url: string;
 }
 
-/** Where the sentences of the office path come from. */
-export const OFFICE_SOURCES = {
+/** Where the sentences of the paths come from. */
+export const LESSON_SOURCES = {
   l7: {
     title: 'VOA bài 7',
     url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html',
@@ -94,7 +94,7 @@ export const OFFICE_SOURCES = {
     url: 'https://s3.us-east-1.amazonaws.com/resources.aeeteacher.org/COP/EBE%20MOOC%20Module%20Packets/EBE%20Module%20Packet%20-%20Full.pdf',
   },
   l10: {
-    title: 'VOA bài 10',
+    title: 'VOA cấp 2, bài 10',
     url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-10-visit-to-peru/4079037.html',
   },
   l17: {
@@ -333,12 +333,248 @@ export const OFFICE_SOURCES = {
     title: 'VOA: cảm ơn',
     url: 'https://learningenglish.voanews.com/a/thanking-you-in-so-many-ways/5203559.html',
   },
-} as const satisfies Record<string, OfficeSource>;
+  l1: {
+    title: 'VOA bài 1',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html',
+  },
+  l3: {
+    title: 'VOA bài 3',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-3-i-am-here/3126527.html',
+  },
+  l4: {
+    title: 'VOA bài 4',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-4/3168920.html',
+  },
+  l5: {
+    title: 'VOA bài 5',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-5-where-are-you/3168971.html',
+  },
+  l6: {
+    title: 'VOA bài 6',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-6-where-is-the-gym/3225958.html',
+  },
+  l9: {
+    title: 'VOA bài 9',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-9-is-it-cold/3261789.html',
+  },
+  l11: {
+    title: 'VOA bài 11',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-11-this-is-my-neighborhood/3293986.html',
+  },
+  l12: {
+    title: 'VOA bài 12',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-12-meet-my-family/3301733.html',
+  },
+  l14: {
+    title: 'VOA bài 14',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-14-how-about-this/3323771.html',
+  },
+  l16: {
+    title: 'VOA bài 16',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-16-where-are-you-from/3355849.html',
+  },
+  l24: {
+    title: 'VOA bài 24',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-24-yesterday-was-amazing/3439164.html',
+  },
+  l25: {
+    title: 'VOA bài 25',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-25-watch-out/3431138.html',
+  },
+  l30: {
+    title: 'VOA bài 30',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-30-rolling-river/3522798.html',
+  },
+  l31: {
+    title: 'VOA bài 31',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-31-take-me-out-to-the-ball-game/3535235.html',
+  },
+  l34: {
+    title: 'VOA bài 34',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-34-what-will-i-do/3566043.html',
+  },
+  l48: {
+    title: 'VOA bài 48',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-48-have-you-ever/3753664.html',
+  },
+  myplace: {
+    title: 'VOA bài 10',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-10/3285228.html',
+  },
+  summer: {
+    title: 'VOA bài 22',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-22/3397314.html',
+  },
+  restaurant: {
+    title: 'VOA: gọi món',
+    url: 'https://learningenglish.voanews.com/a/how-to-order-at-an-american-restaurant/4745533.html',
+  },
+  haveeat: {
+    title: 'VOA: have và eat',
+    url: 'https://learningenglish.voanews.com/a/have-and-eat/5834156.html',
+  },
+  mornings: {
+    title: 'VOA: kể về buổi sáng',
+    url: 'https://learningenglish.voanews.com/a/describing-your-day-mornings/6241274.html',
+  },
+  badhabits: {
+    title: 'VOA: thói quen',
+    url: 'https://learningenglish.voanews.com/a/bad-habits-adjectives-and-the-simple-present-/6225926.html',
+  },
+  live: {
+    title: 'VOA: nơi bạn sống',
+    url: 'https://learningenglish.voanews.com/a/where-do-you-live-part-2/7014516.html',
+  },
+  crazy: {
+    title: 'VOA: nói sở thích 2',
+    url: 'https://learningenglish.voanews.com/a/are-you-crazy-about-english/4341176.html',
+  },
+  pastperfect: {
+    title: 'VOA: đã từng làm gì',
+    url: 'https://learningenglish.voanews.com/a/everyday-grammar-simple-past-and-present-perfect/2752310.html',
+  },
+  b5: {
+    title: 'VOA cấp 2, bài 5',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-5-greatest-vacation/4035571.html',
+  },
+  appreciate: {
+    title: 'VOA: cảm kích',
+    url: 'https://learningenglish.voanews.com/a/expressing-thanks-and-appreciation/6526501.html',
+  },
+  welcome: {
+    title: 'VOA: đáp lời cảm ơn',
+    url: 'https://learningenglish.voanews.com/a/many-ways-to-say-you-re-welcome/5308466.html',
+  },
+  b20: {
+    title: 'VOA cấp 2, bài 20',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-20/4254704.html',
+  },
+  b24: {
+    title: 'VOA cấp 2, bài 24',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-24/4307612.html',
+  },
+  cheerup: {
+    title: 'VOA: cảm xúc',
+    url: 'https://learningenglish.voanews.com/a/cheer-up-phrasal-verbs-and-emotions/4520424.html',
+  },
+  b9: {
+    title: 'VOA cấp 2, bài 9',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-9-pets-are-family-too/4074883.html',
+  },
+  l45: {
+    title: 'VOA bài 45',
+    url: 'https://learningenglish.voanews.com/a/lesson-45-this-land-is-your-land/3710209.html',
+  },
+  scary: {
+    title: 'VOA: phim kinh dị',
+    url: 'https://learningenglish.voanews.com/a/grammar-and-scary-movies-/6284700.html',
+  },
+  movie: {
+    title: 'VOA: nói về phim',
+    url: 'https://learningenglish.voanews.com/a/how-to-talk-about-a-movie-/6656880.html',
+  },
+  music: {
+    title: 'VOA: nói về nhạc',
+    url: 'https://learningenglish.voanews.com/a/how-to-talk-about-music/6855015.html',
+  },
+  sodoi: {
+    title: 'VOA: so và neither',
+    url: 'https://learningenglish.voanews.com/a/so-and-neither-short-responses-of-agreement/4878658.html',
+  },
+  metoo: {
+    title: 'VOA: too và either',
+    url: 'https://learningenglish.voanews.com/a/too-and-either-short-responses-of-agreement/4936054.html',
+  },
+  though: {
+    title: 'VOA: không đồng ý 1',
+    url: 'https://learningenglish.voanews.com/a/everyday-grammar-disagreements-in-conversation/3725998.html',
+  },
+  b16: {
+    title: 'VOA cấp 2, bài 16',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-16/4198066.html',
+  },
+  unsure: {
+    title: 'VOA: nói chuyện chưa chắc',
+    url: 'https://learningenglish.voanews.com/a/grammar-and-uncertainty/7296527.html',
+  },
+  maymust: {
+    title: 'VOA: may, might, must',
+    url: 'https://learningenglish.voanews.com/a/everyday-grammar-may-might-must-modals-certainty/2887387.html',
+  },
+  l42: {
+    title: 'VOA bài 42',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-42-i-was-minding-my-own-business/3647264.html',
+  },
+  b30: {
+    title: 'VOA cấp 2, bài 30',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-30/4465315.html',
+  },
+  b12: {
+    title: 'VOA cấp 2, bài 12',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-12-run-bees/4139015.html',
+  },
+  gossip: {
+    title: 'VOA: chuyện đồn đại',
+    url: 'https://learningenglish.voanews.com/a/grammar-and-gossip-/6825557.html',
+  },
+  reported: {
+    title: 'VOA: thuật lại lời nói',
+    url: 'https://learningenglish.voanews.com/a/everyday-grammar-reported-speech/2856671.html',
+  },
+  b21: {
+    title: 'VOA cấp 2, bài 21',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-21/4273059.html',
+  },
+  l52: {
+    title: 'VOA bài 52',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-52-taking-chances/3805454.html',
+  },
+  sugarcoat: {
+    title: 'VOA: báo tin xấu',
+    url: 'https://learningenglish.voanews.com/a/sugarcoat-pills-and-bad-news/6446328.html',
+  },
+  b14: {
+    title: 'VOA cấp 2, bài 14',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-14-made-for-each-other/4159000.html',
+  },
+  regret: {
+    title: 'VOA: nói điều hối tiếc',
+    url: 'https://learningenglish.voanews.com/a/three-phrases-for-expressing-regret-in-english/5558739.html',
+  },
+  condolences: {
+    title: 'VOA: chia buồn',
+    url: 'https://learningenglish.voanews.com/a/how-to-express-condolences/6794862.html',
+  },
+  saytell: {
+    title: 'VOA: say và tell',
+    url: 'https://learningenglish.voanews.com/a/difference-between-say-tell/5034651.html',
+  },
+  l47: {
+    title: 'VOA bài 47',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-lesson-47-how-can-i-help/3737352.html',
+  },
+  b27: {
+    title: 'VOA cấp 2, bài 27',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-27/4374632.html',
+  },
+  b19: {
+    title: 'VOA cấp 2, bài 19',
+    url: 'https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-19/4242927.html',
+  },
+  wish: {
+    title: 'VOA: điều ước',
+    url: 'https://learningenglish.voanews.com/a/everyday-grammar-making-wishes/3218288.html',
+  },
+  ifpast: {
+    title: 'VOA: giá như',
+    url: 'https://learningenglish.voanews.com/a/everyday-grammar-past-unreal-conditional-mixed-conditional/2809016.html',
+  },
+} as const satisfies Record<string, LessonSource>;
 
-export type OfficeSourceId = keyof typeof OFFICE_SOURCES;
+export type LessonSourceId = keyof typeof LESSON_SOURCES;
 
 /** The publishers of the sources, as their licences ask to be credited. */
-export const OFFICE_CREDITS = [
+export const CREDITS = [
   {
     name: 'VOA Learning English',
     url: 'https://learningenglish.voanews.com/',
@@ -346,7 +582,7 @@ export const OFFICE_CREDITS = [
   },
   {
     name: 'English for Business and Entrepreneurship, FHI 360',
-    url: OFFICE_SOURCES.ebe.url,
+    url: LESSON_SOURCES.ebe.url,
     note: 'Giấy phép CC BY 4.0; một số câu được chỉnh vài từ.',
   },
   {

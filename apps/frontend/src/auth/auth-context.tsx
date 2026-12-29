@@ -1,4 +1,8 @@
-import type { AuthResponse, CharacterId, User } from '@open-lang/shared';
+import type {
+  AuthResponse,
+  ChangeSettingsRequest,
+  User,
+} from '@open-lang/shared';
 import {
   createContext,
   type ReactNode,
@@ -47,8 +51,8 @@ interface Auth {
    * User. Rejects, and keeps the User signed in, when the backend fails.
    */
   readonly signOut: () => Promise<void>;
-  /** Changes who teaches the signed-in User, in this tab only. */
-  readonly setCharacter: (character: CharacterId) => void;
+  /** Changes what the signed-in User chose, in this tab only. */
+  readonly changeUser: (settings: ChangeSettingsRequest) => void;
   /**
    * Sends the signed-in User's Auth Token with the request. When the
    * backend answers that the User is locked, it forgets the User, which
@@ -69,7 +73,7 @@ const signedOut: Auth = {
     throw new Error('Signing in needs an AuthProvider');
   },
   signOut: () => Promise.resolve(),
-  setCharacter: () => undefined,
+  changeUser: () => undefined,
   authorizedFetch: (input, init) => fetch(input, init),
 };
 
@@ -97,8 +101,8 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     setUser(response.user);
   }, []);
 
-  const setCharacter = useCallback((character: CharacterId) => {
-    setUser((current) => current && { ...current, character });
+  const changeUser = useCallback((settings: ChangeSettingsRequest) => {
+    setUser((current) => current && { ...current, ...settings });
   }, []);
 
   const forgetUser = useCallback(() => {
@@ -173,7 +177,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       accountLockedMessage,
       signIn,
       signOut,
-      setCharacter,
+      changeUser,
       authorizedFetch,
     }),
     [
@@ -182,7 +186,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       accountLockedMessage,
       signIn,
       signOut,
-      setCharacter,
+      changeUser,
       authorizedFetch,
     ],
   );

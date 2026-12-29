@@ -92,7 +92,7 @@ describe('A lesson of the path in the tutor instructions', () => {
     expect(setsAside).toEqual([false, true, true, true]);
   });
 
-  it('says nothing of a stage for a lesson beside the office path', () => {
+  it('says nothing of a stage for a lesson beside the learning paths', () => {
     expect(lessonInstructions(lesson)[0]).toContain('The User opened');
   });
 

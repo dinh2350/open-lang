@@ -17,7 +17,7 @@ const isTest = (lesson: Lesson | LessonContent): lesson is Lesson =>
 const REPLACES =
   'In this lesson, this replaces the rule "Explain in Vietnamese."';
 
-/** How much Vietnamese the tutor speaks at each stage of the office path. */
+/** How much Vietnamese the tutor speaks at each stage of a learning path. */
 const STAGE_LINES: Readonly<Record<Stage, string>> = {
   1: 'This User is a beginner. Explain everything in Vietnamese. Keep your English sentences short and slow.',
   2: `${REPLACES} Give directions in simple English. Explain mistakes in Vietnamese.`,

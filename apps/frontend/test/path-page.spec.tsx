@@ -1,4 +1,4 @@
-import { LESSONS } from '@open-lang/shared';
+import { learningPath, LESSONS, lessonsOfPath } from '@open-lang/shared';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -141,8 +141,9 @@ describe('Lộ trình page', () => {
     ).toBeVisible();
   });
 
-  it('opens any lesson, the last one too, and starts it', async () => {
-    const last = LESSONS[LESSONS.length - 1];
+  it('opens any lesson of the path, the last one too, and starts it', async () => {
+    const lessons = lessonsOfPath(learningPath('office'));
+    const last = lessons[lessons.length - 1];
     openPath();
 
     await userEvent.click(

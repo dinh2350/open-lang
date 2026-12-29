@@ -30,6 +30,11 @@ model User {
   locked        Boolean        @default(false)
   /// Who teaches the User: the id of a character of `@open-lang/shared`.
   character     String         @default("maya")
+  /// The learning path the User follows, by its id in `@open-lang/shared`;
+  /// null until they choose one.
+  learningPath  String?
+  /// How well the User says they speak; null until they say.
+  selfLevel     String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]
