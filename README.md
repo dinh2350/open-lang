@@ -35,11 +35,13 @@ The backend writes each Conversation's Report with the model `REPORT_PROVIDER` n
 | `pnpm dev`                              | Runs the frontend, backend and Agent with hot reload.                                                                                                     |
 | `pnpm test`                             | Runs every fast test with coverage. Needs Docker for the backend's Postgres and Redis (Testcontainers), but no keys and no LiveKit.                       |
 | `pnpm test:e2e`                         | Runs the end-to-end smoke test against Docker Compose.                                                                                                    |
-| `pnpm test:live`                        | Runs the live Agent and backend Report model tests against real Providers; each is skipped without its key.                                               |
+| `pnpm test:live`                        | Runs the live Agent and backend model tests against real Providers; each is skipped without its key.                                                      |
 | `pnpm db:migrate`                       | Regenerates the Prisma client and runs `prisma migrate dev`: applies migrations, and creates one after a schema change (`pnpm db:migrate --name <name>`). |
 | `pnpm db:seed`                          | Creates the first Admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `apps/backend/.env`. Does nothing once an Admin exists.                      |
 | `pnpm check`                            | Format check, lint, typecheck and tests.                                                                                                                  |
 | `pnpm sonar:up`, `sonar:setup`, `sonar` | The local SonarQube quality gate.                                                                                                                         |
+
+On every push, GitHub Actions runs `pnpm check` and the end-to-end tests (`.github/workflows/tests.yml`). `pnpm test:e2e` needs ports 3000, 5173 and 8081, so stop `pnpm dev` before you run it.
 
 ## Quality gates
 

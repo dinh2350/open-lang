@@ -48,3 +48,14 @@ export async function moveDaysBack(
 export function moveToYesterday(roomName: string): Promise<void> {
   return moveDaysBack(roomName, 1);
 }
+
+/**
+ * Makes a User an Admin. Only another Admin can do that in the app, and the
+ * seed makes one only in a database that has none.
+ */
+export async function makeAdmin(email: string): Promise<void> {
+  await changeOneRow(
+    `UPDATE "User" SET role = 'admin' WHERE email = $1`,
+    email,
+  );
+}

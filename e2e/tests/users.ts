@@ -22,14 +22,34 @@ async function sendFromOwnClientAddress(page: Page): Promise<void> {
   );
 }
 
-/** Registers a new User from the sign-in page the app opens on. */
-export async function registerNewUser(page: Page): Promise<void> {
+/** The password of every User registered here. */
+export const PASSWORD = 'correct horse battery staple';
+
+/**
+ * Registers a new User from the sign-in page the app opens on, and gives
+ * their email address.
+ */
+export async function registerNewUser(page: Page): Promise<string> {
+  const email = `e2e-${randomUUID()}@example.test`;
   await sendFromOwnClientAddress(page);
   await page.getByRole('link', { name: 'Register' }).click();
   // The router renders the new page asynchronously: until then, the
   // sign-in form's fields are the ones labelled Email and Password.
   await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
-  await page.getByLabel('Email').fill(`e2e-${randomUUID()}@example.test`);
-  await page.getByLabel('Password').fill('correct horse battery staple');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Register' }).click();
+  return email;
+}
+
+/** Fills in the sign-in form and sends it. */
+export async function submitSignIn(
+  page: Page,
+  email: string,
+  password: string,
+): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
 }

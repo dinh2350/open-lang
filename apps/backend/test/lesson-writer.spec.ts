@@ -5,6 +5,7 @@ import {
   FakeLessonWriter,
   GoogleLessonWriter,
   LessonWriterError,
+  OpenAiLessonWriter,
   parseWrittenLesson,
 } from '../src/learner/lesson-writer.js';
 
@@ -64,6 +65,33 @@ describe('The lesson writer', () => {
     expect(generateContent).toHaveBeenCalledOnce();
   });
 
+  it('asks OpenAI once, for JSON', async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValue({ output_text: JSON.stringify(lesson) });
+    const writer = new OpenAiLessonWriter({ responses: { create } }, 'o');
+
+    await expect(writer.write(input)).resolves.toEqual(lesson);
+
+    const { system, user } = buildWriterPrompt(input);
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      {
+        model: 'o',
+        instructions: system,
+        input: user,
+        text: { format: { type: 'json_object' } },
+      },
+      { timeout: 60_000, maxRetries: 0 },
+    );
+  });
+
+  it('tells the model when there is no goal and nothing forgotten', () => {
+    const { user } = buildWriterPrompt({ goal: '', weak: [] });
+
+    expect(user).toContain('Goal: none');
+    expect(user).toContain('Forgotten items:\nnone');
+  });
+
   it('is picked by the learner provider', () => {
     const fake = createLessonWriter({ LEARNER_PROVIDER: 'fake' });
     const google = createLessonWriter({
@@ -71,7 +99,13 @@ describe('The lesson writer', () => {
       GOOGLE_API_KEY: 'key',
     });
 
+    const openai = createLessonWriter({
+      LEARNER_PROVIDER: 'openai',
+      OPENAI_API_KEY: 'key',
+    });
+
     expect(fake).toBeInstanceOf(FakeLessonWriter);
+    expect(openai).toBeInstanceOf(OpenAiLessonWriter);
     expect(google).toBeInstanceOf(GoogleLessonWriter);
   });
 });
