@@ -18,7 +18,11 @@ const backendEnvSchema = z.object({
 
 export type BackendEnv = z.infer<typeof backendEnvSchema>;
 
-const agentEnvSchema = liveKitEnvSchema.extend(backendEnvSchema.shape);
+const agentEnvSchema = liveKitEnvSchema.extend({
+  ...backendEnvSchema.shape,
+  /** "true": the Agent takes every Conversation, however busy the CPU is. */
+  AGENT_IGNORE_LOAD: z.enum(['true', 'false', '']).optional(),
+});
 
 export type AgentEnv = z.infer<typeof agentEnvSchema>;
 

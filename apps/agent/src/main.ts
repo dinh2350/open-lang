@@ -12,8 +12,8 @@ import { loadAgentConfig } from './config/index.ts';
 delete process.env.WATCH_REPORT_DEPENDENCIES;
 
 // Refuses to start, naming the variable, without the LiveKit settings, the
-// BACKEND_URL or a valid AGENT_API_KEY.
-const { AGENT_NAME } = loadAgentEnvironment(process.env);
+// BACKEND_URL or a valid AGENT_API_KEY, or with a bad AGENT_IGNORE_LOAD.
+const { AGENT_NAME, AGENT_IGNORE_LOAD } = loadAgentEnvironment(process.env);
 // Refuses to start on a bad Agent Mode, Provider, API key or model, before
 // the agent server registers with LiveKit. Each job reads it again.
 loadAgentConfig(process.env);
@@ -21,5 +21,11 @@ cli.runApp(
   new ServerOptions({
     agent: fileURLToPath(new URL('conversation-agent.ts', import.meta.url)),
     agentName: AGENT_NAME,
+    // Both the Agent and the LiveKit server compare the load reported here
+    // with a limit of their own (0.7 by default), so a higher loadThreshold
+    // alone would not be enough.
+    ...(AGENT_IGNORE_LOAD === 'true' && {
+      loadFunc: () => Promise.resolve(0),
+    }),
   }),
 );

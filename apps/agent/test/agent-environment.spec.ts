@@ -81,4 +81,20 @@ describe('Agent environment', () => {
       }).AGENT_API_KEY,
     ).toBe('x'.repeat(32));
   });
+
+  it.each(['true', 'false', ''])(
+    'reads an AGENT_IGNORE_LOAD of "%s"',
+    (value) => {
+      expect(
+        loadAgentEnvironment({ ...validEnvironment, AGENT_IGNORE_LOAD: value })
+          .AGENT_IGNORE_LOAD,
+      ).toBe(value);
+    },
+  );
+
+  it('refuses an AGENT_IGNORE_LOAD that is neither true nor false', () => {
+    expect(() =>
+      loadAgentEnvironment({ ...validEnvironment, AGENT_IGNORE_LOAD: 'yes' }),
+    ).toThrow(/AGENT_IGNORE_LOAD/);
+  });
 });

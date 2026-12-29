@@ -135,6 +135,10 @@ export default defineConfig({
         ...liveKitEnv,
         AGENT_MODE: 'realtime',
         REALTIME_PROVIDER: 'fake',
+        // The browser and every server share this machine. On a small one,
+        // such as a CI runner, the CPU passes the limit above which LiveKit
+        // sends the Agent to no room.
+        AGENT_IGNORE_LOAD: 'true',
         BACKEND_URL,
         AGENT_API_KEY,
       },

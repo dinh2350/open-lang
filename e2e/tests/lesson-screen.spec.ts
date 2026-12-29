@@ -330,7 +330,11 @@ test('the aura moves when motion is allowed', async ({ page }) => {
         previous = next;
         return changes;
       },
-      { message: 'how many times the aura changed between screenshots' },
+      {
+        message: 'how many times the aura changed between screenshots',
+        // A CI runner needs seconds to draw one frame in software.
+        timeout: 20_000,
+      },
     )
     .toBeGreaterThanOrEqual(2);
 
