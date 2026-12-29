@@ -6,8 +6,14 @@ import { fetchMyLessons } from './my-lessons-api';
 /** What the Conversation page needs of a lesson. */
 export type ChosenLesson = Pick<Lesson, 'id' | 'title' | 'goal' | 'tasks'>;
 
-/** The lesson of the catalog, or written for the User, that `id` names. */
-export function useChosenLesson(id: string | null): ChosenLesson | undefined {
+/**
+ * The lesson of the catalog, or written for the User, that `id` names, and
+ * whether it is still loading. None when there is no such lesson.
+ */
+export function useChosenLesson(id: string | null): {
+  readonly lesson: ChosenLesson | undefined;
+  readonly isLoading: boolean;
+} {
   const { user, authorizedFetch } = useAuth();
   const mine = useQuery({
     queryKey: ['user-lessons', user?.id],
@@ -15,7 +21,10 @@ export function useChosenLesson(id: string | null): ChosenLesson | undefined {
     enabled: id !== null && USER_LESSON_ID.test(id),
     retry: false,
   });
-  return (
-    lessonById(id ?? undefined) ?? mine.data?.find((lesson) => lesson.id === id)
-  );
+  return {
+    lesson:
+      lessonById(id ?? undefined) ??
+      mine.data?.find((lesson) => lesson.id === id),
+    isLoading: mine.isLoading,
+  };
 }

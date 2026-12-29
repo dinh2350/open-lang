@@ -12,6 +12,7 @@ import {
   getStatusMessage,
   queryStatusMessage,
 } from './status-message';
+import { startButton } from './start-button';
 
 /** The Room Tokens of every room the Room connected to, oldest first. */
 function roomTokensUsed(
@@ -43,7 +44,7 @@ describe('Conversation page failures', () => {
       ),
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Gia sư không nghe được bạn vì quyền dùng micro đang bị chặn',
@@ -77,7 +78,7 @@ describe('Conversation page failures', () => {
         ),
       );
 
-      await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await userEvent.click(await startButton());
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Không bắt đầu được buổi học',
@@ -99,7 +100,7 @@ describe('Conversation page failures', () => {
         />,
       ),
     );
-    await user.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await user.click(await startButton());
     await screen.findByText('Đang chờ Gia sư…');
 
     await act(() => vi.advanceTimersByTimeAsync(14_000));
@@ -126,7 +127,7 @@ describe('Conversation page failures', () => {
         />,
       ),
     );
-    await user.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await user.click(await startButton());
     await screen.findByText('Đang chờ Gia sư…');
 
     await act(() => vi.advanceTimersByTimeAsync(5_000));
@@ -149,11 +150,11 @@ describe('Conversation page failures', () => {
           />,
         ),
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await userEvent.click(await startButton());
       await screen.findByRole('alert');
 
       liveKit.allowMicrophoneAccess();
-      await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await userEvent.click(await startButton());
 
       expect(await findStatusMessage()).toHaveTextContent('Đang chờ Gia sư');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -174,11 +175,11 @@ describe('Conversation page failures', () => {
           />,
         ),
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await userEvent.click(await startButton());
       await screen.findByRole('alert');
 
       backend.resetHandlers();
-      await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await userEvent.click(await startButton());
 
       expect(await findStatusMessage()).toHaveTextContent('Đang chờ Gia sư');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -197,13 +198,13 @@ describe('Conversation page failures', () => {
           />,
         ),
       );
-      await user.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await user.click(await startButton());
       await act(() => vi.advanceTimersByTimeAsync(15_000));
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Gia sư không sẵn sàng',
       );
 
-      await user.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+      await user.click(await startButton());
       await screen.findByText('Đang chờ Gia sư…');
       act(() => {
         liveKit.agentJoins();

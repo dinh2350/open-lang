@@ -11,6 +11,7 @@ import {
 } from './auth-backend';
 import { backend, roomTokenRequestAuthorizations } from './backend';
 import { findStatusMessage } from './status-message';
+import { startButton } from './start-button';
 
 describe('Registering', () => {
   it('registers a new person, who is signed in and lands on the Conversation page', async () => {
@@ -26,7 +27,7 @@ describe('Registering', () => {
     ).toBeVisible();
     expect(registeredEmails()).toEqual(['ada@example.test']);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
     await findStatusMessage();
     expect(roomTokenRequestAuthorizations().at(-1)).toBe(
       `Bearer ${authTokensIssued()[0]}`,

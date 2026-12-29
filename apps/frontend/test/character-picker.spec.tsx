@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { reloadApp, signInAs } from './app';
 import { charactersSaved } from './auth-backend';
 import { backend, roomTokenCharacters } from './backend';
+import { startButton } from './start-button';
 
 const face = (name: string) => screen.getByRole('radio', { name });
 
@@ -42,7 +43,7 @@ describe('Choosing who teaches', () => {
     backend.use(http.patch('/api/auth/me', () => save));
 
     await userEvent.click(face('Zuri'));
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
       expect(roomTokenCharacters()).toEqual(['zuri']);

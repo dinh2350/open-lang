@@ -1,3 +1,4 @@
+import { LESSONS } from '@open-lang/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
@@ -49,10 +50,50 @@ describe('StartPanel', () => {
     await press('Kiểm tra trình độ');
 
     expect(onStart.mock.calls).toEqual([
-      ['lesson'],
+      ['lesson', undefined],
       ['review'],
       ['assessment'],
     ]);
+  });
+
+  it('starts the next lesson with Bắt đầu, and none with Nói chuyện tự do', async () => {
+    const [next] = LESSONS;
+    const { onStart } = renderStartPanel({ next });
+
+    expect(screen.getByText(`Bài tiếp theo: ${next.title}`)).toBeVisible();
+    await press('Bắt đầu');
+    await press('Nói chuyện tự do');
+
+    expect(onStart.mock.calls).toEqual([['lesson', next], ['lesson']]);
+  });
+
+  it('starts the opened lesson before the next one', async () => {
+    const [next, opened] = LESSONS;
+    const { onStart } = renderStartPanel({ next, lesson: opened });
+
+    expect(screen.getByText(`Bài: ${opened.title}`)).toBeVisible();
+    expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
+    await press('Bắt đầu');
+
+    expect(onStart.mock.calls).toEqual([['lesson', opened]]);
+  });
+
+  it('waits with Bắt đầu until the lesson is known, but not with Nói chuyện tự do', async () => {
+    const { onStart } = renderStartPanel({ isLoading: true });
+
+    await press('Bắt đầu');
+    expect(onStart).not.toHaveBeenCalled();
+
+    await press('Nói chuyện tự do');
+    expect(onStart.mock.calls).toEqual([['lesson']]);
+  });
+
+  it('has no second button for a free talk when there is no lesson to start', () => {
+    renderStartPanel();
+
+    expect(
+      screen.queryByRole('button', { name: 'Nói chuyện tự do' }),
+    ).toBeNull();
   });
 
   it('shows the streak once there is one', () => {

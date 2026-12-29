@@ -14,6 +14,7 @@ import {
   roomTokenRequestAuthorizations,
 } from './backend';
 import { findStatusMessage } from './status-message';
+import { startButton } from './start-button';
 
 const ONE_MINUTE = 60_000;
 const ONE_DAY = 24 * 60 * ONE_MINUTE;
@@ -37,7 +38,7 @@ describe('Staying signed in', () => {
       await screen.findByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
     ).toBeVisible();
     expect(authRequestsReceived()).toEqual(['/api/auth/sign-in']);
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
     await findStatusMessage();
     expect(roomTokenRequestAuthorizations().at(-1)).toBe(
       `Bearer ${String(authTokensIssued().at(-1))}`,
@@ -73,7 +74,7 @@ describe('Staying signed in', () => {
     // No Room Token was requested before Bắt đầu, so its request is the first
     // to find the Auth Token expired.
     travelForward(16 * ONE_MINUTE);
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     expect(await findStatusMessage()).toBeVisible();
     const [expired, renewed] = authTokensIssued();
@@ -90,7 +91,7 @@ describe('Staying signed in', () => {
     const refreshesBefore = refreshesRequested();
 
     travelForward(8 * ONE_DAY);
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     expect(
       await screen.findByRole('heading', { name: 'Sign in' }),

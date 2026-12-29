@@ -32,6 +32,14 @@
   text-align: center;
 }
 
+/* Side by side, so a second choice makes the card no taller. */
+.start-others {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--spacing-2);
+}
+
 @media (max-width: 639px) {
   .start-screen {
     padding-block: var(--spacing-3);

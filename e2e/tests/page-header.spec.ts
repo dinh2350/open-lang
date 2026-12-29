@@ -55,6 +55,8 @@ test('the header covers no part of the sign-in, Start and History pages', async 
     await expect(
       page.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
     ).toBeVisible();
+    // The card is at its full height once the next lesson has loaded.
+    await expect(page.getByText(/^Bài tiếp theo/)).toBeVisible();
     await expectNoPageScroll(page);
 
     await page.goto('/conversations');

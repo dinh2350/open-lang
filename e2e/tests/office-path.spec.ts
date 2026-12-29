@@ -14,8 +14,7 @@ import {
   statusLine,
 } from './lesson.ts';
 
-const nextLink = (page: Page) =>
-  page.getByRole('link', { name: /^Bài tiếp theo/ });
+const nextTitle = (page: Page) => page.getByText(/^Bài tiếp theo/);
 
 /** Presses `button`, speaks for over three minutes, ends, and gives the token. */
 async function haveConversation(page: Page, button: string): Promise<string> {
@@ -65,14 +64,12 @@ test('the path shows four stages, with every topic open', async ({ page }) => {
   ).toBeLessThanOrEqual(375);
 });
 
-test('finishing the next lesson moves the Start screen to the one after', async ({
+test('Bắt đầu gives the next lesson, and finishing it moves the Start screen to the one after', async ({
   page,
 }) => {
   await registerAndOpenStart(page);
-  await expect(nextLink(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
   await saveScreen(page, 'next-lesson');
-  await nextLink(page).click();
-  await expect(page.getByText('Bài: Gặp lần đầu')).toBeVisible();
 
   const token = await haveConversation(page, 'Bắt đầu');
 
@@ -80,8 +77,18 @@ test('finishing the next lesson moves the Start screen to the one after', async 
     JSON.parse(dispatchMetadataOfToken(token) ?? 'null') as unknown,
   ).toMatchObject({ lessonId: 'greetings-first-meeting' });
   await page.goto('/');
-  await expect(nextLink(page)).toHaveText('Bài tiếp theo: Ngày đầu đi làm');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Ngày đầu đi làm');
   await saveScreen(page, 'next-lesson-after');
+});
+
+test('Nói chuyện tự do gives no lesson of the path', async ({ page }) => {
+  await registerAndOpenStart(page);
+
+  const token = await haveConversation(page, 'Nói chuyện tự do');
+
+  expect(dispatchMetadataOfToken(token) ?? '').not.toContain('lessonId');
+  await page.goto('/');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
 });
 
 test('a level check moves the next lesson to the stage it suggests', async ({
@@ -97,6 +104,6 @@ test('a level check moves the next lesson to the stage it suggests', async ({
   });
   await page.goto('/');
 
-  await expect(nextLink(page)).toHaveText('Bài tiếp theo: Nhắn hỏi nhanh');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Nhắn hỏi nhanh');
   await saveScreen(page, 'next-lesson-level');
 });

@@ -11,6 +11,7 @@ import {
 import { backend, roomTokenRequestAuthorizations } from './backend';
 import { createUnconnectedRoom } from './unconnected-room';
 import { findStatusMessage } from './status-message';
+import { startButton } from './start-button';
 
 describe('Signing in', () => {
   it('sends a signed-out person who opens the Conversation page to sign-in', async () => {
@@ -41,9 +42,7 @@ describe('Signing in', () => {
     renderApp('/sign-in', liveKit.room);
     await submitCredentials('ada@example.test', PASSWORD, 'Sign in');
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Bắt đầu' }),
-    );
+    await userEvent.click(await startButton());
     await findStatusMessage();
 
     expect(roomTokenRequestAuthorizations()).not.toHaveLength(0);

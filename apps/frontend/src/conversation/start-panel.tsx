@@ -4,11 +4,12 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import type { Lesson, LessonMode } from '@open-lang/shared';
+import type { LessonMode } from '@open-lang/shared';
 import { CharacterPicker } from '@/avatar/character-picker';
 import type { Tutor } from '@/avatar/use-tutor';
 import { Reminder } from '@/habit/reminder';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import type { NextLesson } from '@/lessons/use-next-lesson';
 import './start-panel.css';
 
 const MAXIMUM_WIDTH = 460;
@@ -18,12 +19,14 @@ const BREAK_DAYS = 3;
 interface StartPanelProps {
   /** Who teaches, and how to choose another. */
   readonly tutor: Tutor;
-  /** The lesson of the path that Bắt đầu starts, when one was opened. */
+  /** The lesson that was opened, which Bắt đầu starts. */
   readonly lesson?: ChosenLesson;
-  /** The next lesson of the office path, or that all are done. */
-  readonly next?: Lesson | 'all-done';
+  /** The next lesson of the office path, which it starts otherwise. */
+  readonly next?: NextLesson;
+  /** Which lesson Bắt đầu starts is not known yet. */
+  readonly isLoading?: boolean;
   /** Called each time the Member asks for a Conversation of a kind. */
-  readonly onStart: (mode: LessonMode) => void;
+  readonly onStart: (mode: LessonMode, lesson?: ChosenLesson) => void;
   /** The days in a row with a lesson. */
   readonly streak?: number;
   /** The days since the last lesson; null before the first one. */
@@ -36,30 +39,17 @@ interface StartPanelProps {
   readonly canReview?: boolean;
 }
 
-function NextLesson({ next }: { readonly next: Lesson | 'all-done' }) {
-  if (next === 'all-done') {
-    return (
-      <Link href="/lessons" className="start-next">
-        Bạn đã xong lộ trình. Chọn bài để ôn lại
-      </Link>
-    );
-  }
-  return (
-    <Link href={`/?lesson=${next.id}`} className="start-next">
-      {`Bài tiếp theo: ${next.title}`}
-    </Link>
-  );
-}
-
 /**
- * Where the Member starts a Conversation with the tutor: who
- * teaches, Bắt đầu, the next lesson of the path, then a review when something is due, and a level check.
+ * Where the Member starts a Conversation with the tutor: who teaches, Bắt đầu
+ * for the opened or the next lesson of the path, then a review when something
+ * is due, a talk without a lesson, and a level check.
  */
 export function StartPanel({
   tutor,
   onStart,
   lesson,
   next,
+  isLoading = false,
   streak = 0,
   daysAway = null,
   canReview = false,
@@ -68,6 +58,8 @@ export function StartPanel({
 }: StartPanelProps) {
   const points = xp > 0 ? ` · ${String(xp)} XP` : '';
   const afterBreak = canReview && daysAway !== null && daysAway >= BREAK_DAYS;
+  const toStart = lesson ?? (next === 'all-done' ? undefined : next);
+  const canTalkFreely = isLoading || toStart !== undefined;
   return (
     <Stack className="start-card" gap={4} width="100%" maxWidth={MAXIMUM_WIDTH}>
       <CharacterPicker {...tutor} />
@@ -75,16 +67,18 @@ export function StartPanel({
         <Heading level={1} justify="center">
           Gia sư tiếng Anh của bạn
         </Heading>
-        <Text as="p" color="secondary" justify="center">
-          Bấm Bắt đầu, rồi nói điều bạn cần: một từ, một câu, hay cả đoạn.
-        </Text>
-        {lesson !== undefined && (
+        {!canTalkFreely && (
+          <Text as="p" color="secondary" justify="center">
+            Bấm Bắt đầu, rồi nói điều bạn cần: một từ, một câu, hay cả đoạn.
+          </Text>
+        )}
+        {toStart !== undefined && (
           <Stack className="start-lesson" gap={1} align="center">
             <Text as="p" weight="bold" justify="center">
-              {`Bài: ${lesson.title}`}
+              {`${lesson === undefined ? 'Bài tiếp theo' : 'Bài'}: ${toStart.title}`}
             </Text>
             <Text as="p" justify="center">
-              {lesson.goal}
+              {toStart.goal}
             </Text>
           </Stack>
         )}
@@ -109,11 +103,16 @@ export function StartPanel({
         size="lg"
         variant={afterBreak ? 'secondary' : 'primary'}
         icon={<Icon icon="microphone" />}
+        isDisabled={isLoading}
         onClick={() => {
-          onStart('lesson');
+          onStart('lesson', toStart);
         }}
       />
-      {lesson === undefined && next !== undefined && <NextLesson next={next} />}
+      {lesson === undefined && next === 'all-done' && (
+        <Link href="/lessons" className="start-next">
+          Bạn đã xong lộ trình. Chọn bài để ôn lại
+        </Link>
+      )}
       {canReview && (
         <Button
           label="Ôn lại"
@@ -123,13 +122,24 @@ export function StartPanel({
           }}
         />
       )}
-      <Button
-        label="Kiểm tra trình độ"
-        variant="secondary"
-        onClick={() => {
-          onStart('assessment');
-        }}
-      />
+      <div className="start-others">
+        {canTalkFreely && (
+          <Button
+            label="Nói chuyện tự do"
+            variant="secondary"
+            onClick={() => {
+              onStart('lesson');
+            }}
+          />
+        )}
+        <Button
+          label="Kiểm tra trình độ"
+          variant="secondary"
+          onClick={() => {
+            onStart('assessment');
+          }}
+        />
+      </div>
       <Reminder />
     </Stack>
   );

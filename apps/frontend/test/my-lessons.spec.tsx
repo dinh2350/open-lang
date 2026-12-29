@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
 import { backend, roomTokenLessons } from './backend';
+import { startButton } from './start-button';
 
 const ADA = 'ada@example.test';
 const ID = 'mine-00000000-0000-0000-0000-000000000001';
@@ -107,10 +108,38 @@ describe('Bài của tôi', () => {
       await within(mine).findByRole('link', { name: 'Học bài này' }),
     );
     expect(await screen.findByText('Bài: Bài cũ')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
       expect(roomTokenLessons()).toEqual([ID]);
     });
+  });
+
+  it('waits with Bắt đầu until a written lesson in the address has loaded', async () => {
+    const answers: ((response: Response) => void)[] = [];
+    backend.use(
+      http.get(
+        '/api/lessons/mine',
+        () =>
+          new Promise<Response>((resolve) => {
+            answers.push(resolve);
+          }),
+      ),
+    );
+    browserIsSignedInAs(ADA, PASSWORD);
+    renderApp(`/?lesson=${ID}`);
+    await screen.findByRole('button', { name: 'Nói chuyện tự do' });
+    await vi.waitFor(() => {
+      expect(answers).toHaveLength(1);
+    });
+
+    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    answers[0]?.(HttpResponse.json({}, { status: 500 }));
+    // Without it, the next lesson of the path is the one to start.
+    expect(await screen.findByText(/^Bài tiếp theo/)).toBeVisible();
+    expect(await startButton()).toBeVisible();
   });
 });

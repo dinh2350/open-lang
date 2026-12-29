@@ -8,6 +8,7 @@ import { browserIsSignedInAs } from './auth-backend';
 import { backend, roomTokenLessons } from './backend';
 import { summaryOf } from './conversations-backend';
 import { createUnconnectedRoom } from './unconnected-room';
+import { startButton } from './start-button';
 
 const ADA = 'ada@example.test';
 const first = LESSONS[0];
@@ -148,7 +149,7 @@ describe('Lộ trình page', () => {
       within(await card(last.title)).getByRole('link', { name: 'Học bài này' }),
     );
     expect(await screen.findByText(`Bài: ${last.title}`)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
       expect(roomTokenLessons()).toEqual([last.id]);
@@ -164,9 +165,7 @@ describe('Lộ trình page', () => {
         name: 'Học bài này',
       }),
     );
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Bắt đầu' }),
-    );
+    await userEvent.click(await startButton());
     act(() => {
       liveKit.agentJoins();
     });
@@ -191,7 +190,7 @@ describe('Lộ trình page', () => {
       within(meetings).getByRole('link', { name: 'Kiểm tra chủ đề' }),
     );
     expect(await screen.findByText('Bài: Kiểm tra: Họp')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
       expect(roomTokenLessons()).toEqual(['test-meetings']);

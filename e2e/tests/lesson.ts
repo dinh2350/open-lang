@@ -49,13 +49,13 @@ export function statusLine(page: Page): Locator {
 }
 
 /**
- * Registers a new User, presses Bắt đầu, waits until the tutor listens, and
- * gives the name of the Conversation's room.
+ * Registers a new User, presses Nói chuyện tự do, waits until the tutor
+ * listens, and gives the name of the Conversation's room.
  */
 export async function startConversation(page: Page): Promise<string> {
   await registerAndOpenStart(page);
   const roomName = roomNameOfNextConversation(page);
-  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await page.getByRole('button', { name: 'Nói chuyện tự do' }).click();
   await expect(
     statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
   ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });

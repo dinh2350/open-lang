@@ -5,10 +5,11 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { ConversationPage } from '@/conversation/conversation-page';
-import { backend, roomTokenModes } from './backend';
+import { backend, roomTokenLessons, roomTokenModes } from './backend';
 import { summaryOf } from './conversations-backend';
 import { withQueryClient } from './query-client';
 import { createUnconnectedRoom } from './unconnected-room';
+import { startButton } from './start-button';
 
 function renderPage(lesson?: Lesson) {
   render(
@@ -77,15 +78,18 @@ function scored(score: number): void {
 }
 
 describe('The next lesson on the Start screen', () => {
-  const nextLink = () => screen.findByRole('link', { name: /^Bài tiếp theo/ });
+  const nextTitle = () => screen.findByText(/^Bài tiếp theo/);
 
   it('is the first one not done', async () => {
     didLessons(['greetings-first-meeting']);
     renderPage();
 
-    const link = await nextLink();
-    expect(link).toHaveTextContent('Ngày đầu đi làm');
-    expect(link).toHaveAttribute('href', '/?lesson=greetings-first-day');
+    expect(await nextTitle()).toHaveTextContent('Ngày đầu đi làm');
+    await userEvent.click(await startButton());
+
+    await vi.waitFor(() => {
+      expect(roomTokenLessons()).toEqual(['greetings-first-day']);
+    });
   });
 
   it('starts from the stage the level check suggests', async () => {
@@ -93,7 +97,7 @@ describe('The next lesson on the Start screen', () => {
     scored(4);
     renderPage();
 
-    expect(await nextLink()).toHaveTextContent('Xin nói trong cuộc họp');
+    expect(await nextTitle()).toHaveTextContent('Xin nói trong cuộc họp');
   });
 
   it('counts from the first stage when the level cannot be loaded', async () => {
@@ -105,7 +109,7 @@ describe('The next lesson on the Start screen', () => {
     );
     renderPage();
 
-    expect(await nextLink()).toHaveTextContent('Gặp lần đầu');
+    expect(await nextTitle()).toHaveTextContent('Gặp lần đầu');
   });
 
   it('is left out when the history cannot be loaded', async () => {
@@ -119,7 +123,7 @@ describe('The next lesson on the Start screen', () => {
 
     // The due item shows once the rest of the panel has loaded.
     await screen.findByRole('button', { name: 'Ôn lại' });
-    expect(screen.queryByRole('link', { name: /^Bài tiếp theo/ })).toBeNull();
+    expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeEnabled();
   });
 
@@ -142,7 +146,7 @@ describe('The next lesson on the Start screen', () => {
 
     // This shows once the history has loaded.
     await screen.findByText('Mới bắt đầu? Hãy kiểm tra trình độ trước.');
-    expect(screen.queryByRole('link', { name: /^Bài tiếp theo/ })).toBeNull();
+    expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
   });
 });
 
@@ -174,10 +178,25 @@ describe('Start screen', () => {
     });
   });
 
+  it('names no lesson for a free talk', async () => {
+    didLessons([]);
+    renderPage();
+    await startButton();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Nói chuyện tự do' }),
+    );
+
+    await vi.waitFor(() => {
+      expect(roomTokenModes()).toEqual(['lesson']);
+    });
+    expect(roomTokenLessons()).toEqual([]);
+  });
+
   it('asks for a lesson with Bắt đầu', async () => {
     renderPage();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
       expect(roomTokenModes()).toEqual(['lesson']);

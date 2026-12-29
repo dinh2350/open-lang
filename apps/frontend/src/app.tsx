@@ -34,12 +34,13 @@ interface AppProps {
 function ConversationRoute({ room, agentJoinTimeoutMilliseconds }: AppProps) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
-  const lesson = useChosenLesson(query.get('lesson'));
+  const { lesson, isLoading } = useChosenLesson(query.get('lesson'));
   return (
     <ConversationPage
       room={room}
       agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
       lesson={lesson}
+      isLessonLoading={isLoading}
       onEnded={(roomName) => {
         void navigate(`/conversations/${roomName}`);
       }}

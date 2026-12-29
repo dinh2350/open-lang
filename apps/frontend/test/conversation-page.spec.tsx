@@ -21,6 +21,7 @@ import { deviceHasWidth } from './device-mode';
 import { withQueryClient } from './query-client';
 import { createUnconnectedRoom } from './unconnected-room';
 import { findStatusMessage, getStatusMessage } from './status-message';
+import { startButton } from './start-button';
 
 /** Renders the Conversation page, with the Agent not yet in the room. */
 function renderConversationPage(
@@ -40,7 +41,7 @@ function renderConversationPage(
 
 /** Presses Bắt đầu. */
 async function pressStart(): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+  await userEvent.click(await startButton());
 }
 
 /**
@@ -643,7 +644,7 @@ describe('Conversation page', () => {
     const liveKit = createUnconnectedRoom();
     renderConversationPage(liveKit);
 
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.dblClick(await startButton());
 
     await findStatusMessage();
     await allRequestsAnswered();

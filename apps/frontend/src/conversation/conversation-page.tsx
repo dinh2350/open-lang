@@ -14,8 +14,10 @@ import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 import { useNextLesson } from '@/lessons/use-next-lesson';
 
 interface ConversationPageProps {
-  /** The lesson of the path the Member opened, which Bắt đầu starts. */
+  /** The lesson the Member opened, which Bắt đầu starts instead of the next. */
   readonly lesson?: ChosenLesson;
+  /** The lesson the Member opened is still loading. */
+  readonly isLessonLoading?: boolean;
   /** The LiveKit Room each Conversation connects through, one at a time. */
   readonly room: Room;
   /**
@@ -39,13 +41,15 @@ const failureMessages: Record<ConversationFailure, string> = {
 };
 
 /**
- * The Member presses Bắt đầu, Ôn lại or Kiểm tra trình độ to begin a Conversation with the tutor in a new
- * private room; Kết thúc leaves it. The Conversation's session exists only
- * from Bắt đầu on, so nothing asks for a Room Token before.
+ * The Member presses Bắt đầu, or another button of the Start panel, to begin a
+ * Conversation with the tutor in a new private room; Kết thúc leaves it. The
+ * Conversation's session exists only from then on, so nothing asks for a Room
+ * Token before.
  */
 export function ConversationPage({
   room,
   lesson,
+  isLessonLoading = false,
   agentJoinTimeoutMilliseconds,
   onEnded,
 }: ConversationPageProps) {
@@ -54,17 +58,22 @@ export function ConversationPage({
   const [attempt, setAttempt] = useState<number | null>(null);
   const [failure, setFailure] = useState<ConversationFailure | null>(null);
   const tutor = useTutor();
-  const [mode, setMode] = useState<LessonMode>('lesson');
+  // What was started stays the same until the next start, even when the lesson
+  // that is next changes meanwhile.
+  const [started, setStarted] = useState<{
+    readonly mode: LessonMode;
+    readonly lesson?: ChosenLesson;
+  }>({ mode: 'lesson' });
   // Set from the press until the Conversation fails or ends, so a second
   // press cannot start a second Conversation, even before the next render.
   const running = useRef(false);
 
-  function start(chosen: LessonMode): void {
+  function start(mode: LessonMode, chosen?: ChosenLesson): void {
     if (running.current) {
       return;
     }
     running.current = true;
-    setMode(chosen);
+    setStarted({ mode, lesson: chosen });
     setFailure(null);
     setAttempt((previous) => (previous ?? 0) + 1);
   }
@@ -90,10 +99,9 @@ export function ConversationPage({
       {attempt !== null && (
         <ConversationSession
           key={attempt}
-          mode={mode}
+          mode={started.mode}
           character={tutor.character}
-          // A review and a level check are no lesson of the path.
-          lesson={mode === 'lesson' ? lesson : undefined}
+          lesson={started.lesson}
           room={room}
           agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
           onFailed={fail}
@@ -116,7 +124,12 @@ export function ConversationPage({
               title={failureMessages[failure]}
             />
           )}
-          <StartScreen tutor={tutor} lesson={lesson} onStart={start} />
+          <StartScreen
+            tutor={tutor}
+            lesson={lesson}
+            isLessonLoading={isLessonLoading}
+            onStart={start}
+          />
         </Stack>
       )}
     </main>
@@ -127,18 +140,22 @@ export function ConversationPage({
 function StartScreen({
   tutor,
   lesson,
+  isLessonLoading,
   onStart,
 }: {
   readonly tutor: Tutor;
   readonly lesson: ChosenLesson | undefined;
-  readonly onStart: (mode: LessonMode) => void;
+  readonly isLessonLoading: boolean;
+  readonly onStart: (mode: LessonMode, lesson?: ChosenLesson) => void;
 }) {
+  const { next, isLoading } = useNextLesson();
   return (
     <StartPanel
       tutor={tutor}
       lesson={lesson}
       onStart={onStart}
-      next={useNextLesson()}
+      next={next}
+      isLoading={isLessonLoading || (lesson === undefined && isLoading)}
       {...useHabit()}
     />
   );

@@ -7,6 +7,7 @@ import { reloadApp, signInAs } from './app';
 import { backend } from './backend';
 import { createUnconnectedRoom } from './unconnected-room';
 import { findStatusMessage } from './status-message';
+import { startButton } from './start-button';
 
 describe('Signing out', () => {
   it('signs the User out: they land on sign-in, and a reload keeps them signed out', async () => {
@@ -29,7 +30,7 @@ describe('Signing out', () => {
   it('ends a running Conversation', async () => {
     const liveKit = createUnconnectedRoom();
     await signInAs('ada@example.test', liveKit.room);
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await userEvent.click(await startButton());
     await findStatusMessage();
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));

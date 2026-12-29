@@ -5,12 +5,18 @@ import { fetchConversations } from '@/conversations/conversations-api';
 import { fetchProgress } from '@/progress/progress-api';
 import { doneLessonsOf } from './done-lessons';
 
+/** The next lesson of the office path, or that all are done. */
+export type NextLesson = Lesson | 'all-done';
+
 /**
- * The next lesson of the office path, or `all-done`. None while it loads and
+ * The next lesson of the office path, and whether it is still loading. None
  * when the history cannot be loaded: a lesson already done may not be offered
  * as the next. Without the level, the path counts from its first stage.
  */
-export function useNextLesson(): Lesson | 'all-done' | undefined {
+export function useNextLesson(): {
+  readonly next?: NextLesson;
+  readonly isLoading: boolean;
+} {
   const { user, authorizedFetch } = useAuth();
   const conversations = useQuery({
     queryKey: ['conversations', user?.id],
@@ -22,11 +28,11 @@ export function useNextLesson(): Lesson | 'all-done' | undefined {
     queryFn: () => fetchProgress(authorizedFetch),
     retry: false,
   });
-  if (conversations.data === undefined || progress.isPending) return undefined;
-  return (
-    nextLesson(
-      doneLessonsOf(conversations.data.conversations),
-      suggestedStage(progress.data?.level ?? null),
-    ) ?? 'all-done'
+  if (conversations.isPending || progress.isPending) return { isLoading: true };
+  if (conversations.data === undefined) return { isLoading: false };
+  const next = nextLesson(
+    doneLessonsOf(conversations.data.conversations),
+    suggestedStage(progress.data?.level ?? null),
   );
+  return { next: next ?? 'all-done', isLoading: false };
 }

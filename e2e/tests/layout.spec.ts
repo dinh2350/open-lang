@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { saveScreen } from './lesson.ts';
 import { registerNewUser } from './users.ts';
 
 /** Whether the element shows all of its text, with none of it cut off. */
@@ -87,7 +88,11 @@ test('on a phone every character can be pressed, and Bắt đầu shows without 
     expect(box?.height).toBeGreaterThanOrEqual(44);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
   }
-  await expect(page.getByRole('button', { name: 'Bắt đầu' })).toBeInViewport({
-    ratio: 1,
-  });
+  await expect(page.getByText(/^Bài tiếp theo/)).toBeVisible();
+  for (const name of ['Bắt đầu', 'Nói chuyện tự do']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+  await saveScreen(page, 'start-375');
 });
