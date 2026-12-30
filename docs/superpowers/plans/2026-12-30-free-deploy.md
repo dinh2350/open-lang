@@ -43,4 +43,4 @@
 - [x] 3. Frontend: `VITE_INVITE_REQUIRED`, `isInviteRequired`, and the "Mã mời" field on the register form
 - [x] 4. `apps/backend/Dockerfile`, `Dockerfile` (Agent), `.dockerignore`, `render.yaml`, `apps/frontend/vercel.json`, README
 - [x] 5. End-to-end scenario against a production build with an invite code
-- [ ] 6. Deploy: Render, Vercel, LiveKit; measure the proxies; first Admin; the online checks
+- [x] 6. Deploy: Render, Vercel, LiveKit; measure the proxies; first Admin; the online checks
