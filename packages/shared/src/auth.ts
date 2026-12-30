@@ -51,6 +51,8 @@ export const registerRequestSchema = z.object({
   password: z.string().min(MINIMUM_PASSWORD_LENGTH, {
     error: `Mật khẩu cần ít nhất ${String(MINIMUM_PASSWORD_LENGTH)} ký tự.`,
   }),
+  /** The code a person was invited with, for a backend that asks for one. */
+  inviteCode: z.string().trim().optional(),
 });
 
 export type RegisterRequest = z.input<typeof registerRequestSchema>;

@@ -11,6 +11,10 @@ const frontendEnvSchema = z.object({
     unsetIfEmpty,
     z.coerce.number().int().positive().default(15_000),
   ),
+  VITE_INVITE_REQUIRED: z.preprocess(
+    unsetIfEmpty,
+    z.enum(['true', 'false']).default('false'),
+  ),
 });
 
 /** The frontend's settings, read from Vite's environment when the app loads. */
@@ -20,6 +24,8 @@ export interface FrontendConfig {
    * before it shows "Agent unavailable" and ends.
    */
   readonly agentJoinTimeoutMilliseconds: number;
+  /** Whether the backend takes an invite code to register (its INVITE_CODE). */
+  readonly isInviteRequired: boolean;
 }
 
 /**
@@ -27,10 +33,13 @@ export interface FrontendConfig {
  * so the app refuses to start.
  */
 export function loadFrontendConfig(env: Environment): FrontendConfig {
-  const { VITE_AGENT_JOIN_TIMEOUT_MS } = parseEnv(
+  const { VITE_AGENT_JOIN_TIMEOUT_MS, VITE_INVITE_REQUIRED } = parseEnv(
     frontendEnvSchema,
     env,
     'Invalid frontend settings',
   );
-  return { agentJoinTimeoutMilliseconds: VITE_AGENT_JOIN_TIMEOUT_MS };
+  return {
+    agentJoinTimeoutMilliseconds: VITE_AGENT_JOIN_TIMEOUT_MS,
+    isInviteRequired: VITE_INVITE_REQUIRED === 'true',
+  };
 }

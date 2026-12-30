@@ -43,6 +43,10 @@ The backend writes each Conversation's Report with the model `REPORT_PROVIDER` n
 
 On every push, GitHub Actions runs `pnpm check` and the end-to-end tests (`.github/workflows/tests.yml`). `pnpm test:e2e` needs ports 3000, 5173 and 8081, so stop `pnpm dev` before you run it.
 
+## Deploying
+
+The app runs on free plans (Vercel, Render, LiveKit Cloud, Neon, Upstash). See [docs/deploy.md](docs/deploy.md).
+
 ## Quality gates
 
 Every change passes three layers of checks: a hook on every edit, `pnpm check` on every commit, and the SonarQube gate on every ticket. Only a human may mark a SonarQube Security Hotspot as safe. See [docs/quality-gates.md](docs/quality-gates.md) and `CODING_STANDARDS.md`.

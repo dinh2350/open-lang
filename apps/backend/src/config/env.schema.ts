@@ -28,6 +28,12 @@ export const backendEnvSchema = liveKitEnvSchema
     INGEST_QUEUE_PREFIX: unsetIfEmpty(z.string()),
     // HS256 needs a key of at least 256 bits.
     JWT_SECRET: z.string().min(32),
+    // Registering takes this code. Blank counts as unset: anyone may register.
+    INVITE_CODE: unsetIfEmpty(z.string().trim().min(12)),
+    // How many proxies stand between the browser and the backend, each adding
+    // to X-Forwarded-For. Blank counts as unset: only a proxy on this host is
+    // trusted.
+    TRUST_PROXY_HOPS: unsetIfEmpty(z.coerce.number().int().positive()),
     // The key the Agent sends with each report. Like JWT_SECRET, at least 32
     // characters, so it can't be guessed.
     AGENT_API_KEY: z.string().min(32),

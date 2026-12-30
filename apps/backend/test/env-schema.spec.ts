@@ -61,6 +61,36 @@ describe('The backend environment schema', () => {
     ).toEqual(['REDIS_URL']);
   });
 
+  it('takes an INVITE_CODE of at least 12 characters, and a blank one as unset', () => {
+    const inviteCodeFrom = (INVITE_CODE: string) =>
+      backendEnvSchema.parse({ ...testEnv, INVITE_CODE }).INVITE_CODE;
+
+    expect(inviteCodeFrom('abcdefghijkl')).toBe('abcdefghijkl');
+    expect(inviteCodeFrom('')).toBeUndefined();
+    expect(
+      rejectedVariables(backendEnvSchema, {
+        ...testEnv,
+        INVITE_CODE: 'abcdefghijk',
+      }),
+    ).toEqual(['INVITE_CODE']);
+  });
+
+  it('takes TRUST_PROXY_HOPS as a positive whole number, and a blank one as unset', () => {
+    const hopsFrom = (TRUST_PROXY_HOPS: string) =>
+      backendEnvSchema.parse({ ...testEnv, TRUST_PROXY_HOPS }).TRUST_PROXY_HOPS;
+
+    expect(hopsFrom('2')).toBe(2);
+    expect(hopsFrom('')).toBeUndefined();
+    for (const hops of ['0', '1.5', 'true']) {
+      expect(
+        rejectedVariables(backendEnvSchema, {
+          ...testEnv,
+          TRUST_PROXY_HOPS: hops,
+        }),
+      ).toEqual(['TRUST_PROXY_HOPS']);
+    }
+  });
+
   it('reads a blank INGEST_QUEUE_PREFIX as unset', () => {
     expect(
       backendEnvSchema.parse({ ...testEnv, INGEST_QUEUE_PREFIX: '' })

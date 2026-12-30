@@ -24,15 +24,23 @@ import { ThemeModeProvider } from './theme/theme-mode-provider';
 import { WordsPage } from './words/words-page';
 import './app.css';
 
-interface AppProps {
+interface ConversationRouteProps {
   /** The LiveKit Room the Conversation page connects through. */
   readonly room: Room;
   /** How long a Conversation waits for the Agent to join. */
   readonly agentJoinTimeoutMilliseconds: number;
 }
 
+interface AppProps extends ConversationRouteProps {
+  /** Whether registering takes an invite code. */
+  readonly isInviteRequired: boolean;
+}
+
 /** The Conversation page, for the lesson of the path the address names. */
-function ConversationRoute({ room, agentJoinTimeoutMilliseconds }: AppProps) {
+function ConversationRoute({
+  room,
+  agentJoinTimeoutMilliseconds,
+}: ConversationRouteProps) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const { lesson, isLoading } = useChosenLesson(query.get('lesson'));
@@ -50,7 +58,11 @@ function ConversationRoute({ room, agentJoinTimeoutMilliseconds }: AppProps) {
 }
 
 /** Every page of the app, inside the router that `main.tsx` or a test provides. */
-export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
+export function App({
+  room,
+  agentJoinTimeoutMilliseconds,
+  isInviteRequired,
+}: AppProps) {
   const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
@@ -64,7 +76,10 @@ export function App({ room, agentJoinTimeoutMilliseconds }: AppProps) {
             <div className="app-page">
               <Routes>
                 <Route path="/sign-in" element={<SignInPage />} />
-                <Route path="/register" element={<RegisterPage />} />
+                <Route
+                  path="/register"
+                  element={<RegisterPage isInviteRequired={isInviteRequired} />}
+                />
                 <Route element={<RequireSignedIn />}>
                   <Route
                     path="/"

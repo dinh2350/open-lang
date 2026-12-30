@@ -118,4 +118,30 @@ describe('Rate limits on register and sign-in', () => {
 
     expect((await register('user6@example.test')).status).toBe(201);
   });
+
+  it('counts by the real IP behind TRUST_PROXY_HOPS proxies, whatever the client puts in front of it', async () => {
+    await stopTestApp(app);
+    app = await startTestApp({ TRUST_PROXY_HOPS: '2' });
+    // Each proxy adds the address it saw. The farther one, 198.51.100.7, saw
+    // the client; the nearer one, this host, saw 198.51.100.7.
+    const from = (ip: string, forged: string, email: string) =>
+      register(email).set('X-Forwarded-For', `${forged}, ${ip}, 198.51.100.7`);
+
+    const statuses = await statusesOf(
+      fiveTimes(
+        (attempt) => () =>
+          from(
+            '203.0.113.1',
+            `192.0.2.${String(attempt)}`,
+            `user${String(attempt)}@example.test`,
+          ),
+      ),
+    );
+    const sixth = await from('203.0.113.1', '192.0.2.6', 'user6@example.test');
+    const other = await from('203.0.113.2', '192.0.2.7', 'user7@example.test');
+
+    expect(statuses).toEqual([201, 201, 201, 201, 201]);
+    expect(sixth.status).toBe(429);
+    expect(other.status).toBe(201);
+  });
 });

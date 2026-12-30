@@ -56,6 +56,19 @@ describe('The app', () => {
     );
   });
 
+  it('asks for an invite code to register when VITE_INVITE_REQUIRED is true', async () => {
+    vi.stubEnv('VITE_INVITE_REQUIRED', 'true');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    window.history.replaceState(null, '', '/register');
+    document.body.innerHTML = '<div id="root"></div>';
+
+    await import('@/main');
+
+    expect(await screen.findByLabelText('Mã mời')).toBeVisible();
+  });
+
   it('refuses to start when index.html has no #root element', async () => {
     document.body.innerHTML = '';
 

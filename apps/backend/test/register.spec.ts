@@ -110,3 +110,54 @@ describe('POST /api/auth/register', () => {
     expect(response.status).toBe(409);
   });
 });
+
+describe('POST /api/auth/register with an INVITE_CODE', () => {
+  const INVITE_CODE = 'hoc-cung-minh-2027';
+  let app: INestApplication<App>;
+
+  beforeEach(async () => {
+    app = await startTestApp({ INVITE_CODE });
+  });
+
+  afterEach(async () => {
+    await stopTestApp(app);
+  });
+
+  function register(body: object) {
+    return request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'ada@example.test', password: PASSWORD, ...body });
+  }
+
+  it('registers a person who sends the code', async () => {
+    expect((await register({ inviteCode: INVITE_CODE })).status).toBe(201);
+  });
+
+  it('accepts a code pasted with spaces around it', async () => {
+    const response = await register({ inviteCode: ` ${INVITE_CODE}\n` });
+
+    expect(response.status).toBe(201);
+  });
+
+  it.each([
+    ['no code', {}],
+    ['a blank code', { inviteCode: '' }],
+    ['a wrong code', { inviteCode: 'hoc-cung-minh-2026' }],
+    ['the code in other letter case', { inviteCode: 'Hoc-Cung-Minh-2027' }],
+  ])('refuses %s with 403', async (_case, body) => {
+    const response = await register(body);
+
+    expect(response.status).toBe(403);
+    expect(errorResponseSchema.parse(response.body).message).toBe(
+      'Mã mời không đúng.',
+    );
+  });
+
+  it('refuses a wrong code the same way when the email is taken, so it reveals no email', async () => {
+    await register({ inviteCode: INVITE_CODE });
+
+    const response = await register({ inviteCode: 'some-wrong-code' });
+
+    expect(response.status).toBe(403);
+  });
+});

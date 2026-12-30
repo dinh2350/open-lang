@@ -8,6 +8,10 @@ import { defineConfig, devices } from '@playwright/test';
 const LIVEKIT_URL = 'ws://localhost:7880';
 const BACKEND_URL = 'http://localhost:3000';
 const FRONTEND_URL = 'http://localhost:5173';
+// The app as it is deployed: a production build, whose backend takes an invite
+// code. Everything else is tested without one.
+const INVITED_BACKEND_URL = 'http://localhost:3001';
+const INVITED_FRONTEND_URL = 'http://localhost:5174';
 const AGENT_HEALTH_URL = 'http://localhost:8081';
 
 // Compose publishes Postgres on POSTGRES_PORT, from the shell or else the
@@ -45,11 +49,30 @@ const INGEST_QUEUE_PREFIX = process.env.E2E_INGEST_QUEUE_PREFIX;
 process.env.E2E_AGENT_API_KEY ??= randomBytes(48).toString('base64url');
 const AGENT_API_KEY = process.env.E2E_AGENT_API_KEY;
 
+// Playwright workers inherit both through the environment.
+process.env.E2E_INVITE_CODE ??= randomBytes(12).toString('base64url');
+process.env.E2E_INVITED_FRONTEND_URL = INVITED_FRONTEND_URL;
+
 const liveKitEnv = {
   LIVEKIT_URL,
   LIVEKIT_API_KEY: 'devkey',
   LIVEKIT_API_SECRET: 'secret',
   AGENT_NAME: process.env.E2E_AGENT_NAME,
+};
+
+const backendEnv = {
+  ...liveKitEnv,
+  DATABASE_URL,
+  REDIS_URL,
+  INGEST_QUEUE_PREFIX,
+  // A new secret every run: no Auth Token outlives it.
+  JWT_SECRET: randomBytes(32).toString('base64url'),
+  AGENT_API_KEY,
+  // Canned Reports: no AI calls, and an outcome the tests can check.
+  REPORT_PROVIDER: 'fake',
+  // The learner profile's model judges nothing, so no AI calls and
+  // intervals never move; the Notes still become items.
+  LEARNER_PROVIDER: 'fake',
 };
 
 const microphoneWav = path.join(import.meta.dirname, 'fixtures', 'hello.wav');
@@ -108,21 +131,7 @@ export default defineConfig({
       command:
         'pnpm --filter @open-lang/backend db:migrate:deploy && pnpm --filter @open-lang/backend start',
       url: `${BACKEND_URL}/api/health`,
-      env: {
-        ...liveKitEnv,
-        PORT: '3000',
-        DATABASE_URL,
-        REDIS_URL,
-        INGEST_QUEUE_PREFIX,
-        // A new secret every run: no Auth Token outlives it.
-        JWT_SECRET: randomBytes(32).toString('base64url'),
-        AGENT_API_KEY,
-        // Canned Reports: no AI calls, and an outcome the tests can check.
-        REPORT_PROVIDER: 'fake',
-        // The learner profile's model judges nothing, so no AI calls and
-        // intervals never move; the Notes still become items.
-        LEARNER_PROVIDER: 'fake',
-      },
+      env: { ...backendEnv, PORT: '3000' },
       reuseExistingServer: false,
       timeout: 60_000,
     },
@@ -152,6 +161,30 @@ export default defineConfig({
       command: 'pnpm --filter @open-lang/frontend dev',
       url: FRONTEND_URL,
       env: { BACKEND_URL },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      name: 'backend with an invite code',
+      // Playwright starts the servers one after another, so the backend above
+      // has already built dist.
+      command: 'pnpm --filter @open-lang/backend exec node dist/main.js',
+      url: `${INVITED_BACKEND_URL}/api/health`,
+      env: {
+        ...backendEnv,
+        PORT: '3001',
+        INGEST_QUEUE_PREFIX: `${INGEST_QUEUE_PREFIX}-invited`,
+        INVITE_CODE: process.env.E2E_INVITE_CODE,
+      },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      name: 'frontend with an invite code',
+      command:
+        'pnpm --filter @open-lang/frontend build && pnpm --filter @open-lang/frontend exec vite preview --port 5174',
+      url: INVITED_FRONTEND_URL,
+      env: { BACKEND_URL: INVITED_BACKEND_URL, VITE_INVITE_REQUIRED: 'true' },
       reuseExistingServer: false,
       timeout: 60_000,
     },

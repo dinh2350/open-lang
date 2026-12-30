@@ -112,4 +112,64 @@ describe('Registering', () => {
       await screen.findByRole('heading', { name: 'Đăng nhập' }),
     ).toBeVisible();
   });
+
+  it('has no invite code field unless a code is required', () => {
+    renderApp('/register');
+
+    expect(screen.queryByLabelText('Mã mời')).not.toBeInTheDocument();
+  });
+
+  describe('when an invite code is required', () => {
+    function openRegister(): void {
+      renderApp('/register', undefined, { isInviteRequired: true });
+    }
+
+    it('asks for the code before sending anything', async () => {
+      openRegister();
+
+      await submitCredentials('ada@example.test', PASSWORD, 'Đăng ký');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Hãy nhập mã mời.',
+      );
+      expect(authRequestsReceived()).toEqual([]);
+    });
+
+    it('sends the code with the email and password', async () => {
+      const bodies: unknown[] = [];
+      backend.use(
+        http.post('/api/auth/register', async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json(
+            { statusCode: 403, message: 'Mã mời không đúng.' },
+            { status: 403 },
+          );
+        }),
+      );
+      openRegister();
+
+      await userEvent.type(screen.getByLabelText('Mã mời'), ' ma-moi-cua-ban ');
+      await submitCredentials('ada@example.test', PASSWORD, 'Đăng ký');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Mã mời không đúng.',
+      );
+      expect(bodies).toEqual([
+        {
+          email: 'ada@example.test',
+          password: PASSWORD,
+          inviteCode: 'ma-moi-cua-ban',
+        },
+      ]);
+    });
+
+    it('does not ask for the code on the sign-in page', async () => {
+      renderApp('/sign-in', undefined, { isInviteRequired: true });
+
+      expect(
+        await screen.findByRole('heading', { name: 'Đăng nhập' }),
+      ).toBeVisible();
+      expect(screen.queryByLabelText('Mã mời')).not.toBeInTheDocument();
+    });
+  });
 });

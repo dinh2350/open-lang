@@ -1,0 +1,18 @@
+# What neither image needs, and what must never leave this machine: LiveKit's
+# builder gets the whole folder, minus these.
+**/.env
+**/.env.*
+.git
+.claude
+.superpowers
+.scannerwork
+**/node_modules
+**/dist
+**/coverage
+**/test
+**/*.tsbuildinfo
+apps/backend/src/generated
+apps/frontend/src
+apps/frontend/public
+docs
+e2e

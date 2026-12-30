@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The backend on Render (docs/deploy.md). `sync: false` keeps a value out of
+# this file: it is typed in on Render.
+services:
+  - type: web
+    name: open-lang-backend
+    plan: free
+    region: singapore
+    runtime: docker
+    dockerfilePath: ./apps/backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # Migrations run by hand first, so a push doesn't deploy by itself.
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: REPORT_PROVIDER
+        value: google
+      - key: REPORT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LEARNER_PROVIDER
+        value: google
+      - key: LEARNER_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AGENT_NAME
+        value: open-lang
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: AGENT_API_KEY
+        sync: false
+      - key: INVITE_CODE
+        sync: false

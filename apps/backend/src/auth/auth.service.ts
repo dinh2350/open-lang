@@ -1,11 +1,14 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { User } from '@open-lang/shared';
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import argon2 from 'argon2';
+import type { BackendEnv } from '../config/env.schema.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { RefreshTokenService } from '../refresh-tokens/refresh-token.service.js';
 import { toUser } from '../users/user.mapper.js';
@@ -20,6 +23,10 @@ import { AccountLockedException } from './exceptions/account-locked.exception.js
 
 /** The same for a wrong email and a wrong password, so it reveals neither. */
 const WRONG_CREDENTIALS = 'Sai email hoặc mật khẩu.';
+
+function sha256(text: string): Buffer {
+  return createHash('sha256').update(text).digest();
+}
 
 /** The only unique column a new User can clash on is the email. */
 function isUniqueConstraintViolation(error: unknown): boolean {
@@ -41,10 +48,15 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly authTokens: AuthTokenService,
     private readonly refreshTokens: RefreshTokenService,
+    private readonly config: ConfigService<BackendEnv, true>,
   ) {}
 
-  /** Creates a Member and signs them in. */
+  /**
+   * Creates a Member and signs them in. The invite code is checked first, so
+   * that a person without it learns nothing about who has an account.
+   */
   async register(request: ValidRegisterRequest): Promise<SignedIn> {
+    this.checkInviteCode(request.inviteCode);
     const passwordHash = await argon2.hash(request.password);
     const record = await this.users
       .create({ email: request.email, passwordHash })
@@ -57,6 +69,16 @@ export class AuthService {
       toUser(record),
       await this.refreshTokens.issue(record.id),
     );
+  }
+
+  /** `403` unless the code is the INVITE_CODE, or none is set. */
+  private checkInviteCode(inviteCode = ''): void {
+    const expected = this.config.get('INVITE_CODE', { infer: true });
+    if (expected === undefined) return;
+    // Digests have the same length, which timingSafeEqual needs.
+    if (!timingSafeEqual(sha256(inviteCode), sha256(expected))) {
+      throw new ForbiddenException('Mã mời không đúng.');
+    }
   }
 
   async signIn(request: ValidSignInRequest): Promise<SignedIn> {

@@ -6,8 +6,9 @@ import { App } from './app';
 import { loadFrontendConfig } from './config';
 import './index.css';
 
-const { agentJoinTimeoutMilliseconds } = loadFrontendConfig({
+const { agentJoinTimeoutMilliseconds, isInviteRequired } = loadFrontendConfig({
   VITE_AGENT_JOIN_TIMEOUT_MS: import.meta.env.VITE_AGENT_JOIN_TIMEOUT_MS,
+  VITE_INVITE_REQUIRED: import.meta.env.VITE_INVITE_REQUIRED,
 });
 
 const rootElement = document.getElementById('root');
@@ -21,6 +22,7 @@ createRoot(rootElement).render(
       <App
         room={new Room()}
         agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
+        isInviteRequired={isInviteRequired}
       />
     </BrowserRouter>
   </StrictMode>,

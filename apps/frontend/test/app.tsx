@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { Room } from 'livekit-client';
 import { MemoryRouter } from 'react-router';
 import { App } from '@/app';
-import { loadFrontendConfig } from '@/config';
+import { type FrontendConfig, loadFrontendConfig } from '@/config';
 import { backendHasUser } from './auth-backend';
 import { createUnconnectedRoom } from './unconnected-room';
 
@@ -18,13 +18,20 @@ export const PASSWORD = 'correct horse battery staple';
 export function renderApp(
   path: string,
   room: Room = createUnconnectedRoom().room,
-  { agentJoinTimeoutMilliseconds } = loadFrontendConfig({}),
+  {
+    agentJoinTimeoutMilliseconds,
+    isInviteRequired = false,
+  }: Partial<FrontendConfig> = {},
 ): void {
   render(
     <MemoryRouter initialEntries={[path]}>
       <App
         room={room}
-        agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
+        agentJoinTimeoutMilliseconds={
+          agentJoinTimeoutMilliseconds ??
+          loadFrontendConfig({}).agentJoinTimeoutMilliseconds
+        }
+        isInviteRequired={isInviteRequired}
       />
     </MemoryRouter>,
   );

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "pnpm install --frozen-lockfile --ignore-scripts --filter \"@open-lang/frontend...\"",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "build": {
+    "env": {
+      "VITE_AGENT_JOIN_TIMEOUT_MS": "40000",
+      "VITE_INVITE_REQUIRED": "true"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://open-lang-backend.onrender.com/api/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
