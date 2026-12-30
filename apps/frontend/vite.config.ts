@@ -11,7 +11,11 @@ export default defineConfig(({ mode }) => {
     },
     // Imported only when a lesson starts: found that late, the dev server would
     // reload the page and end the Conversation.
-    optimizeDeps: { include: ['@interviewflowai/talking-avatar'] },
+    // Pronunciada looks for its .wasm file beside its own module.
+    optimizeDeps: {
+      include: ['@interviewflowai/talking-avatar'],
+      exclude: ['pronunciada'],
+    },
     build: {
       rolldownOptions: {
         // Keeps `/*! @license */` comments in the minified bundle: the code

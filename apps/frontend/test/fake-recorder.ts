@@ -12,9 +12,9 @@ export interface FakeRecording {
 
 /**
  * Gives jsdom a MediaRecorder and object URLs for the current test: each
- * recorder hands over one chunk when it is stopped.
+ * recorder hands over one chunk when it is stopped, with `sound` in it.
  */
-export function browserCanRecord(): FakeRecording {
+export function browserCanRecord(sound = 'sound'): FakeRecording {
   const running = new Set<object>();
   const urls = new Set<string>();
   const played: string[] = [];
@@ -29,7 +29,7 @@ export function browserCanRecord(): FakeRecording {
     stop(): void {
       if (!running.delete(this)) return;
       const data = new Event('dataavailable');
-      Object.assign(data, { data: new Blob(['sound']) });
+      Object.assign(data, { data: new Blob([sound]) });
       this.dispatchEvent(data);
       this.dispatchEvent(new Event('stop'));
     }
@@ -63,9 +63,13 @@ export function browserCanRecord(): FakeRecording {
       played.push(this.src);
       return Promise.resolve();
     });
+  const pause = vi
+    .spyOn(HTMLMediaElement.prototype, 'pause')
+    .mockImplementation(() => undefined);
   onTestFinished(() => {
     vi.unstubAllGlobals();
     play.mockRestore();
+    pause.mockRestore();
   });
   return { running: () => running.size, urls: () => [...urls], played };
 }

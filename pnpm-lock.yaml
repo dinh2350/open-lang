@@ -274,6 +274,9 @@ importers:
       motion:
         specifier: 14.13.0
         version: 14.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      pronunciada:
+        specifier: 2.0.0
+        version: 2.0.0
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -5488,6 +5491,10 @@ packages:
   process@0.11.10:
     resolution: {integrity: sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==}
     engines: {node: '>= 0.6.0'}
+
+  pronunciada@2.0.0:
+    resolution: {integrity: sha512-UnO6vNvwgVij9x+8qq8OeREWBPRLz4iI/Gnip7SUIfBMD7vH3lqw7UtLgJQeQ4aIkYc28YSLStckD62/RM/Q3A==}
+    engines: {node: '>=18'}
 
   proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}
@@ -11808,6 +11815,8 @@ snapshots:
   process-warning@5.1.1: {}
 
   process@0.11.10: {}
+
+  pronunciada@2.0.0: {}
 
   proper-lockfile@4.1.2:
     dependencies:

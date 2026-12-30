@@ -14,6 +14,7 @@ import {
   type DictationSentence,
 } from './dictation';
 import { random } from './random';
+import { SayItBack } from './say-it-back';
 import { useLearningPath } from './use-learning-path';
 import { useNextLesson } from './use-next-lesson';
 import './dictation-page.css';
@@ -206,6 +207,7 @@ function Exercise({
       <div role="status">
         {words !== null && <Answer words={words} meaning={meaning} />}
       </div>
+      {words !== null && <SayItBack english={english} turn={turn} />}
       {words !== null && (
         <HStack>
           <Button

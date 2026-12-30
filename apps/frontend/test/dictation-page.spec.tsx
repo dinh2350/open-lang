@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
 import { browserSpeaks, type Spoken } from './browser-speech';
+import { browserHasMicrophone } from './fake-microphone';
+import { browserCanRecord } from './fake-recorder';
 
 const SENTENCES = 8;
 
@@ -85,6 +87,21 @@ describe('Nghe và chép lại', () => {
 
     await press('Nghe 8 câu khác');
     expect(screen.getByText('Câu 1/8')).toBeVisible();
+  });
+
+  it('offers to read the sentence aloud once it is checked', async () => {
+    const said = browserSpeaks();
+    browserCanRecord();
+    browserHasMicrophone();
+    openDictation();
+
+    await press('Nghe');
+    expect(screen.queryByRole('button', { name: 'Ghi giọng tôi' })).toBeNull();
+    const text = await answer(said, true);
+    expect(screen.getByRole('button', { name: 'Ghi giọng tôi' })).toBeVisible();
+    await press('Nghe mẫu');
+
+    expect(said.at(-1)?.text).toBe(text);
   });
 
   it('says so when the browser cannot read aloud', async () => {

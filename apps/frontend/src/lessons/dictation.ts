@@ -19,9 +19,30 @@ export interface DictationSentence {
 }
 
 /**
+ * The sentences of a stage that can be written down. One with figures is left
+ * out: "9" and "nine" are both right.
+ */
+export function suitableSentences({
+  topics,
+}: LearningPath['stages'][number]): DictationSentence[] {
+  // A role play has the sentences of its lessons again.
+  const byEnglish = new Map(
+    lessonsOfTopics(topics).flatMap(({ topic, sentences }) =>
+      sentences.map(({ english, meaning }) => [
+        english,
+        { english, meaning, topic },
+      ]),
+    ),
+  );
+  return [...byEnglish.values()].filter(
+    ({ english }) =>
+      !/\d/.test(english) && english.split(' ').length >= FEWEST_WORDS,
+  );
+}
+
+/**
  * Sentences of the stage the Member is learning, which is that of their next
- * lesson, or the first when there is none. One with figures is left out: "9"
- * and "nine" are both right.
+ * lesson, or the first when there is none.
  */
 export function dictationOf(
   { stages }: LearningPath,
@@ -31,20 +52,10 @@ export function dictationOf(
   const stage =
     stages.find(({ topics }) => topics.some(({ id }) => id === next?.topic)) ??
     stages[0];
-  // A role play has the sentences of its lessons again.
-  const byEnglish = new Map(
-    lessonsOfTopics(stage.topics).flatMap(({ topic, sentences }) =>
-      sentences.map(({ english, meaning }) => [
-        english,
-        { english, meaning, topic },
-      ]),
-    ),
+  return shuffled(suitableSentences(stage), random).slice(
+    0,
+    DICTATION_SENTENCES,
   );
-  const suitable = [...byEnglish.values()].filter(
-    ({ english }) =>
-      !/\d/.test(english) && english.split(' ').length >= FEWEST_WORDS,
-  );
-  return shuffled(suitable, random).slice(0, DICTATION_SENTENCES);
 }
 
 const withoutMarks = (word: string) =>

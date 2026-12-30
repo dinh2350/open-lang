@@ -3,3 +3,6 @@ pnpm-lock.yaml
 
 # Issues and specs are hand-written records; formatting would rewrite their history.
 .scratch/
+
+# Written by scripts/pronunciation-targets.
+apps/frontend/src/generated/

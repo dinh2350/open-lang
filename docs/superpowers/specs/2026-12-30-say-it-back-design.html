@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Đọc to câu vừa nghe</title>
+    <style>
+      body {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Đọc to câu vừa nghe</h1>
+    <p>
+      Đã duyệt 2026-12-30 (“Ok theo ý bạn, làm đi”, rồi “OK lam het” cho cả hai
+      phần). Các lựa chọn nhỏ bên dưới là của Claude, được giao quyết.
+    </p>
+    <h2>Thiết kế</h2>
+    <ul>
+      <li>
+        Trong “Nghe và chép lại”, sau khi kiểm tra một câu, có thẻ “Đọc to câu
+        này”: ghi giọng mình, nghe lại, và nghe mẫu ngay bên cạnh để tự so.
+      </li>
+      <li>
+        Bản ghi chỉ nằm trong bộ nhớ của trang. Nó mất khi ghi lại, sang câu
+        khác hoặc rời trang. Micro tắt ngay khi dừng, và tự dừng sau 20 giây.
+      </li>
+      <li>
+        “Gợi ý từ nên nghe lại” mặc định tắt. Bật lên thì trình duyệt tải
+        Pronunciada một lần (khoảng 60 MB) và chấm ngay trên máy. Lựa chọn được
+        nhớ trong trình duyệt.
+      </li>
+      <li>
+        Từ có điểm dưới 0,5 (mức mặc định, đúng mức đã đo) hiện thành nút, bấm
+        để nghe; tối đa 3 từ thấp nhất. Không có điểm số hay phần trăm.
+      </li>
+      <li>
+        Không có từ nào bị gợi ý thì app nói rõ máy hay bỏ sót lỗi,
+        <b>không nói “bạn đọc đúng”</b>. Nếu hơn nửa số từ không nghe thấy, app
+        mời ghi lại.
+      </li>
+      <li>Phần gợi ý lỗi thì ghi âm và nghe lại vẫn dùng được.</li>
+    </ul>
+    <h2>Vì sao không chấm điểm</h2>
+    <p>
+      Đo trên 4 người Việt (L2-ARCTIC): ở mức mặc định, Pronunciada bắt được 24%
+      âm cuối bị nuốt và báo nhầm 2,2% từ đúng; 84% âm nó đánh dấu là sai thật.
+      Đủ tin để gợi ý, không đủ để chấm.
+    </p>
+    <h2>Các cách đã cân nhắc</h2>
+    <ul>
+      <li>
+        <b>Chấm trong trình duyệt (chọn):</b> miễn phí, giọng không rời máy; đổi
+        lại phải tải một lần.
+      </li>
+      <li>
+        <b>Chấm ở backend:</b> không phải tải, nhưng phải gửi giọng người học đi
+        và tốn máy chủ.
+      </li>
+      <li>
+        <b>Chỉ ghi và nghe lại:</b> đơn giản nhất, nhưng người học khó tự nghe
+        ra âm cuối bị thiếu.
+      </li>
+    </ul>
+    <h2>Cần để ý</h2>
+    <ul>
+      <li>
+        Mỗi câu cần dữ liệu âm làm sẵn bằng gói Python cùng phiên bản. Đổi nội
+        dung bài học thì chạy lại
+        <code>scripts/pronunciation-targets</code>; có test báo khi thiếu.
+      </li>
+      <li>
+        Mô hình tải từ Hugging Face, ghim ở một commit. Hugging Face thấy địa
+        chỉ IP của trình duyệt, không thấy bản ghi.
+      </li>
+      <li>Chưa đo trên giọng của chính người dùng.</li>
+    </ul>
+  </body>
+</html>
