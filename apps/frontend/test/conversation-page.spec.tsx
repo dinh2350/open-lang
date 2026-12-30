@@ -619,7 +619,7 @@ describe('Conversation page', () => {
     expect(roomTokensUsed.at(-1)).toBe(roomTokensIssued().at(-1));
   });
 
-  it('requests no Room Token before Bắt đầu, one after it, and one more when Kết thúc ends the Conversation', async () => {
+  it('requests no Room Token before Bắt đầu, one after it, and no other when Kết thúc ends the Conversation', async () => {
     const liveKit = createUnconnectedRoom();
     renderConversationPage(liveKit);
     await allRequestsAnswered();
@@ -634,10 +634,32 @@ describe('Conversation page', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }));
 
-    // Ending a session makes the session fetch the Room Token of the next one.
-    await waitFor(() => {
-      expect(roomTokenRequestBodies()).toHaveLength(2);
+    // Each Room Token is a Conversation in the backend, so one that nobody
+    // joins would stay there empty.
+    await startButton();
+    await allRequestsAnswered();
+    expect(roomTokenRequestBodies()).toHaveLength(1);
+  });
+
+  it('requests no other Room Token when the Room disconnects by itself', async () => {
+    const liveKit = createUnconnectedRoom();
+    const onEnded = vi.fn();
+    renderConversationPage(liveKit, onEnded);
+    await pressStart();
+    act(() => {
+      liveKit.agentJoins();
     });
+    await findStatusMessage();
+
+    act(() => {
+      liveKit.serverDeletesRoom();
+    });
+
+    await waitFor(() => {
+      expect(onEnded).toHaveBeenCalled();
+    });
+    await allRequestsAnswered();
+    expect(roomTokenRequestBodies()).toHaveLength(1);
   });
 
   it('makes one Room Token request and one connection when Bắt đầu is pressed twice', async () => {

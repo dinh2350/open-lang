@@ -8,8 +8,10 @@ import { TokenSource } from 'livekit-client';
 import type { AuthorizedFetch } from '@/auth/auth-context';
 
 /**
- * A new source of Room Tokens for the signed-in User. It caches the last Room
- * Token until a Conversation uses it.
+ * The source of one Conversation's Room Token, for the signed-in User. The
+ * backend records a Conversation for each Room Token it issues, so this asks
+ * for one only: when a session ends, `useSession` fetches a token for a next
+ * session, and gets the same one again. A request that failed can be retried.
  */
 export function createRoomTokenSource(
   authorizedFetch: AuthorizedFetch,
@@ -23,7 +25,11 @@ export function createRoomTokenSource(
     ...(character !== undefined && { character }),
   }).toString();
   const path = query === '' ? '/api/token' : `/api/token?${query}`;
-  return TokenSource.custom(() => requestRoomToken(authorizedFetch, path));
+  let issued: Awaited<ReturnType<typeof requestRoomToken>> | undefined;
+  return TokenSource.custom(async () => {
+    issued ??= await requestRoomToken(authorizedFetch, path);
+    return issued;
+  });
 }
 
 /**

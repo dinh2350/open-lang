@@ -153,10 +153,9 @@ backend.events.on('request:end', () => {
 });
 
 /**
- * Waits until the backend has answered every request sent so far. When a
- * Conversation ends or the page unmounts, useSession fetches the next Room
- * Token in the background; waiting keeps that request from meeting the next
- * test's handlers.
+ * Waits until the backend has answered every request sent so far. The page
+ * sends some in the background, and one can outlive it; waiting keeps that
+ * request from meeting the next test's handlers.
  */
 export async function allRequestsAnswered(): Promise<void> {
   // A request sent a moment ago reaches the backend after pending microtasks.
