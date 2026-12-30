@@ -19,6 +19,9 @@ const backendEnvSchema = z.object({
 export type BackendEnv = z.infer<typeof backendEnvSchema>;
 
 const agentEnvSchema = liveKitEnvSchema.extend({
+  // @livekit/agents takes both schemes, and LiveKit Cloud gives an Agent it
+  // hosts an HTTP one.
+  LIVEKIT_URL: z.url({ protocol: /^(ws|http)s?$/ }),
   ...backendEnvSchema.shape,
   /** "true": the Agent takes every Conversation, however busy the CPU is. */
   AGENT_IGNORE_LOAD: z.enum(['true', 'false', '']).optional(),

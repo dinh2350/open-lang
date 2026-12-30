@@ -17,13 +17,16 @@ describe('Agent environment', () => {
     ).toEqual(validEnvironment);
   });
 
-  it('accepts a secure wss:// LiveKit URL', () => {
-    const environment = loadAgentEnvironment({
-      ...validEnvironment,
-      LIVEKIT_URL: 'wss://livekit.example.com',
-    });
-
-    expect(environment.LIVEKIT_URL).toBe('wss://livekit.example.com');
+  it.each([
+    'wss://livekit.example.com',
+    // LiveKit Cloud sets the URL of an Agent it hosts, and not as WebSocket.
+    'https://livekit.example.com',
+    'http://localhost:7880',
+  ])('accepts %s as the LiveKit URL', (url) => {
+    expect(
+      loadAgentEnvironment({ ...validEnvironment, LIVEKIT_URL: url })
+        .LIVEKIT_URL,
+    ).toBe(url);
   });
 
   it.each([
@@ -49,11 +52,11 @@ describe('Agent environment', () => {
     ).toThrow(/AGENT_NAME/);
   });
 
-  it('refuses a LIVEKIT_URL that is not a WebSocket URL', () => {
+  it('refuses a LIVEKIT_URL that is neither a WebSocket nor an HTTP URL', () => {
     expect(() =>
       loadAgentEnvironment({
         ...validEnvironment,
-        LIVEKIT_URL: 'http://localhost:7880',
+        LIVEKIT_URL: 'ftp://localhost:7880',
       }),
     ).toThrow(/LIVEKIT_URL/);
   });

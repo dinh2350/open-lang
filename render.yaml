@@ -23,6 +23,9 @@ services:
         value: gemini-3.5-flash-lite
       - key: AGENT_NAME
         value: open-lang
+      # Vercel, Cloudflare and Render's own proxies, measured on the live site.
+      - key: TRUST_PROXY_HOPS
+        value: '4'
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

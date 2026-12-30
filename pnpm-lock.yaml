@@ -35,6 +35,9 @@ importers:
       '@eslint/js':
         specifier: ^9.39.5
         version: 9.39.5
+      '@livekit/agents':
+        specifier: ^1.10.0
+        version: 1.10.0(@livekit/rtc-node@1.2.2)(@types/node@24.19.2)(typescript@6.0.3)(zod@4.6.7)
       '@sonar/scan':
         specifier: ^5.1.0
         version: 5.1.0(bare-buffer@3.7.2)
