@@ -7,6 +7,8 @@ import type { LearnerItemView } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { QuizIcon } from '@/icons';
+import { EmptyPage } from '@/layout/empty-page';
 import { Page } from '@/layout/page';
 import { fetchLearnerItems } from '@/progress/progress-api';
 import { canSpeak, speak } from '@/speech/speak';
@@ -58,9 +60,11 @@ function Quizzes({ items }: { readonly items: readonly LearnerItemView[] }) {
   const meanings = new Set(items.map(({ meaning }) => meaning)).size;
   if (meanings < QUIZ_CHOICES) {
     return (
-      <Text as="p">
-        {`Cần ${String(QUIZ_CHOICES)} mục đã học để làm đố. Bạn còn thiếu ${String(QUIZ_CHOICES - meanings)} mục.`}
-      </Text>
+      <EmptyPage
+        icon={QuizIcon}
+        title={`Cần ${String(QUIZ_CHOICES)} mục đã học để làm đố. Bạn còn thiếu ${String(QUIZ_CHOICES - meanings)} mục.`}
+        action="Học một bài"
+      />
     );
   }
   const kinds: readonly { kind: QuizKind; label: string }[] = [
@@ -108,7 +112,7 @@ export function QuizRun({
 
   if (index >= quiz.length) {
     return (
-      <Stack gap={4} align="start">
+      <Stack gap={4} align="start" className="panel">
         <Text as="p" size="lg">
           {`Bạn đúng ${String(right)}/${String(quiz.length)} câu.`}
         </Text>
@@ -124,7 +128,7 @@ export function QuizRun({
     );
   }
   return (
-    <Stack gap={4}>
+    <Stack gap={4} className="panel">
       <Text as="p" color="secondary">
         {`Câu ${String(index + 1)}/${String(quiz.length)}`}
       </Text>

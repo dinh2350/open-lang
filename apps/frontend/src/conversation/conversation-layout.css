@@ -1,25 +1,16 @@
 /*
- * The lesson screen fills the window (app.css gives it that room, and
- * app-header.css takes the header away) and never scrolls: the body takes the height the controls bar
- * leaves, and the bar is the last row, so it is always inside the window.
- *
- * The body holds the Aura's stage and the side panel. On a phone they are one
- * column, the panel under the Aura; from 640px, while the panel is open, the
- * panel is a column on the right. min-height: 0 on every box from the screen
- * down to the panel lets the panel take the height it is given instead of
- * growing to its content, so only the transcript's box and the Ghi chú panel
- * scroll.
+ * The lesson screen, laid out as a video call: the tutor fills the window
+ * (app.css gives it that room, and app-header.css takes the header away), the
+ * lesson's tasks lie over a corner of the picture, and the controls are one
+ * row at the foot. It never scrolls: the body takes the height the controls
+ * leave, and min-height: 0 on every box down to the panel lets the panel take
+ * the height it is given, so only the transcript and the Notes scroll.
  */
 .conversation-screen {
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: radial-gradient(
-    circle at 50% 35%,
-    var(--color-accent-muted),
-    transparent 60%
-  );
 }
 
 .conversation-body {
@@ -28,20 +19,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--spacing-4);
-  padding: var(--spacing-4) var(--spacing-4) 0;
-}
-
-/* On a phone the open panel takes most of the height, under a smaller Aura. */
-.conversation-body[data-panel-open='true'] {
-  grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-3) 0;
 }
 
 /*
- * The stage is a size container, so the Aura can stay square and fit its
- * shorter side: it never pushes the panel or the bar.
+ * The picture. It is a size container, so the tutor fits it however large it
+ * is, and never pushes the panel or the controls.
  */
 .conversation-stage {
+  position: relative;
   container-type: size;
   display: flex;
   align-items: center;
@@ -49,74 +36,224 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      var(--color-accent-muted),
+      transparent 65%
+    ),
+    var(--color-background-card);
 }
 
 .conversation-stage .agent-aura {
-  inline-size: min(60vmin, 22rem, 100cqmin);
+  inline-size: min(22rem, 60cqmin);
 }
 
+/* What to do in the lesson, over the corner of the picture. */
+.lesson-tasks {
+  position: absolute;
+  inset-block-start: var(--spacing-3);
+  inset-inline-start: var(--spacing-3);
+  z-index: 1;
+  box-sizing: border-box;
+  max-inline-size: min(20rem, calc(100% - 2 * var(--spacing-3)));
+  max-block-size: calc(100% - 2 * var(--spacing-3));
+  overflow-y: auto;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.125rem;
+  background-color: light-dark(#fffffff0, #121926eb);
+}
+
+.lesson-tasks summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  list-style: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lesson-tasks summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-tasks summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+
+.lesson-tasks[open] summary {
+  margin-block-end: var(--spacing-2);
+}
+
+.lesson-tasks-count {
+  flex: none;
+  padding: 0 var(--spacing-2);
+  border-radius: 999px;
+  background-color: var(--color-accent-muted);
+  color: var(--color-text-accent);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-tasks-count[data-done='true'] {
+  background-color: light-dark(#1f7f4e, #4fbf86);
+  color: light-dark(#ffffff, #06210f);
+}
+
+/* The controls: how the tutor is doing, over one row of buttons. */
 .controls-bar {
   flex: none;
-  padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-3)
+    calc(var(--spacing-3) + env(safe-area-inset-bottom));
+}
+
+.agent-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  font-size: 0.875rem;
+}
+
+.agent-status::before {
+  content: '';
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--color-text-secondary);
+}
+
+/* Green when it is the Member's turn, blue while the tutor talks. */
+.agent-status[data-state='listening']::before {
+  background-color: light-dark(#1f9d5b, #4fcf8c);
+}
+
+.agent-status[data-state='speaking']::before {
+  background-color: var(--color-accent);
+}
+
+.agent-status[data-state='thinking']::before,
+.agent-status[data-state='muted']::before {
+  background-color: light-dark(#d9730d, #ffb25c);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-status:is(
+      [data-state='listening'],
+      [data-state='thinking'],
+      [data-state='speaking']
+    )::before {
+    animation: status-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes status-pulse {
+  to {
+    opacity: 0.35;
+    scale: 0.8;
+  }
+}
+
+.controls-dock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  inline-size: 100%;
+  max-inline-size: 30rem;
+}
+
+/* The mic's button is one of the row; what is said of it goes over the row. */
+.mic-toggle {
+  display: contents;
+}
+
+.mic-toggle > :not(button) {
+  order: -1;
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin-block-end: var(--spacing-1);
+}
+
+.mic-toggle > :empty {
+  position: absolute;
+}
+
+/*
+ * A phone with the panel open: the tutor and the tasks side by side in a
+ * strip, and the rest for what is said.
+ */
+@media (max-width: 639px) {
+  .conversation-body[data-panel-open='true'] {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .conversation-body[data-panel-open='true'] .conversation-stage {
+    block-size: clamp(9rem, 20svh, 11rem);
+  }
+
+  .conversation-body[data-panel-open='true'] .lesson-tasks {
+    inset-inline: 30% var(--spacing-2);
+    inset-block-start: var(--spacing-2);
+    max-inline-size: none;
+    max-block-size: calc(100% - 2 * var(--spacing-2));
+    padding: var(--spacing-2) var(--spacing-3);
+  }
+
+  .conversation-body[data-panel-open='true'] .lesson-tasks label {
+    font-size: 0.8125rem;
+  }
+
+  .conversation-body[data-panel-open='true']
+    .conversation-stage:has(.lesson-tasks)
+    .tutor-avatar-figure {
+    /* Both ends: a wide picture moves the start aside (tutor-avatar.css). */
+    inset-inline: -8% 62%;
+  }
+
+  .conversation-body[data-panel-open='true']
+    .conversation-stage:has(.lesson-tasks)
+    .agent-aura {
+    position: absolute;
+    inset-inline-start: 3%;
+    translate: none;
+    inline-size: min(5rem, 24cqw);
+  }
 }
 
 @media (min-width: 640px) {
   .conversation-body[data-panel-open='true'] {
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 36%, 28rem);
   }
 }
 
-/*
- * With a lesson's tasks on a phone, they go under a smaller Aura, and the
- * stage scrolls when the open panel leaves it too little height.
- */
-@media (max-width: 639px) {
-  .conversation-stage:has(.lesson-tasks) {
-    flex-direction: column;
-    justify-content: safe center;
-    gap: var(--spacing-3);
-    overflow-y: auto;
+/* A phone held sideways: the status beside the controls, not over them. */
+@media (max-height: 500px) and (min-width: 640px) {
+  .conversation-body {
+    padding: var(--spacing-2) var(--spacing-2) 0;
+    gap: var(--spacing-2);
   }
 
-  .conversation-stage:has(.lesson-tasks) .agent-aura {
-    flex: none;
-    inline-size: min(12rem, 55cqmin);
+  .controls-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--spacing-1) var(--spacing-3);
+    padding-block: var(--spacing-1);
   }
-}
 
-/* The controls in one dock, set off from the scene behind them. */
-.controls-dock {
-  box-sizing: border-box;
-  max-inline-size: 100%;
-  padding: var(--spacing-2);
-  border: 1px solid var(--color-border);
-  border-radius: 1.5rem;
-  background-color: var(--color-background-card);
-  box-shadow: 0 0.75rem 2rem -1rem #0b1b3a59;
-}
+  .agent-status {
+    justify-content: start;
+  }
 
-/* The mic's status line takes no room while it has nothing to say. */
-.controls-dock [role='status']:empty {
-  position: absolute;
-}
-
-.controls-dock button[aria-expanded='true'] {
-  background-color: var(--color-accent-muted);
-}
-
-/* What to do in the lesson, as a card beside the tutor. */
-.lesson-tasks {
-  box-sizing: border-box;
-  max-inline-size: 22rem;
-  padding: var(--spacing-4);
-  border: 1px solid var(--color-border);
-  border-radius: 1.25rem;
-  background-color: var(--color-background-card);
-}
-
-@media (max-width: 639px) {
-  .lesson-tasks {
-    padding: var(--spacing-3);
+  .controls-dock {
+    grid-template-columns: repeat(5, auto);
+    inline-size: auto;
+    max-inline-size: none;
+    column-gap: var(--spacing-2);
   }
 }

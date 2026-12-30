@@ -59,11 +59,13 @@ export function UsersPage() {
   return (
     <Stack
       as="main"
+      className="page users-page"
       gap={6}
       padding={6}
-      paddingBlockStart={10}
-      maxWidth="56rem"
-      style={{ marginInline: 'auto' }}
+      paddingBlockStart={8}
+      width="100%"
+      maxWidth="72rem"
+      style={{ marginInline: 'auto', boxSizing: 'border-box' }}
     >
       <Heading level={1}>Users</Heading>
       {users.isPending && (

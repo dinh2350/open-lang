@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phòng học và mọi trang trên mọi màn hình: thiết kế</title>
+    <style>
+      body {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Phòng học và mọi trang trên mọi màn hình</h1>
+    <h2>Tóm tắt</h2>
+    <p>
+      Phòng học bày như một cuộc gọi video: gia sư chiếm gần hết màn hình, nhiệm
+      vụ nằm ở góc hình, năm nút tròn luôn trên một hàng. Các trang khác được
+      kiểm ở tám cỡ, từ 320×568 đến 1920×1080, và sửa chỗ hỏng. Tính năng và câu
+      chữ của gia sư giữ nguyên. Người dùng giao việc chọn thiết kế (“làm cho
+      thật tốt và đẹp”, tham khảo app nổi tiếng), nên không có bước duyệt riêng.
+    </p>
+    <h2>Lỗi tìm thấy khi chụp bản cũ</h2>
+    <ul>
+      <li>Năm nút gãy thành hai hoặc ba hàng trên điện thoại.</li>
+      <li>
+        Mở Cuộc nói: thẻ nhiệm vụ bị cắt; ở 320×568 không đọc được câu nào.
+      </li>
+      <li>Máy tính bảng, mở Cuộc nói: gia sư và nhiệm vụ bị cắt hai bên.</li>
+      <li>Thanh đầu trang thành hai hàng ở 320 px.</li>
+      <li>
+        Điện thoại xoay ngang: hai thanh trên và dưới lấy gần 1/3 chiều cao.
+      </li>
+      <li>Trang Users tràn ngang ở mọi cỡ dưới 1136 px.</li>
+      <li>Địa chỉ sai cho trang trắng; trang trống không có lối đi tiếp.</li>
+    </ul>
+    <h2>Nguồn tham khảo</h2>
+    <p>Đọc qua kết quả tìm kiếm, chưa mở từng trang.</p>
+    <ul>
+      <li>
+        <a href="https://blog.duolingo.com/duolingo-max">Duolingo</a>: khi gọi,
+        nhân vật Lily chiếm cả màn hình, nút kết thúc màu đỏ ở dưới.
+      </li>
+      <li>
+        <a
+          href="https://workspaceupdates.googleblog.com/2025/02/google-meet-call-control-updates.html"
+          >Google Meet</a
+        >: một hàng nút ở đáy, nút kết thúc ở bên phải; nút tắt mic đổi hẳn màu.
+      </li>
+      <li>
+        <a
+          href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+          >WCAG 2.2</a
+        >: tối thiểu 24 px (AA), 44 px (mức nâng cao). Nút trong phòng đạt 44
+        px.
+      </li>
+    </ul>
+    <h2>Các cách đã cân nhắc</h2>
+    <ul>
+      <li>
+        Chỉ thu nhỏ nút cho vừa một hàng: gia sư vẫn nhỏ, nhiệm vụ vẫn bị cắt.
+      </li>
+      <li>
+        <strong>Bày như cuộc gọi video (chọn):</strong> một bố cục dùng cho mọi
+        cỡ, không thêm thư viện.
+      </li>
+      <li>
+        Phụ đề chạy trên hình: dễ theo hơn, nhưng đổi cách tập nghe, nên không
+        làm.
+      </li>
+    </ul>
+    <h2>Quyết định của mình</h2>
+    <ul>
+      <li>
+        Điện thoại, mở Cuộc nói: gia sư và nhiệm vụ thu thành một dải ở trên.
+      </li>
+      <li>Nhiệm vụ gập lại được và đếm số việc đã xong.</li>
+      <li>Từ 640 đến 1023 px, điều hướng nằm ở cạnh trái thay vì đáy.</li>
+      <li>Bảng Users cuộn trong khung của nó.</li>
+    </ul>
+    <h2>Kiểm chứng</h2>
+    <p>
+      <code>e2e/tests/responsive.spec.ts</code> đo phòng học ở tám cỡ, bảng đóng
+      và mở, và chiều ngang của chín trang. Test đơn vị giữ trang không tồn tại,
+      lối đi tiếp ở trang trống và số nhiệm vụ đã xong.
+    </p>
+  </body>
+</html>

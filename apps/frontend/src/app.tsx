@@ -15,6 +15,7 @@ import { ConversationPage } from './conversation/conversation-page';
 import { AppNav } from './conversations/app-nav';
 import { HistoryPage } from './conversations/history-page';
 import { ReportPage } from './conversations/report-page';
+import { NotFoundPage } from './layout/not-found-page';
 import { DictationPage } from './lessons/dictation-page';
 import { PathPage } from './lessons/path-page';
 import { QuizPage } from './lessons/quiz-page';
@@ -107,6 +108,7 @@ export function App({
                     <Route path="/admin/users" element={<UsersPage />} />
                   </Route>
                 </Route>
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </div>
           </div>

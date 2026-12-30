@@ -147,7 +147,7 @@ export function RetellCard({
       </Text>
       {rounds.length === 0 && (
         <>
-          <Text as="p">
+          <Text as="p" className="retell-intro">
             Chọn với gia sư một chuyện quen thuộc, rồi kể chuyện đó ba lượt,
             lượt sau ngắn hơn lượt trước.
           </Text>

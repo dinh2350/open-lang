@@ -23,6 +23,7 @@ export function Page({
   return (
     <Stack
       as="main"
+      className="page"
       gap={8}
       padding={6}
       paddingBlockStart={8}

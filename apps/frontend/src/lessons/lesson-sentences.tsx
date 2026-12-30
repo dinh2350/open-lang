@@ -1,6 +1,7 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import { Heading } from '@astryxdesign/core/Heading';
 import { List, ListItem } from '@astryxdesign/core/List';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
@@ -10,6 +11,7 @@ import {
   sentencesToSay,
 } from '@open-lang/shared';
 import { useId } from 'react';
+import '@/layout/page.css';
 import { useLessonProgress } from './use-lesson-history';
 
 /** How far the Member is with the lesson, in words. */
@@ -45,11 +47,18 @@ export function LessonSentences({
   const said =
     progress.data.find((known) => known.lessonId === lesson.id)?.said ?? [];
   return (
-    <Stack as="section" aria-labelledby={headingId} gap={3}>
+    <Stack as="section" aria-labelledby={headingId} gap={3} className="panel">
       <Heading level={2} id={headingId}>
         Câu mẫu của bài
       </Heading>
       <Text as="p">{standing(lesson, said)}</Text>
+      <ProgressBar
+        label="Số câu đã tự nói"
+        isLabelHidden
+        variant="success"
+        value={said.length}
+        max={lesson.sentences.length}
+      />
       <List>
         {lesson.sentences.map(({ english, meaning }) => (
           <ListItem

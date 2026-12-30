@@ -1,12 +1,10 @@
 import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { useTrackToggle } from '@livekit/components-react';
 import { MediaDeviceFailure, Track } from 'livekit-client';
 import { useState } from 'react';
 import { MicrophoneOffIcon } from '@/icons';
+import { ControlButton } from './control-button';
 import { useMicMuted } from './use-mic-muted';
 
 /**
@@ -28,7 +26,7 @@ function failureMessage(error: unknown): string {
 
 /**
  * Turns the Member's microphone off and on during the Conversation. While it
- * is off in a joined room, a line under the button says the tutor cannot
+ * is off in a joined room, a line over the controls says the tutor cannot
  * hear them. When the microphone cannot be turned on, an alert says why,
  * until a later press works.
  */
@@ -51,12 +49,12 @@ export function MicToggle() {
   }
 
   return (
-    <Stack gap={2} align="center" maxWidth="12rem">
-      <Button
+    <div className="mic-toggle">
+      <ControlButton
         label={enabled ? 'Tắt mic' : 'Bật mic'}
-        variant="secondary"
-        icon={<Icon icon={enabled ? 'microphone' : MicrophoneOffIcon} />}
-        isDisabled={pending}
+        icon={enabled ? 'microphone' : MicrophoneOffIcon}
+        tone={enabled ? 'plain' : 'off'}
+        isPending={pending}
         onClick={() => void switchMicrophone()}
       />
       {/* The region is always there, so a screen reader announces the line. */}
@@ -70,6 +68,6 @@ export function MicToggle() {
       {failure !== null && (
         <Banner status="error" role="alert" title={failure} />
       )}
-    </Stack>
+    </div>
   );
 }

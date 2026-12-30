@@ -1,13 +1,11 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
 import { Stack } from '@astryxdesign/core/Stack';
 import type { AgentState } from '@livekit/components-react';
 import { type ReactElement, type RefObject, useEffect, useRef } from 'react';
 import { ChatIcon, EndIcon, NotebookIcon, SlowIcon } from '@/icons';
 import { AgentStatusLine } from './agent-status';
+import { ControlButton } from './control-button';
 import { MicToggle } from './mic-toggle';
 import { useTutorRequest } from './use-ask-tutor';
 import type { PanelId } from './use-side-panel';
@@ -69,59 +67,50 @@ export function ControlsBar({
   const { ask, failure } = useTutorRequest();
 
   return (
-    <Stack ref={bar} className="controls-bar" gap={3} align="center">
+    <Stack ref={bar} className="controls-bar" gap={2} align="center">
       <AgentStatusLine agentState={agentState} />
-      <HStack
-        gap={2}
-        align="start"
-        justify="center"
-        wrap="wrap"
-        className="controls-dock"
-      >
+      <div className="controls-dock">
         <MicToggle />
-        <Button
+        <ControlButton
           label="Nói chậm lại"
-          variant="ghost"
-          icon={<Icon icon={SlowIcon} />}
+          icon={SlowIcon}
           onClick={() => {
             ask('Bạn nói lại câu vừa rồi chậm hơn nhé.');
           }}
         />
-        <Button
+        <ControlButton
           ref={transcriptButton}
           label="Cuộc nói"
-          variant="ghost"
-          icon={<Icon icon={ChatIcon} />}
-          aria-expanded={panel === 'transcript'}
+          icon={ChatIcon}
+          isExpanded={panel === 'transcript'}
           onClick={() => {
             onTogglePanel('transcript');
           }}
         />
-        <Button
+        <ControlButton
           ref={notesButton}
           label="Ghi chú"
-          variant="ghost"
-          icon={<Icon icon={NotebookIcon} />}
-          aria-expanded={panel === 'notes'}
-          endContent={
-            noteCount > 0 && (
+          icon={NotebookIcon}
+          isExpanded={panel === 'notes'}
+          badge={
+            noteCount > 0 ? (
               <Badge
                 variant={hasUnseenNotes ? 'blue' : 'neutral'}
                 label={String(noteCount)}
               />
-            )
+            ) : undefined
           }
           onClick={() => {
             onTogglePanel('notes');
           }}
         />
-        <Button
+        <ControlButton
           label="Kết thúc"
-          variant="destructive"
-          icon={<Icon icon={EndIcon} />}
+          icon={EndIcon}
+          tone="end"
           onClick={onEnd}
         />
-      </HStack>
+      </div>
       {failure !== null && (
         <Banner status="error" role="alert" title={failure} />
       )}

@@ -22,7 +22,7 @@
   min-width: 0;
   padding: var(--spacing-3);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-container);
+  border-radius: 1.5rem;
   background-color: var(--color-background-card);
 }
 
@@ -58,4 +58,12 @@
 .side-panel-transcript[hidden],
 .side-panel-notes[hidden] {
   display: none;
+}
+
+/* Little height to share: the lines need it more than the edges do. */
+@media (max-width: 639px), (max-height: 500px) {
+  .side-panel {
+    gap: var(--spacing-2);
+    padding: var(--spacing-2) var(--spacing-3);
+  }
 }

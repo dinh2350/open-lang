@@ -126,8 +126,13 @@
 .start-tile-foot {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--spacing-1) var(--spacing-3);
+}
+
+.start-tile-foot a {
+  padding-block: var(--spacing-1);
 }
 
 .start-streak {
@@ -207,8 +212,17 @@
 
 .activity-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--spacing-3);
+}
+
+/* Seven cards: the first takes two places, so no row is left short. */
+.activity:first-child:nth-last-child(7) {
+  grid-column: span 2;
+}
+
+.activity-grid:not(:has(> :nth-child(7))) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .activity {
@@ -356,7 +370,8 @@
     line-height: 1.3;
   }
 
-  .activity-grid {
+  .activity-grid,
+  .activity-grid:not(:has(> :nth-child(7))) {
     grid-template-columns: 1fr 1fr;
     gap: var(--spacing-2);
   }

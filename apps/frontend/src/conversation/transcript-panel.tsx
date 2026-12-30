@@ -99,15 +99,15 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
   };
   return (
     <Stack className="transcript-panel" gap={2}>
-      <HStack justify="end">
+      <div className="transcript-tools">
         <ToggleButton
           label={isTextHidden ? 'Hiện chữ' : 'Ẩn chữ'}
           size="sm"
           isPressed={isTextHidden}
           onPressedChange={setIsTextHidden}
         />
-      </HStack>
-      <MyRecording />
+        <MyRecording />
+      </div>
       {card !== null && (
         <SentenceCard
           sentence={card.sentence}
@@ -137,19 +137,25 @@ export function TranscriptPanel({ isShown }: { readonly isShown: boolean }) {
         ) : (
           <Stack
             as="ol"
-            gap={4}
+            gap={3}
             className={isTextHidden ? 'transcript-lines-hidden' : undefined}
             aria-hidden={isTextHidden}
           >
             {lines.map(({ key, isMember, text, isLive }) => (
-              <Stack as="li" key={key} gap={1}>
+              <Stack
+                as="li"
+                key={key}
+                gap={1}
+                className="transcript-line"
+                data-who={isMember ? 'member' : 'tutor'}
+              >
                 <HStack gap={2} align="center">
                   <Text type="label" color="secondary">
                     {isMember ? 'Bạn' : 'Gia sư'}
                   </Text>
                   {isLive && <Badge variant="blue" label="Đang nói" />}
                 </HStack>
-                <Text as="p">
+                <Text as="p" className="transcript-words">
                   {isMember || isTextHidden ? (
                     text
                   ) : (

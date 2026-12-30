@@ -106,3 +106,43 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
+
+/* A block of its own on a page: one question, one list, one thing to say. */
+.panel {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--spacing-6);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+}
+
+.empty-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 1rem;
+  background-color: var(--color-accent-muted);
+  color: var(--color-text-accent);
+}
+
+/* A phone has less room to give to the edges. */
+@media (max-width: 639px), (max-height: 500px) {
+  .page {
+    gap: var(--spacing-5);
+    padding: var(--spacing-4);
+  }
+
+  .panel {
+    padding: var(--spacing-4);
+  }
+}
+
+/* The email gives way, so the controls of a row stay in reach. */
+.users-page tbody th {
+  min-inline-size: 11rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

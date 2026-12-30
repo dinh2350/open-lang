@@ -16,10 +16,18 @@
 }
 
 /* Room for the pages at the foot of a narrow screen. */
-@media (max-width: 1023px) {
+@media (max-width: 639px) {
   .app-frame:has(.app-nav) {
     padding-block-end: calc(3.75rem + env(safe-area-inset-bottom));
     box-sizing: border-box;
+  }
+}
+
+/* Room for the rail of pages at the side of a middling one. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .app-frame:has(.app-nav) {
+    box-sizing: border-box;
+    padding-inline-start: 5.5rem;
   }
 }
 
@@ -32,7 +40,7 @@
 
 .app-frame:has(.conversation-screen) {
   height: 100svh;
-  padding-block-end: 0;
+  padding: 0;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }

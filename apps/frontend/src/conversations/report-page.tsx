@@ -99,9 +99,10 @@ export function ReportPage() {
   return (
     <Stack
       as="main"
+      className="page"
       gap={6}
       padding={6}
-      paddingBlockStart={10}
+      paddingBlockStart={8}
       width="100%"
       maxWidth="56rem"
       style={{ marginInline: 'auto', boxSizing: 'border-box' }}
@@ -266,7 +267,7 @@ function ReportTabs({
           onAskAgain={onAskAgain}
         />
       </TabPanel>
-      <HStack>
+      <HStack className="report-next">
         <Button label="Học tiếp" variant="primary" size="lg" href="/" />
       </HStack>
     </>
@@ -314,9 +315,20 @@ function LearnedNotes({
   }
   if (notes.length === 0) {
     return (
-      <Text as="p" color="secondary">
-        Chưa có ghi chú nào trong buổi này.
-      </Text>
+      <div className="report-empty">
+        <span className="empty-icon">
+          <Icon icon={NotebookIcon} />
+        </span>
+        <Stack gap={1}>
+          <Text as="p" weight="bold">
+            Chưa có ghi chú nào trong buổi này.
+          </Text>
+          <Text as="p" color="secondary">
+            Nói với gia sư lâu hơn một chút: câu hay, từ mới và lỗi cần sửa sẽ
+            được ghi lại ở đây.
+          </Text>
+        </Stack>
+      </div>
     );
   }
   return <NoteGroups notes={notes} headingLevel={2} />;

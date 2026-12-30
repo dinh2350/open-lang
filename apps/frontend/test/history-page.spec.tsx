@@ -136,6 +136,9 @@ describe('HistoryPage', () => {
     renderApp('/conversations');
 
     expect(await screen.findByText('Bạn chưa có buổi học nào.')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Học bài đầu tiên' }),
+    ).toHaveAttribute('href', '/');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 

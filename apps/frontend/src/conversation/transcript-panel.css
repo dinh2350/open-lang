@@ -20,3 +20,36 @@
   filter: blur(6px);
   user-select: none;
 }
+
+/* What can be done with the whole transcript, in one row while it fits. */
+.transcript-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-1) var(--spacing-2);
+}
+
+/* As in a chat: the tutor on the left, the Member on the right. */
+.transcript-line {
+  align-items: flex-start;
+}
+
+.transcript-line[data-who='member'] {
+  align-items: flex-end;
+}
+
+.transcript-words {
+  max-inline-size: 90%;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: 1.125rem;
+  border-end-start-radius: 0.25rem;
+  background-color: light-dark(#eef2fa, #222c3d);
+  overflow-wrap: anywhere;
+}
+
+.transcript-line[data-who='member'] .transcript-words {
+  border-end-start-radius: 1.125rem;
+  border-end-end-radius: 0.25rem;
+  background-color: var(--color-accent-muted);
+}

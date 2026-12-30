@@ -108,7 +108,7 @@ function DictationRun({
   const all = [...sentences, ...missed];
   if (index >= all.length) {
     return (
-      <Stack gap={4} align="start">
+      <Stack gap={4} align="start" className="panel">
         <Text as="p" size="lg">
           {`Bạn nghe đúng ${String(sentences.length - missed.length)}/${String(sentences.length)} câu ngay lần đầu.`}
         </Text>
@@ -121,7 +121,7 @@ function DictationRun({
   }
   const sentence = all[index];
   return (
-    <Stack gap={4}>
+    <Stack gap={4} className="panel">
       <Text as="p" color="secondary">
         {isAgain
           ? 'Nghe lại câu bạn sót'

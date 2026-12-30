@@ -17,3 +17,19 @@
 .report-card[data-tone='work'] {
   background-color: light-dark(#fff0e4, #332012);
 }
+
+.report-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+  border: 1px dashed var(--color-border);
+  border-radius: 1.25rem;
+}
+
+/* The way on spans a phone, where the thumb finds it. */
+@media (max-width: 639px) {
+  .report-next > * {
+    flex: 1;
+  }
+}

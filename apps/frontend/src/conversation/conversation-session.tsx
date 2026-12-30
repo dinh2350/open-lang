@@ -79,10 +79,10 @@ function startFailure(error: unknown): ConversationFailure {
  * One Conversation, from the moment the Member pressed Bắt đầu: it mounts
  * then, so the session's own Room Token request, which `useSession` makes on
  * mount, is the Conversation's Room Token, and it starts at once. Mount one
- * per Conversation, keyed by it. The screen shows the tutor's Aura, and at
- * the bottom how the tutor is doing and the controls; Cuộc nói and Ghi chú
- * open what is said and the Notes the tutor writes in a side panel beside
- * the Aura, or under it on a phone.
+ * per Conversation, keyed by it. The tutor fills the screen, as in a
+ * video call, with how they are doing and the controls at the bottom; Cuộc nói
+ * and Ghi chú open what is said and the Notes the tutor writes in a side panel
+ * beside the tutor, or under them on a phone.
  */
 export function ConversationSession({
   room,

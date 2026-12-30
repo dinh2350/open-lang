@@ -1,5 +1,4 @@
 import { Banner } from '@astryxdesign/core/Banner';
-import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
@@ -22,7 +21,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { Page } from '@/layout/page';
-import { NotebookIcon } from '@/icons';
+import { EmptyPage } from '@/layout/empty-page';
+import { HistoryIcon, NotebookIcon } from '@/icons';
 import './history-page.css';
 import { formatDate, formatDuration } from './conversation-format';
 import { fetchConversations } from './conversations-api';
@@ -71,7 +71,12 @@ export function HistoryPage() {
         />
       )}
       {conversations.data?.conversations.length === 0 && (
-        <EmptyState title="Bạn chưa có buổi học nào." headingLevel={2} />
+        <EmptyPage
+          icon={HistoryIcon}
+          title="Bạn chưa có buổi học nào."
+          description="Học xong một bài, bạn xem lại ghi chú và đánh giá ở đây."
+          action="Học bài đầu tiên"
+        />
       )}
       {conversations.data !== undefined &&
         conversations.data.conversations.length > 0 && (

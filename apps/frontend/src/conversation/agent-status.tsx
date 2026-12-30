@@ -33,8 +33,14 @@ export function AgentStatusLine({
 }): ReactElement {
   const isMicMuted = useMicMuted();
   return (
-    <div role="status">
-      <Text as="p" color="secondary" justify="center">
+    <div
+      role="status"
+      className="agent-status"
+      data-state={
+        agentState === 'listening' && isMicMuted ? 'muted' : agentState
+      }
+    >
+      <Text as="p" color="secondary">
         {statusLine(agentState, isMicMuted)}
       </Text>
     </div>
