@@ -146,6 +146,7 @@ export {
   lessonContentSchema,
   MAX_USER_LESSONS,
   USER_LESSON_ID,
+  USER_LESSON_PREFIX,
   userLessonListSchema,
   userLessonSchema,
   writeLessonRequestSchema,
@@ -163,6 +164,7 @@ export {
 export {
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
+  WARM_UP_SENTENCES,
   learnerBriefItemSchema,
   learnerBriefSchema,
   learnerItemStatusSchema,
@@ -204,4 +206,17 @@ export {
   saidAlone,
   sentencesToSay,
 } from './lesson-progress.ts';
+export {
+  CONVERSATIONS_BEFORE_PRACTICE,
+  MISTAKE_GROUPS,
+  mistakeGroup,
+  mistakeGroupSchema,
+  practiceRequestSchema,
+  practiceResponseSchema,
+  practiceSuggestionSchema,
+  type MistakeGroup,
+  type PracticeRequest,
+  type PracticeResponse,
+  type PracticeSuggestion,
+} from './mistakes.ts';
 export { type HeardWord, heardWords, saysSentence } from './sentence-match.ts';

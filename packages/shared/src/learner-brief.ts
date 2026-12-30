@@ -12,6 +12,9 @@ export const LEARNER_BRIEF_VERSION = 1;
  */
 export const LEARNER_BRIEF_LIMITS = { items: 40, bytes: 4096 } as const;
 
+/** How many sentences the Member got wrong before a lesson starts with. */
+export const WARM_UP_SENTENCES = 2;
+
 /** Whether the Member is still learning an item or has mastered it. */
 export const learnerItemStatusSchema = z.enum(['learning', 'mastered']);
 
@@ -37,6 +40,12 @@ export const learnerBriefSchema = z.object({
    * that does not know the field drops it and gives a lesson.
    */
   focus: z.enum(['review', 'assessment', 'retell']).optional(),
+  /** What a lesson starts with: sentences the Member got wrong before. */
+  warmUp: z
+    .array(learnerBriefItemSchema.pick({ english: true, meaning: true }))
+    .min(1)
+    .max(WARM_UP_SENTENCES)
+    .optional(),
   /** The lesson of the path the Conversation is, by its id in the catalog. */
   lessonId: z.string().min(1).optional(),
   /** A lesson written for the User, which the Agent has no catalog of. */

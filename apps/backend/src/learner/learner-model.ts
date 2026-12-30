@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { answerFromProvider, unfence } from '../reports/provider-answer.js';
 import type { Role } from '../reports/turn-times.js';
 import type { Outcome } from './spacing.js';
+import { type FoundMistake, foundMistakeSchema } from './true-mistakes.js';
+
+export type { FoundMistake } from './true-mistakes.js';
 
 /**
  * What the model reads: the turns of one Conversation, in order, its Notes
@@ -28,6 +31,8 @@ export interface LearnerJudgment {
   readonly matches: readonly { noteIndex: number; itemId: string }[];
   /** How the User did with each tracked item that came up. */
   readonly outcomes: readonly { itemId: string; outcome: Outcome }[];
+  /** What the User said wrong; left out when it looked for nothing. */
+  readonly mistakes?: readonly FoundMistake[];
 }
 
 /** The injection token of the configured LearnerModel. */
@@ -60,6 +65,11 @@ const judgmentAnswerSchema = z.object({
       outcome: z.enum(['recalled', 'missed']),
     }),
   ),
+  // One mistake in the wrong shape does not cost the rest of the judgment.
+  mistakes: z
+    .array(foundMistakeSchema.nullable().catch(null))
+    .nullish()
+    .transform((found) => found?.filter((mistake) => mistake !== null)),
 });
 
 /**

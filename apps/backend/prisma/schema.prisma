@@ -41,16 +41,20 @@ model User {
   conversations Conversation[]
   learnerItems  LearnerItem[]
   lessons       UserLesson[]
+  mistakes      Mistake[]
 }
 
 /// A lesson a model wrote for the User, kept to be learned when they like.
 model UserLesson {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  userId    String   @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String   @id @default(uuid(7)) @db.Uuid
+  userId       String   @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// The lesson, as `lessonContentSchema` describes it.
-  content   Json
-  createdAt DateTime @default(now())
+  content      Json
+  /// The kind of mistake it practises, by its id in `@open-lang/shared`; null
+  /// for a lesson the User asked for.
+  mistakeGroup String?
+  createdAt    DateTime @default(now())
 
   @@index([userId, createdAt])
 }
@@ -98,12 +102,12 @@ enum ConversationMode {
 }
 
 model Conversation {
-  id               String    @id @default(uuid(7)) @db.Uuid
-  userId           String    @db.Uuid
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String           @id @default(uuid(7)) @db.Uuid
+  userId           String           @db.Uuid
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// The LiveKit room of the Conversation, `conversation-<uuid>`.
-  roomName         String    @unique
-  createdAt        DateTime  @default(now())
+  roomName         String           @unique
+  createdAt        DateTime         @default(now())
   /// What the User asked the Conversation to be.
   mode             ConversationMode @default(lesson)
   /// The lesson of the catalog the User started, if any.
@@ -117,6 +121,7 @@ model Conversation {
   turns            Turn[]
   notes            Note[]
   report           Report?
+  mistakes         Mistake[]
 
   @@index([userId, createdAt])
 }
@@ -206,7 +211,33 @@ model LearnerItem {
   correctRecalls Int             @default(0)
   /// How many times the User missed it.
   lapses         Int             @default(0)
+  /// It is the right way to say what the User once got wrong.
+  fromMistake    Boolean         @default(false)
 
   @@unique([userId, key])
   @@index([userId, lastSeenAt])
+}
+
+/// One thing the User said wrong in a Conversation, found once it ended.
+model Mistake {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  userId         String       @db.Uuid
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// The kind of mistake, by its id in `@open-lang/shared`.
+  group          String
+  /// The words of the User that are wrong.
+  said           String
+  /// The same, said right.
+  english        String
+  /// Why, in Vietnamese.
+  meaning        String
+  /// When the Conversation took place.
+  at             DateTime
+  /// When the User had a practice of its group; null until then.
+  practisedAt    DateTime?
+
+  @@index([userId, at])
+  @@index([conversationId])
 }

@@ -22,6 +22,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { DoneIcon } from '@/icons';
 import { Page } from '@/layout/page';
+import { doneText } from './done-text';
 import { MyLessons } from './my-lessons';
 import { PathQuestions } from './path-questions';
 import { useLearningPath } from './use-learning-path';
@@ -277,17 +278,18 @@ function DoneCount({
   readonly history: LessonHistory;
 }) {
   const doneCount = lessons.filter(({ id }) => history.done.has(id)).length;
+  const skipped = lessons.filter(({ id }) => history.skipped.has(id)).length;
   return (
     <Stack gap={1} width="100%" maxWidth="18rem">
       <ProgressBar
         label={`Tiến độ ${title}`}
         isLabelHidden
         variant="success"
-        value={doneCount}
+        value={doneCount + skipped}
         max={lessons.length}
       />
       <Text as="p" type="supporting" color="secondary">
-        {`${String(doneCount)}/${String(lessons.length)} bài đã xong`}
+        {doneText(doneCount, skipped, lessons.length)}
       </Text>
     </Stack>
   );
@@ -337,16 +339,21 @@ function Topic({
               key={lesson.id}
               lesson={lesson}
               isDone={history.done.has(lesson.id)}
+              isSkipped={history.skipped.has(lesson.id)}
               isNext={lesson.id === nextId}
               saidSoFar={history.saidSoFar(lesson.id)}
             />
           ))}
         </ol>
         {topicTest !== undefined && (
-          <HStack gap={2} align="center" className="topic-test">
+          <HStack gap={2} align="center" wrap="wrap" className="topic-test">
             <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
-            {history.done.has(topicTest.id) && (
+            {history.done.has(topicTest.id) ? (
               <Badge variant="success" label="Đã kiểm tra" />
+            ) : (
+              <Text as="p" type="supporting" color="secondary">
+                Biết chủ đề này rồi? Qua bài kiểm tra là được học vượt.
+              </Text>
             )}
           </HStack>
         )}
@@ -369,11 +376,14 @@ function placeOf(isDone: boolean, isNext: boolean): 'done' | 'next' | 'later' {
 function LessonRow({
   lesson,
   isDone,
+  isSkipped,
   isNext,
   saidSoFar,
 }: {
   readonly lesson: Lesson;
   readonly isDone: boolean;
+  /** The Member passed the test of its topic instead. */
+  readonly isSkipped: boolean;
   readonly isNext: boolean;
   readonly saidSoFar: SaidSoFar | undefined;
 }) {
@@ -381,11 +391,11 @@ function LessonRow({
   return (
     <li
       className="rail-lesson"
-      data-place={placeOf(isDone, isNext)}
+      data-place={placeOf(isDone || isSkipped, isNext)}
       aria-labelledby={titleId}
     >
       <span className="rail-dot">
-        {isDone && <Icon icon={DoneIcon} size="sm" />}
+        {(isDone || isSkipped) && <Icon icon={DoneIcon} size="sm" />}
       </span>
       <div className="rail-text">
         <HStack gap={2} align="center" wrap="wrap">
@@ -393,6 +403,7 @@ function LessonRow({
             {lesson.title}
           </Heading>
           {isDone && <Badge variant="success" label="Đã xong" />}
+          {isSkipped && <Badge variant="info" label="Học vượt" />}
           {isNext && <Badge variant="info" label="Bài tiếp theo" />}
         </HStack>
         <Text as="p" color="secondary">

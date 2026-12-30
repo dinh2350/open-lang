@@ -15,6 +15,7 @@ import {
 } from './conversation-session';
 import { StartPanel } from './start-panel';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import { PracticeCard } from '@/lessons/practice-card';
 import { PathQuestions } from '@/lessons/path-questions';
 import { useLearningPath } from '@/lessons/use-learning-path';
 import { useLessonHistory } from '@/lessons/use-lesson-history';
@@ -176,9 +177,19 @@ function StartScreen({
       next={next}
       saidSoFar={toStart && history.saidSoFar(toStart.id)}
       isLoading={isLessonLoading || (lesson === undefined && isLoading)}
+      practice={
+        lesson === undefined && (
+          <PracticeCard
+            onStart={(practice) => {
+              onStart('lesson', practice);
+            }}
+          />
+        )
+      }
       pathProgress={{
         title: path.title,
         done: lessons.filter(({ id }) => history.done.has(id)).length,
+        skipped: lessons.filter(({ id }) => history.skipped.has(id)).length,
         of: lessons.length,
       }}
       {...useHabit()}

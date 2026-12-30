@@ -7,6 +7,7 @@ import {
 import { learnerBriefInstructions } from './learner-brief.ts';
 import { lessonInstructions } from './lesson-brief.ts';
 import { LESSON_FLOW_LINES } from './lesson-flow.ts';
+import { warmUpInstructions } from './warm-up.ts';
 
 /** What the tutor says first: it asks the User, in Vietnamese, what to learn today. */
 export const OPENING_LINE = 'Chào bạn! Hôm nay bạn muốn học gì?';
@@ -69,6 +70,8 @@ export function tutorInstructions(
   order: NoteOrder,
   brief: LearnerBrief | null = null,
 ): string {
+  // A written lesson comes whole; one of the catalog by its id only.
+  const lesson = brief?.lesson ?? lessonById(brief?.lessonId);
   return [
     `You are ${characterName(brief?.character ?? DEFAULT_CHARACTER)}, a friendly English tutor in a voice lesson with the User, a Vietnamese office worker.`,
     'Let the User choose what to learn, then practise it with them by speaking.',
@@ -105,8 +108,8 @@ export function tutorInstructions(
     'Do not read your notes aloud.',
     ...LESSON_FLOW_LINES,
     ...learnerBriefInstructions(brief),
-    // A written lesson comes whole; one of the catalog by its id only.
-    ...lessonInstructions(brief?.lesson ?? lessonById(brief?.lessonId)),
+    ...warmUpInstructions(brief?.warmUp, lesson),
+    ...lessonInstructions(lesson),
   ].join('\n');
 }
 

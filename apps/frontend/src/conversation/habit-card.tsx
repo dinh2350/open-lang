@@ -5,11 +5,14 @@ import { Text } from '@astryxdesign/core/Text';
 import { useId } from 'react';
 import type { WeekDay } from '@/habit/streak';
 import { DoneIcon, FlameIcon } from '@/icons';
+import { doneText } from '@/lessons/done-text';
 
 /** How much of the path the Member has done. */
 export interface PathProgress {
   readonly title: string;
   readonly done: number;
+  /** The lessons the Member need not have: they passed the test. */
+  readonly skipped?: number;
   readonly of: number;
 }
 
@@ -54,7 +57,7 @@ export function HabitCard({
 }
 
 /** How far the path is, and the way to it. */
-export function PathCard({ title, done, of }: PathProgress) {
+export function PathCard({ title, done, skipped = 0, of }: PathProgress) {
   const titleId = useId();
   return (
     <section className="start-tile" aria-labelledby={titleId}>
@@ -65,12 +68,12 @@ export function PathCard({ title, done, of }: PathProgress) {
         label={`Tiến độ ${title}`}
         isLabelHidden
         variant="success"
-        value={done}
+        value={done + skipped}
         max={of}
       />
       <div className="start-tile-foot">
         <Text as="p" type="supporting" color="secondary">
-          {`${String(done)}/${String(of)} bài đã xong`}
+          {doneText(done, skipped, of)}
         </Text>
         <Link href="/lessons">Xem tất cả bài</Link>
       </div>

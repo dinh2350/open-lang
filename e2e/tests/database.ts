@@ -59,3 +59,20 @@ export async function makeAdmin(email: string): Promise<void> {
     email,
   );
 }
+
+/**
+ * Records a mistake of the User in the Conversation of `roomName`. The stack
+ * has no real model to find one in what the User said.
+ */
+export async function addMistake(
+  roomName: string,
+  said: string,
+  english: string,
+): Promise<void> {
+  await changeOneRow(
+    `INSERT INTO "Mistake" (id, "userId", "conversationId", "group", said, english, meaning, at)
+     SELECT gen_random_uuid(), "userId", id, 'tense', '${said}', '${english}', 'Chuyện đã qua dùng quá khứ.', "createdAt"
+     FROM "Conversation" WHERE "roomName" = $1`,
+    roomName,
+  );
+}

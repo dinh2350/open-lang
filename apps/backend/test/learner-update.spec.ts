@@ -325,7 +325,7 @@ describe('Updating the learner profile from ended Conversations', () => {
     });
   });
 
-  it('passes only items seen before the Conversation to the model, and does not call it when there are none', async () => {
+  it('passes only items seen before the Conversation to the model', async () => {
     const inputs = spy();
     await endedConversation(app, ada.user, {
       room: 'r1',
@@ -334,7 +334,8 @@ describe('Updating the learner profile from ended Conversations', () => {
       turns: TURNS,
     });
     await service.processPending(ada.user.id, day(1));
-    expect(inputs).toHaveLength(0);
+    // Asked all the same: the User may have made mistakes.
+    expect(inputs.map(({ items }) => items)).toEqual([[]]);
 
     await prisma.learnerItem.createMany({
       data: [
@@ -359,7 +360,7 @@ describe('Updating the learner profile from ended Conversations', () => {
     await service.processPending(ada.user.id, day(2));
 
     const phrase = await itemOf(PHRASE_KEY);
-    expect(inputs).toEqual([
+    expect(inputs.slice(1)).toEqual([
       {
         transcript: TURNS,
         notes: [
@@ -821,9 +822,12 @@ describe('Updating the learner profile from ended Conversations', () => {
 
     expect(await processedAt('r-older')).toEqual(day(3));
     // The phrase was seen after the older Conversation: it is not tracked
-    // there, so neither its correction nor the model touches it.
-    expect(recallAll).not.toHaveBeenCalled();
-    expect(await itemOf(PHRASE_KEY)).toEqual(afterNewer);
+    // there, so neither its correction nor the model moves its review.
+    expect(recallAll.mock.calls.map(([{ items }]) => items)).toEqual([[]]);
+    expect(await itemOf(PHRASE_KEY)).toEqual({
+      ...afterNewer,
+      fromMistake: true,
+    });
     expect(await itemOf('deadline')).toMatchObject({
       firstSeenAt: older,
       lastSeenAt: older,

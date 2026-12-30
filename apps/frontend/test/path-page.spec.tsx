@@ -255,4 +255,38 @@ describe('Lộ trình page', () => {
       await screen.findByRole('link', { name: 'Học tiếp: Ngày đầu đi làm' }),
     ).toHaveAttribute('href', '/?lesson=greetings-first-day');
   });
+
+  it('skips a topic whose test the Member passed, without calling it done', async () => {
+    didLessons(['test-greetings']);
+    openPath();
+
+    const greetings = await screen.findByRole('region', {
+      name: 'Chào hỏi, giới thiệu',
+    });
+    expect(
+      await within(greetings).findByText('0/3 bài đã xong · 3 bài học vượt'),
+    ).toBeVisible();
+    await userEvent.click(within(greetings).getByRole('heading', { level: 3 }));
+    expect(within(greetings).getAllByText('Học vượt')).toHaveLength(3);
+    expect(within(greetings).queryByText('Đã xong')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Học tiếp: Hỏi về công việc' }),
+    ).toBeVisible();
+  });
+
+  it('says that passing the test of a topic skips it', async () => {
+    openPath();
+
+    const greetings = await screen.findByRole('region', {
+      name: 'Chào hỏi, giới thiệu',
+    });
+    // The topic unfolds once it is known to have the next lesson.
+    await vi.waitFor(() => {
+      expect(
+        within(greetings).getByText(
+          'Biết chủ đề này rồi? Qua bài kiểm tra là được học vượt.',
+        ),
+      ).toBeVisible();
+    });
+  });
 });

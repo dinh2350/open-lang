@@ -92,6 +92,23 @@ describe('The lesson writer', () => {
     expect(user).toContain('Forgotten items:\nnone');
   });
 
+  it('asks for a lesson that drills one kind of mistake', () => {
+    const { system, user } = buildWriterPrompt({
+      goal: '',
+      weak: [],
+      practice: {
+        group: 'tense',
+        mistakes: [{ said: 'I go yesterday', english: 'I went yesterday.' }],
+      },
+    });
+
+    expect(system).toContain('With a practice');
+    expect(user).toContain('Practice: verb tense');
+    expect(user).toContain(
+      '- wrong: I go yesterday | right: I went yesterday.',
+    );
+  });
+
   it('is picked by the learner provider', () => {
     const fake = createLessonWriter({ LEARNER_PROVIDER: 'fake' });
     const google = createLessonWriter({

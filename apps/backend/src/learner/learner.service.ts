@@ -10,6 +10,9 @@ import {
   PROGRESS_MISSED_ITEMS,
   PROGRESS_WEEKS,
   type Progress,
+  USER_LESSON_ID,
+  USER_LESSON_PREFIX,
+  WARM_UP_SENTENCES,
 } from '@open-lang/shared';
 import {
   Inject,
@@ -34,6 +37,7 @@ import {
   statusOf,
   type Outcome,
 } from './spacing.js';
+import { hasWords, trueMistakes } from './true-mistakes.js';
 
 /** A Conversation with no end marker is taken as ended this long after it started. */
 const UNMARKED_END_MS = 6 * 3_600_000;
@@ -41,6 +45,8 @@ const UNMARKED_END_MS = 6 * 3_600_000;
 const MAX_TRACKED_ITEMS = 60;
 /** How many times the model is asked before the Conversation goes without a judgment. */
 const JUDGE_ATTEMPTS = 3;
+/** A practice counts as had once the User spoke this many times in it. */
+const PRACTICE_TURNS = 3;
 
 const NO_JUDGMENT: LearnerJudgment = { matches: [], outcomes: [] };
 
@@ -56,6 +62,13 @@ interface StoredNote {
   readonly kind: NoteKind;
   readonly english: string;
   readonly meaning: string;
+  /** What the User said wrong; only a correction has it. */
+  readonly said: string | null;
+}
+
+interface StoredTurn {
+  readonly role: 'agent' | 'user';
+  readonly text: string;
 }
 
 /** What one Conversation brings to the User's items. */
@@ -64,6 +77,9 @@ interface Lesson {
   readonly userId: string;
   /** When the Conversation took place. */
   readonly at: Date;
+  /** The lesson it was, if any. */
+  readonly lessonId: string | null;
+  readonly turns: readonly StoredTurn[];
   readonly notes: readonly StoredNote[];
   readonly tracked: readonly TrackedItem[];
   readonly judgment: LearnerJudgment;
@@ -148,6 +164,8 @@ export class LearnerService implements OnModuleDestroy {
    * to fit. Rejects when the database fails, so the caller can go without it.
    *
    * A `review` holds only the items that are due, the ones missed most first.
+   * A lesson also gets the sentences to start with: the due ones the User got
+   * wrong before, the ones missed most first.
    * An `assessment` holds none: it measures what the User can do unprompted.
    */
   async briefFor(
@@ -177,9 +195,11 @@ export class LearnerService implements OnModuleDestroy {
       meaning,
       status: statusOf({ intervalDays, dueAt }, now),
     }));
+    const warmUp = focus === undefined ? await this.warmUpFor(userId, now) : [];
     const brief: LearnerBrief = {
       version: LEARNER_BRIEF_VERSION,
       items,
+      ...(warmUp.length > 0 && { warmUp }),
       ...(focus !== undefined && { focus }),
     };
     while (
@@ -189,6 +209,18 @@ export class LearnerService implements OnModuleDestroy {
       items.pop();
     }
     return brief;
+  }
+
+  private warmUpFor(
+    userId: string,
+    now: Date,
+  ): Promise<{ english: string; meaning: string }[]> {
+    return this.prisma.learnerItem.findMany({
+      where: { userId, fromMistake: true, dueAt: { lte: now } },
+      orderBy: [{ lapses: 'desc' }, { dueAt: 'asc' }, { id: 'asc' }],
+      take: WARM_UP_SENTENCES,
+      select: { english: true, meaning: true },
+    });
   }
 
   /**
@@ -291,14 +323,10 @@ export class LearnerService implements OnModuleDestroy {
         ],
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, createdAt: true },
+      select: { id: true, createdAt: true, lessonId: true },
     });
     for (const conversation of conversations) {
-      const lesson = await this.lessonOf(
-        userId,
-        conversation.id,
-        conversation.createdAt,
-      );
+      const lesson = await this.lessonOf(userId, conversation);
       try {
         await this.apply(lesson, now);
       } catch (error) {
@@ -314,8 +342,11 @@ export class LearnerService implements OnModuleDestroy {
   /** Reads the Conversation and the items it may test, and asks the model about them. */
   private async lessonOf(
     userId: string,
-    conversationId: string,
-    at: Date,
+    {
+      id: conversationId,
+      createdAt: at,
+      lessonId,
+    }: { id: string; createdAt: Date; lessonId: string | null },
   ): Promise<Lesson> {
     const [turns, notes, tracked] = await Promise.all([
       this.prisma.turn.findMany({
@@ -326,7 +357,7 @@ export class LearnerService implements OnModuleDestroy {
       this.prisma.note.findMany({
         where: { conversationId },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: { kind: true, english: true, meaning: true },
+        select: { kind: true, english: true, meaning: true, said: true },
       }),
       // Only what was seen before the Conversation can be recalled in it.
       // Read outside the transaction: safe with one backend process, since
@@ -344,19 +375,34 @@ export class LearnerService implements OnModuleDestroy {
         },
       }),
     ]);
+    // Asked even with nothing to recall: the User may have made mistakes.
     const judgment =
-      tracked.length === 0 || turns.length === 0
+      turns.length === 0
         ? NO_JUDGMENT
         : await this.judge(conversationId, {
             transcript: turns,
-            notes: notes.map((note, index) => ({ index, ...note })),
+            notes: notes.map(({ kind, english, meaning }, index) => ({
+              index,
+              kind,
+              english,
+              meaning,
+            })),
             items: tracked.map(({ id, english, meaning }) => ({
               id,
               english,
               meaning,
             })),
           });
-    return { conversationId, userId, at, notes, tracked, judgment };
+    return {
+      conversationId,
+      userId,
+      at,
+      lessonId,
+      turns,
+      notes,
+      tracked,
+      judgment,
+    };
   }
 
   /** The model's judgment, or none when every attempt failed. */
@@ -391,6 +437,8 @@ export class LearnerService implements OnModuleDestroy {
       if (count === 0) return;
       const ledger = await this.storeNotes(transaction, lesson);
       await this.storeOutcomes(transaction, lesson, ledger);
+      await this.storeMistakes(transaction, lesson);
+      await this.markPractised(transaction, lesson, now);
     });
   }
 
@@ -451,6 +499,94 @@ export class LearnerService implements OnModuleDestroy {
       data: { lastSeenAt: at },
     });
     return { taughtAgain, corrected };
+  }
+
+  /**
+   * Keeps what the User said wrong, and has the right sentence come back for
+   * review from the start of the schedule. One the tutor already corrected has
+   * its item from that Note, which only learns where it comes from.
+   */
+  private async storeMistakes(
+    transaction: Prisma.TransactionClient,
+    { conversationId, userId, at, turns, notes, judgment }: Lesson,
+  ): Promise<void> {
+    const mistakes = trueMistakes(judgment.mistakes ?? [], turns);
+    await transaction.mistake.createMany({
+      data: mistakes.map((mistake) => ({
+        ...mistake,
+        userId,
+        conversationId,
+        at,
+      })),
+    });
+    const corrections = notes.filter(({ kind }) => kind === 'correction');
+    await transaction.learnerItem.updateMany({
+      where: {
+        userId,
+        key: { in: corrections.map(({ english }) => normalizeKey(english)) },
+      },
+      data: { fromMistake: true },
+    });
+    for (const { said, english, meaning } of mistakes) {
+      const isCorrected = corrections.some(
+        ({ said: noted }) =>
+          noted !== null && (hasWords(noted, said) || hasWords(said, noted)),
+      );
+      if (isCorrected) continue;
+      const key = normalizeKey(english);
+      const again = { fromMistake: true, lastSeenAt: at, ...newSchedule(at) };
+      const known = await transaction.learnerItem.findUnique({
+        where: { userId_key: { userId, key } },
+        select: { id: true, lastSeenAt: true },
+      });
+      if (known === null) {
+        await transaction.learnerItem.create({
+          data: {
+            userId,
+            kind: 'phrase',
+            english,
+            meaning,
+            key,
+            firstSeenAt: at,
+            ...again,
+          },
+        });
+      } else {
+        await transaction.learnerItem.update({
+          where: { id: known.id },
+          // What a later Conversation showed of it stands.
+          data: known.lastSeenAt > at ? { fromMistake: true } : again,
+        });
+      }
+    }
+  }
+
+  /**
+   * Once the User had the practice of a kind of mistake, the ones made before
+   * it no longer ask for another.
+   */
+  private async markPractised(
+    transaction: Prisma.TransactionClient,
+    { userId, lessonId, at, turns }: Lesson,
+    now: Date,
+  ): Promise<void> {
+    if (lessonId === null || !USER_LESSON_ID.test(lessonId)) return;
+    const spoken = turns.filter(({ role }) => role === 'user').length;
+    if (spoken < PRACTICE_TURNS) return;
+    const lesson = await transaction.userLesson.findFirst({
+      where: { userId, id: lessonId.slice(USER_LESSON_PREFIX.length) },
+      select: { mistakeGroup: true },
+    });
+    if (typeof lesson?.mistakeGroup !== 'string') return;
+    await transaction.mistake.updateMany({
+      where: {
+        userId,
+        group: lesson.mistakeGroup,
+        practisedAt: null,
+        at: { lt: at },
+      },
+      data: { practisedAt: now },
+    });
   }
 
   /**

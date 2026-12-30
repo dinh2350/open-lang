@@ -6,6 +6,9 @@ export const MAX_USER_LESSONS = 20;
 /** The longest goal a User may type for a lesson. */
 export const LESSON_GOAL_LIMIT = 200;
 
+/** What the id a written lesson is started with has before its uuid. */
+export const USER_LESSON_PREFIX = 'mine-';
+
 /** The id a written lesson is started with: `mine-` and its uuid. */
 export const USER_LESSON_ID = /^mine-[0-9a-f-]{36}$/;
 

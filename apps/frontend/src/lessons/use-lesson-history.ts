@@ -1,8 +1,10 @@
 import {
   type ConversationSummary,
   isLessonDone,
+  isTopicTest,
   type LessonProgress,
   lessonById,
+  LESSONS,
   sentencesToSay,
 } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +20,9 @@ const SITTINGS_BEFORE_NEXT = 3;
 export interface LessonHistory {
   /** The lessons the Member can do without help. */
   readonly done: ReadonlySet<string | undefined>;
-  /** Those, and the ones they sat long enough on to go on to the next. */
+  /** The others of a topic whose test they passed: they know it already. */
+  readonly skipped: ReadonlySet<string | undefined>;
+  /** All those, and the ones they sat long enough on to go on to the next. */
   readonly passed: ReadonlySet<string | undefined>;
   /** How much of a lesson not yet done they said alone, if anything. */
   readonly saidSoFar: (lessonId: string) => SaidSoFar | undefined;
@@ -43,6 +47,21 @@ function longSittingsOf(
   return sittings;
 }
 
+/** The lessons not done of the topics whose test is. */
+function skippedBy(done: ReadonlySet<string>): ReadonlySet<string> {
+  const topics = new Set(
+    [...done]
+      .map((id) => lessonById(id))
+      .filter((lesson) => lesson !== undefined && isTopicTest(lesson))
+      .map((test) => test?.topic),
+  );
+  return new Set(
+    LESSONS.filter(({ id, topic }) => topics.has(topic) && !done.has(id)).map(
+      ({ id }) => id,
+    ),
+  );
+}
+
 function historyOf(
   conversations: readonly ConversationSummary[],
   progress: readonly LessonProgress[],
@@ -64,9 +83,11 @@ function historyOf(
   const sat = [...sittings]
     .filter(([, count]) => count >= SITTINGS_BEFORE_NEXT)
     .map(([id]) => id);
+  const skipped = skippedBy(done);
   return {
     done,
-    passed: new Set([...done, ...sat]),
+    skipped,
+    passed: new Set([...done, ...skipped, ...sat]),
     saidSoFar: (lessonId) => {
       const lesson = lessonById(lessonId);
       const said = saidOf.get(lessonId)?.length ?? 0;

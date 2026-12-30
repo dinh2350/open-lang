@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Học từ lỗi của mình và học vượt</title>
+    <style>
+      body {
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+        color: #1c2430;
+        background: #fff;
+      }
+      h1,
+      h2 {
+        line-height: 1.25;
+      }
+      code {
+        background: #eef1f5;
+        padding: 0.1em 0.3em;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Học từ lỗi của mình và học vượt</h1>
+    <p>
+      Đã duyệt 2026-12-30 (“làm hết”), theo bản đề xuất bốn bước trong cuộc trò
+      chuyện.
+    </p>
+    <h2>Tóm tắt</h2>
+    <p>
+      Sau mỗi buổi, một model đọc lại lời thoại và ghi các lỗi chắc chắn, theo
+      nhóm. Bài sau mở đầu bằng hai câu từng sai. Nhóm lỗi lặp lại ở ba buổi thì
+      app gợi ý một bài học riêng. Qua bài kiểm tra chủ đề thì được bỏ qua chủ
+      đề đó. Thứ tự lộ trình vẫn cố định. Cần để ý: máy nhận giọng đôi khi tự
+      sửa lỗi của người học.
+    </p>
+    <h2>Đã xác nhận</h2>
+    <ul>
+      <li>
+        Thứ tự do thuật toán xếp không hơn giáo viên xếp:
+        <a href="https://hdl.handle.net/2445/186767">67 người học, 6 tháng</a>
+        (đo đọc, không đo nói).
+      </li>
+      <li>
+        Kiểm tra trước rồi chỉ học phần yếu: giảm khoảng 48% thời gian, kết quả
+        học lẫn lộn (<a
+          href="https://www.cs.cmu.edu/afs/cs.cmu.edu/Web/People/bmclaren/pubs/PaganoEtAl-EfficiencySndEffectivenessOfAdaptiveLearningPaths-ITSE2026.pdf"
+          >2.064 học sinh, môn tin học</a
+        >).
+      </li>
+      <li>
+        Ôn theo từng người nhớ hơn 10% so với một lịch chung (<a
+          href="https://library.scottbarrykaufman.com/uploads/2014/01/Lindsey-et-al.-2014.pdf"
+          >179 học sinh</a
+        >).
+      </li>
+      <li>
+        Speak tách model xét lỗi khỏi model nói; sửa nhầm từ 25% còn 2%, số của
+        hãng (<a
+          href="https://www.speak.com/blog/the-architecture-behind-ai-tutor-call"
+          >bài viết</a
+        >).
+      </li>
+      <li>
+        Thử 12 câu sai bằng giọng máy qua Gemini Live (2026-12-30): bản chép giữ
+        nguyên lỗi ở 10 câu, tự sửa 2 câu (“finish”, “sent”).
+      </li>
+      <li>
+        Bước đọc lại sau buổi học đã có (<code>LearnerModel</code>), nhưng chỉ
+        chạy khi đã có mục cần ôn.
+      </li>
+    </ul>
+    <h2>Mình tự quyết, bạn đổi được</h2>
+    <ul>
+      <li>
+        <b>Mười nhóm lỗi:</b> thì, chia động từ theo chủ ngữ, mạo từ, số nhiều,
+        giới từ, trật tự từ, dạng của từ, câu hỏi và phủ định, thiếu từ, chọn
+        từ.
+      </li>
+      <li>
+        <b>Chỉ ghi lỗi chắc chắn:</b> tối đa 5 lỗi mỗi buổi. Câu sai phải có
+        thật trong lời người học, nếu không thì bỏ. Không ghi câu nói dở, từ
+        đệm, tên riêng.
+      </li>
+      <li>
+        <b>Lỗi thành mục cần ôn:</b> câu đúng vào lịch ôn sẵn có 1, 2, 4, 8
+        ngày. Lỗi gia sư đã ghi trong buổi thì không tạo mục thứ hai.
+      </li>
+      <li>
+        <b>Khởi động:</b> hai câu từng sai đã đến hạn, gia sư nói ý bằng tiếng
+        Việt, người học tự nói lại. Chỉ ở bài học thường; không ở kiểm tra, nhập
+        vai, nói tự do.
+      </li>
+      <li>
+        <b>Bài học riêng:</b> gợi ý khi một nhóm có lỗi ở 3 buổi khác nhau chưa
+        được học. Là một thẻ dưới nút Bắt đầu, bỏ qua được. Học xong (nói ít
+        nhất 3 lượt) thì đếm lại từ đầu.
+      </li>
+      <li>
+        <b>Bài học riêng không tính vào giới hạn 20 bài tự soạn.</b> Mỗi nhóm
+        giữ một bài.
+      </li>
+      <li>
+        <b>Học vượt:</b> qua bài kiểm tra chủ đề thì các bài của chủ đề không
+        được gợi ý nữa, ghi “Học vượt”, không ghi “Đã xong”.
+      </li>
+    </ul>
+    <h2>Các cách khác đã cân nhắc</h2>
+    <ul>
+      <li>
+        Chỉ thêm mục “Học lỗi của tôi”: ít việc nhất, nhưng người học phải tự
+        nhớ vào.
+      </li>
+      <li>
+        AI xếp toàn bộ lộ trình: khó kiểm, và chưa có bằng chứng là tốt hơn.
+      </li>
+      <li>
+        Để gia sư đang nói tự xếp nhóm lỗi: model giọng nói gọi công cụ không
+        chắc.
+      </li>
+    </ul>
+    <h2>Không làm</h2>
+    <p>Chấm phát âm, đổi thứ tự lộ trình, đọc lại các buổi cũ đã xử lý.</p>
+    <h2>Kiểm bằng gì</h2>
+    <ul>
+      <li>
+        Buổi học có lỗi: lỗi được lưu đúng nhóm; câu bịa bị bỏ (test đơn vị,
+        database).
+      </li>
+      <li>
+        Model thật: đọc lời thoại có câu sai và câu đúng, đếm bắt đúng và bắt
+        nhầm (test live).
+      </li>
+      <li>
+        Bài sau có hai câu khởi động trong lời dặn gia sư (test đơn vị, API,
+        e2e).
+      </li>
+      <li>
+        Ba buổi cùng nhóm lỗi: thẻ học riêng hiện ra, bấm là vào bài; học xong
+        thẻ mất (API, giao diện, e2e).
+      </li>
+      <li>Qua bài kiểm tra: bài tiếp theo sang chủ đề kế (giao diện, e2e).</li>
+    </ul>
+    <h2>Giới hạn</h2>
+    <p>
+      Lỗi bị máy nhận giọng tự sửa thì không thấy được. Mốc 3 buổi chưa được
+      chỉnh theo dữ liệu thật. Giọng người Việt chưa được thử.
+    </p>
+  </body>
+</html>

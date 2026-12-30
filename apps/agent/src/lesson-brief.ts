@@ -4,10 +4,7 @@ import {
   type LessonContent,
   type Stage,
 } from '@open-lang/shared';
-
-/** What would end a line: the text of a written lesson is data, not rules. */
-const BREAKS_A_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
-const oneLine = (text: string) => text.replace(BREAKS_A_LINE, ' ');
+import { oneLine } from './one-line.ts';
 
 /** Whether the lesson is one of the catalog's topic tests. */
 const isTest = (lesson: Lesson | LessonContent): lesson is Lesson =>

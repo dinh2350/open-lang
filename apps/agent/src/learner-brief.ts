@@ -1,16 +1,5 @@
 import type { LearnerBrief } from '@open-lang/shared';
-
-/**
- * What would end a line, or act as a control, in a field the model reads:
- * every control character (newline, tab, escape...) and the Unicode line and
- * paragraph separators.
- */
-const BREAKS_A_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
-
-/** A field on one line: each newline or control character becomes a space. */
-function oneLine(field: string): string {
-  return field.replace(BREAKS_A_LINE, ' ');
-}
+import { oneLine } from './one-line.ts';
 
 /** How a level check goes: the User shows what they can do on their own. */
 const ASSESSMENT_LINES = [

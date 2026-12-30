@@ -14,6 +14,8 @@ import {
 } from './lesson-writer.js';
 import { ChatController } from './chat.controller.js';
 import { CHAT_TUTOR, type ChatTutor, createChatTutor } from './chat-tutor.js';
+import { PracticeController } from './practice.controller.js';
+import { PracticeService } from './practice.service.js';
 import { TranslateController } from './translate.controller.js';
 import { createTranslator, TRANSLATOR, type Translator } from './translator.js';
 import { UserLessonsController } from './user-lessons.controller.js';
@@ -24,6 +26,7 @@ import { UserLessonsService } from './user-lessons.service.js';
   imports: [PrismaModule],
   controllers: [
     LearnerController,
+    PracticeController,
     UserLessonsController,
     TranslateController,
     ChatController,
@@ -83,6 +86,7 @@ import { UserLessonsService } from './user-lessons.service.js';
     },
     LearnerService,
     LessonProgressService,
+    PracticeService,
     UserLessonsService,
   ],
   exports: [LearnerService, UserLessonsService],

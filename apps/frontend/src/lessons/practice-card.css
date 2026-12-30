@@ -1,0 +1,23 @@
+.practice-card {
+  justify-items: start;
+}
+
+.practice-examples {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-examples li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-3);
+}
+
+.practice-side {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

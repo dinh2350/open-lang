@@ -59,6 +59,8 @@ interface StartPanelProps {
   readonly canReview?: boolean;
   /** The days of this week, and which had a lesson. */
   readonly week?: readonly WeekDay[];
+  /** The practice of a mistake that keeps coming back, when there is one. */
+  readonly practice?: ReactNode;
   /** How much of the path is done. */
   readonly pathProgress?: PathProgress;
 }
@@ -84,6 +86,7 @@ export function StartPanel({
   xp = 0,
   isNew = false,
   week = [],
+  practice,
   pathProgress,
 }: StartPanelProps) {
   const toStart = lesson ?? (next === 'all-done' ? undefined : next);
@@ -130,6 +133,7 @@ export function StartPanel({
           </div>
           <TutorPortrait character={tutor.character} />
         </section>
+        {practice}
         {hasPathSaveFailed && (
           <Text as="p" role="alert">
             Chưa lưu được lộ trình này. Bạn vẫn học được, nhưng lần sau có thể
