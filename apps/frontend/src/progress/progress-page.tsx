@@ -1,5 +1,4 @@
 import { Banner } from '@astryxdesign/core/Banner';
-import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Link } from '@astryxdesign/core/Link';
@@ -9,6 +8,8 @@ import type { LearnerItemGroup, LearnerItemView } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { ProgressIcon } from '@/icons';
+import { EmptyPage } from '@/layout/empty-page';
 import { Page } from '@/layout/page';
 import { fetchLearnerItems } from './progress-api';
 import { ProgressOverview } from './progress-overview';
@@ -55,10 +56,11 @@ export function ProgressPage() {
         />
       )}
       {items.data?.length === 0 && (
-        <EmptyState
+        <EmptyPage
+          icon={ProgressIcon}
           title="Chưa có gì để ôn."
           description="Câu và từ gia sư dạy sẽ hiện ở đây sau mỗi buổi học."
-          headingLevel={2}
+          action="Học một bài"
         />
       )}
       {(items.data?.length ?? 0) > 0 && (

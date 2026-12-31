@@ -1,0 +1,43 @@
+/* Each Note a card, as many side by side as there is room for. */
+.note-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background-color: var(--color-background-card);
+  overflow-wrap: anywhere;
+}
+
+.note-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.75rem;
+  background-color: light-dark(#e0ecff, #1b3357);
+  color: light-dark(#0a58bf, #8ec3ff);
+}
+
+.note-icon[data-kind='word'] {
+  background-color: light-dark(#dcf5e6, #163c2a);
+  color: light-dark(#0f7a43, #7ddba6);
+}
+
+.note-icon[data-kind='correction'] {
+  background-color: light-dark(#ffe9d9, #46260f);
+  color: light-dark(#b9430a, #ffb184);
+}
+
+.note-icon[data-kind='missed'] {
+  background-color: light-dark(#ece6ff, #322655);
+  color: light-dark(#5b3cc4, #c0aeff);
+}

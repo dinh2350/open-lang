@@ -210,6 +210,7 @@ describe('Lộ trình page', () => {
     const [task] = first.tasks;
     await userEvent.click(screen.getByRole('checkbox', { name: task }));
     expect(screen.getByRole('checkbox', { name: task })).toBeChecked();
+    expect(screen.getByText(`1/${String(first.tasks.length)}`)).toBeVisible();
   });
 
   it('ends each topic with a test by voice, marked once taken', async () => {

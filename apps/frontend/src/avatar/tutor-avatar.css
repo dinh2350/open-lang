@@ -1,19 +1,21 @@
-/* The character in a window onto the place the lesson happens. */
+/* The character in the place the lesson happens, which fills the picture. */
 .tutor-avatar {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   isolation: isolate;
-  flex: none;
-  inline-size: min(100cqw, 27rem);
-  block-size: min(100cqh, 34rem);
-  border-radius: 1.75rem;
-  box-shadow: 0 1.5rem 3rem -1.5rem #0b1b3a80;
 }
 
-/* A little low, so there is air above the hair and the shoulders run out. */
+/*
+ * At the foot of the picture, a little low, so the shoulders run out of it. As
+ * tall as the width lets the head be whole, and no larger than life.
+ */
 .tutor-avatar-figure {
   position: absolute;
-  inset: 7.5% 0 -7.5%;
+  inset-inline: 0;
+  inset-block-end: calc(-0.075 * var(--figure-size));
+  block-size: var(--figure-size);
+  --figure-size: min(96cqh, 130cqw, 46rem);
   transform-origin: 50% 100%;
 }
 
@@ -58,11 +60,10 @@
   }
 }
 
-/* Sized like the window, out of sight, while the character loads. */
+/* Sized like the picture, out of sight, while the character loads. */
 .tutor-avatar-loading {
   position: absolute;
-  inline-size: 27rem;
-  block-size: 34rem;
+  inset: 0;
   visibility: hidden;
 }
 
@@ -113,15 +114,22 @@
     repeating-linear-gradient(90deg, #4f7a78 0, #426a69 2.4rem, #4f7a78 4.8rem);
 }
 
-/* On a phone with tasks under it, the character gives them room. */
+/* Under the tasks on a phone, with the face clear of them. */
 @media (max-width: 639px) {
-  .conversation-stage:has(.lesson-tasks) .tutor-avatar {
-    inline-size: min(100cqw, 14rem);
-    block-size: min(60cqh, 15rem);
+  .conversation-body[data-panel-open='false']
+    .conversation-stage:has(.lesson-tasks)
+    .tutor-avatar-figure {
+    --figure-size: min(calc(100cqh - 5.5rem), 130cqw);
   }
 }
 
-/* Room between the character and the lesson's tasks. */
-.conversation-stage:has(.tutor-avatar) {
-  gap: var(--spacing-6);
+/* Beside the tasks where the picture is wide but not tall. */
+@container (min-aspect-ratio: 6 / 5) and (max-width: 56rem) {
+  .conversation-stage:has(.lesson-tasks) .tutor-avatar-figure {
+    inset-inline-start: 34%;
+  }
+
+  .conversation-stage:has(.lesson-tasks) .agent-aura {
+    translate: 17cqw;
+  }
 }

@@ -60,23 +60,17 @@
   background-color: var(--color-accent-muted);
 }
 
-/* The main pages at the foot of the screen, under the thumb. */
+/* The main pages: at the foot of a phone, under the thumb, and in a rail at
+ * the side of a tablet or a phone held sideways, which has no height to spare. */
 @media (max-width: 1023px) {
   .app-nav {
     position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
     box-sizing: border-box;
     justify-content: center;
-    padding: var(--spacing-1) var(--spacing-2)
-      calc(var(--spacing-1) + env(safe-area-inset-bottom));
-    border-block-start: 1px solid var(--color-border);
     background-color: var(--color-background-surface);
   }
 
   .app-nav .nav-link {
-    flex: 1;
-    max-inline-size: 9rem;
     padding: var(--spacing-1);
     font-size: 0.75rem;
   }
@@ -84,6 +78,43 @@
   .app-nav .nav-link-in {
     flex-direction: column;
     gap: 2px;
+  }
+}
+
+@media (max-width: 639px) {
+  .app-nav {
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding: var(--spacing-1) var(--spacing-2)
+      calc(var(--spacing-1) + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .app-nav .nav-link {
+    flex: 1;
+    max-inline-size: 9rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .app-nav {
+    inset-block: 3.5rem 0;
+    inset-inline-start: 0;
+    flex-direction: column;
+    justify-content: start;
+    inline-size: 5.5rem;
+    padding: var(--spacing-2);
+    border-inline-end: 1px solid var(--color-border);
+    overflow-y: auto;
+  }
+
+  .app-nav .nav-link {
+    padding-block: var(--spacing-2);
+  }
+
+  /* Over the rail as well as the page. */
+  .app-frame:has(.app-nav) .app-header {
+    margin-inline-start: -5.5rem;
   }
 }
 

@@ -6,6 +6,7 @@ import {
   registerAndOpenStart,
   saveScreen,
   statusLine,
+  transcriptButton,
 } from './lesson.ts';
 
 // Last of all the files: drawing a moving character under software WebGL loads
@@ -72,6 +73,15 @@ async function teaches(
     )
     .toEqual([0]);
   await saveScreen(page, `avatar-${character}`);
+  // On a phone with the panel open the character is small, and still there.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await transcriptButton(page).click();
+  await expect
+    .poll(
+      async () => (await tutor(page).locator('canvas').boundingBox())?.width,
+    )
+    .toBeGreaterThan(100);
+  await saveScreen(page, `avatar-${character}-panel-375`);
   // Ends at once, so the character stops being drawn and the CPU settles.
   await page.getByRole('button', { name: 'Kết thúc' }).click();
   await expect(page).toHaveURL(`/conversations/${await roomName}`);

@@ -6,6 +6,7 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import type { NoteKind, StoredNote } from '@open-lang/shared';
 import { type ReactElement, type SVGProps, useId } from 'react';
+import './note-groups.css';
 import { CorrectionIcon, MissedIcon, PhraseIcon, WordIcon } from '@/icons';
 
 /** A kind of Note, as the Member sees its group. */
@@ -78,15 +79,17 @@ function NoteGroupSection({
     <Stack as="section" aria-labelledby={headingId} gap={3}>
       <Heading level={headingLevel} id={headingId}>
         <HStack as="span" gap={2} align="center">
-          <Icon icon={group.Icon} color="secondary" />
+          <span className="note-icon" data-kind={group.kind}>
+            <Icon icon={group.Icon} size="sm" />
+          </span>
           <span>{`${group.title} (${String(notes.length)})`}</span>
         </HStack>
       </Heading>
-      <Stack as="ul" gap={4}>
+      <ul className="note-list">
         {notes.map((note) => (
           <NoteItem key={note.id} note={note} isNew={newNoteIds.has(note.id)} />
         ))}
-      </Stack>
+      </ul>
     </Stack>
   );
 }
@@ -104,7 +107,7 @@ function NoteItem({
   readonly isNew: boolean;
 }) {
   return (
-    <Stack as="li" gap={1}>
+    <Stack as="li" gap={1} className="note" data-kind={note.kind}>
       <HStack gap={2} align="center" wrap="wrap">
         {note.said === null ? (
           <Text as="p" weight="bold">

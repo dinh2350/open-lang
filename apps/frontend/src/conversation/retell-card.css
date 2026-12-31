@@ -1,10 +1,5 @@
 .retell-card {
-  box-sizing: border-box;
-  inline-size: min(100%, 20rem);
-  padding: var(--spacing-4);
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  background-color: var(--color-background-card);
+  inline-size: 20rem;
 }
 
 .retell-paces {
@@ -37,14 +32,66 @@
   display: none;
 }
 
-/* On a phone the tutor is smaller, so the card and its button need no scroll. */
+/* On a phone the card is under the tutor, who gives it the room it needs. */
 @media (max-width: 639px) {
-  .conversation-stage:has(.lesson-tasks.retell-card) .agent-aura {
-    inline-size: min(8rem, 35cqmin);
+  .conversation-body[data-panel-open='false']
+    .conversation-stage:has(.retell-card) {
+    flex-direction: column;
+    justify-content: end;
   }
 
-  .conversation-stage:has(.lesson-tasks.retell-card) .tutor-avatar {
-    inline-size: 9rem;
-    block-size: min(38cqh, 10rem);
+  .conversation-body[data-panel-open='false'] .retell-card {
+    position: relative;
+    inset: auto;
+    flex: none;
+    inline-size: calc(100% - 2 * var(--spacing-3));
+    max-inline-size: none;
+    max-block-size: 70%;
+    margin-block-end: var(--spacing-3);
+  }
+
+  .conversation-body[data-panel-open='false']
+    .conversation-stage:has(.retell-card)
+    .tutor-avatar-figure {
+    --figure-size: 60cqh;
+
+    inset-block: 0 auto;
+  }
+
+  .conversation-body[data-panel-open='false']
+    .conversation-stage:has(.retell-card)
+    .agent-aura {
+    margin-block: auto;
+    inline-size: min(12rem, 32cqmin);
+  }
+
+  /* With the panel open too, the card alone: its clock and its button. */
+  .conversation-body[data-panel-open='true']
+    .conversation-stage:has(.retell-card) {
+    block-size: clamp(10rem, 24svh, 13rem);
+  }
+
+  .conversation-body[data-panel-open='true'] .lesson-tasks.retell-card {
+    inset-inline: var(--spacing-2);
+    inline-size: auto;
+  }
+
+  .conversation-body[data-panel-open='true'] .retell-intro {
+    display: none;
+  }
+}
+
+/* Held sideways with the panel open: a narrower card, clear of the face. */
+@media (max-height: 500px) and (min-width: 640px) {
+  .conversation-body[data-panel-open='true'] .retell-card {
+    inline-size: 13rem;
+  }
+
+  .conversation-body[data-panel-open='true'] .retell-intro {
+    display: none;
+  }
+
+  .conversation-body[data-panel-open='true'] .retell-round {
+    gap: var(--spacing-3);
   }
 }

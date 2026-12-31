@@ -38,3 +38,14 @@
     block-size: var(--spacing-7);
   }
 }
+
+/* The smallest phones: the mark alone, still named for a screen reader. */
+@media (max-width: 359px) {
+  .brand-logo-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

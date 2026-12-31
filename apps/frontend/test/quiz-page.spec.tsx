@@ -49,6 +49,10 @@ describe('Đố page', () => {
         'Cần 4 mục đã học để làm đố. Bạn còn thiếu 3 mục.',
       ),
     ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Học một bài' })).toHaveAttribute(
+      'href',
+      '/',
+    );
   });
 
   it('marks a right answer right, a wrong one wrong, and counts', async () => {

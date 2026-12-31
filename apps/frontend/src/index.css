@@ -31,6 +31,12 @@ html {
   --color-border: light-dark(#dfe5f0, #ffffff1f);
 }
 
+/* No title leaves one word alone on its last line. */
+h1,
+h2 {
+  text-wrap: balance;
+}
+
 /* Read out by a screen reader, and not shown. */
 .out-of-sight {
   position: absolute;
@@ -39,4 +45,13 @@ html {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Safari on a phone zooms into a field whose text is smaller than this. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
 }
