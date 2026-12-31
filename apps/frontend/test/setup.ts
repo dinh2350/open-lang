@@ -1,7 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeAll, vi } from 'vitest';
 import { allRequestsAnswered, backend, resetBackend } from './backend';
+
+// `findBy…` gives up after 1 s by default, and a busy CI runner can need longer
+// to draw a large page. A test that passes waits no longer than before. This
+// stays under Vitest's 5 s for a test, so a failure still names what is missing.
+configure({ asyncUtilTimeout: 4000 });
 
 // The backend stays up until the test process exits, without `close()`:
 // the page sends some requests in the background, and one can outlive the last
