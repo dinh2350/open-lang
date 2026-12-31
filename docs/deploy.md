@@ -33,10 +33,33 @@ The root `package.json` lists `@livekit/agents` only for the LiveKit CLI, which 
 
 ## Later deploys
 
-1. Apply new migrations from this machine first. The old backend keeps running meanwhile, so a migration must not break it.
-2. On Render, press **Manual Deploy**. For about a minute the old and the new backend both run, and the Notes of a Conversation held then may be saved out of order: deploy when nobody is talking.
-3. Vercel deploys each push to `main` by itself.
-4. When the Agent changed, run `lk agent deploy --project open-lang` from the repository root, on a clean checkout of `main`, then check it with `lk agent status`. `livekit.toml` names the Agent.
+On GitHub, open **Actions → Deploy → Run workflow**, on `main`, when nobody is talking. Or run `gh workflow run deploy.yml --ref main`.
+
+It checks that Tests passed on that commit, then does one after the other: migrations on Neon, the backend on Render, the Agent on LiveKit Cloud, the frontend on Vercel. A step that fails stops the ones after it; fix the cause, then press **Re-run failed jobs**. Nothing deploys by itself on a push to `main`, Vercel included; Vercel still builds a preview of every other branch.
+
+- The old backend keeps running during a migration, so a migration must not break it.
+- For about a minute the old and the new backend both run, and the Notes of a Conversation held then may be saved out of order.
+- A Conversation that is running goes on with the old Agent for up to an hour.
+
+### What the workflow needs
+
+The GitHub environment `live` holds these, and only `main` can use it. The repository is public, so never put them in the repository's own secrets, which a workflow of any branch can read.
+
+| Name                                                   | Kind     | Where from                                                                       |
+| ------------------------------------------------------ | -------- | -------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                         | Secret   | `.env.deploy.local`                                                              |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Secret   | `.env.deploy.local`                                                              |
+| `RENDER_DEPLOY_HOOK_URL`                               | Secret   | Render, the backend's Settings, Deploy Hook                                      |
+| `VERCEL_TOKEN`                                         | Secret   | Vercel, Account Settings, Tokens: limited to the project `open-lang`; it expires |
+| `VERCEL_PROJECT_ID`                                    | Variable | Vercel, the project's Settings, General                                          |
+| `VERCEL_ORG_ID`                                        | Variable | Vercel, the team's Settings, General: Team ID                                    |
+
+### By hand, when GitHub is down
+
+1. From this machine, with `DATABASE_URL` set to Neon's direct connection, run `pnpm --filter @open-lang/backend db:migrate:deploy`.
+2. On Render, press **Manual Deploy**.
+3. Run `lk agent deploy --project open-lang` from the repository root, on a clean checkout of `main`, then check it with `lk agent status`. `livekit.toml` names the Agent.
+4. From the repository root, run `npx vercel --prod`.
 
 ## Limits to know
 

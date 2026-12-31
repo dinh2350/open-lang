@@ -34,6 +34,8 @@ export const backendEnvSchema = liveKitEnvSchema
     // to X-Forwarded-For. Blank counts as unset: only a proxy on this host is
     // trusted.
     TRUST_PROXY_HOPS: unsetIfEmpty(z.coerce.number().int().positive()),
+    /** The commit Render built this from; Render sets it itself. */
+    RENDER_GIT_COMMIT: unsetIfEmpty(z.string()),
     // The key the Agent sends with each report. Like JWT_SECRET, at least 32
     // characters, so it can't be guessed.
     AGENT_API_KEY: z.string().min(32),

@@ -1,0 +1,165 @@
+# Puts main on the live site, when someone presses Run workflow (docs/deploy.md).
+# Each step waits for the one before, so the new frontend never meets the old
+# backend. The secrets are in the environment `live`, which only main can use.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a second one waits.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  BACKEND_HEALTH_URL: https://open-lang-backend.onrender.com/api/health
+  SITE_URL: https://open-lang.vercel.app
+
+jobs:
+  tested:
+    name: The tests passed
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Look for a passed run of Tests on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml \
+            --branch main --commit "$GITHUB_SHA" --status success \
+            --json databaseId --jq length)
+          if [ "$passed" -eq 0 ]; then
+            echo "::error::Tests has not passed on $GITHUB_SHA. Wait for it, or fix it, then deploy."
+            exit 1
+          fi
+
+  database:
+    name: Database
+    needs: tested
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: live
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      # The old backend still runs, so a migration must not break it.
+      - run: pnpm --filter @open-lang/backend db:migrate:deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+  backend:
+    name: Backend
+    needs: database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: live
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          # A URL that can only deploy this service: https://…?key=…
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --request POST "$RENDER_DEPLOY_HOOK_URL&ref=$GITHUB_SHA"
+      - name: Wait until it runs this commit
+        run: |
+          # A sleeping backend takes about a minute to answer.
+          for _ in $(seq 80); do
+            running=$(curl --silent --max-time 90 "$BACKEND_HEALTH_URL" \
+              | jq --raw-output '.commit // empty' 2>/dev/null || true)
+            if [ "$running" = "$GITHUB_SHA" ]; then
+              echo "The backend runs $GITHUB_SHA."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The backend does not run $GITHUB_SHA after 20 minutes. See the deploy log on Render."
+          exit 1
+
+  agent:
+    name: Agent
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: live
+    env:
+      LIVEKIT_LEGACY_AUTH: '1'
+      LK_VERSION: 3.0.2
+      LK_SHA256: dd942cea1be7a9bd7731cb571da8b0b803100885428b1828c172181d4183f76f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the LiveKit CLI
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/lk.tar.gz" \
+            "https://github.com/livekit/livekit-cli/releases/download/v$LK_VERSION/lk_${LK_VERSION}_linux_amd64.tar.gz"
+          echo "$LK_SHA256  $RUNNER_TEMP/lk.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/lk"
+          tar --extract --gzip --file "$RUNNER_TEMP/lk.tar.gz" --directory "$RUNNER_TEMP/lk"
+          echo "$RUNNER_TEMP/lk" >> "$GITHUB_PATH"
+      # Conversations that run go on with the old Agent for up to an hour.
+      - name: Deploy, and wait until the version changed
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: |
+          version() {
+            lk --quiet agent status --json | jq --exit-status --raw-output '.agents[0].version'
+          }
+          before=$(version)
+          lk --yes agent deploy
+          for _ in $(seq 30); do
+            now=$(version || true)
+            if [ -n "$now" ] && [ "$now" != "$before" ]; then
+              echo "The Agent went from $before to $now."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The Agent is still $before after 5 minutes. Run: lk agent logs --log-type build"
+          exit 1
+
+  frontend:
+    name: Frontend
+    needs: agent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: live
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts vercel@69.12.0
+      # From the repository root: the project on Vercel names apps/frontend.
+      - run: vercel pull --yes --environment=production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod
+      - run: vercel deploy --prebuilt --prod
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      - name: The site answers, and reaches the backend
+        run: |
+          curl --fail --silent --show-error --output /dev/null "$SITE_URL"
+          curl --fail --silent --show-error --max-time 90 "$SITE_URL/api/health"
