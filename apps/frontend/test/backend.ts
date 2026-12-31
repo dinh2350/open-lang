@@ -75,6 +75,13 @@ export function roomTokenLessons(): readonly string[] {
   return roomTokenLessonsAsked;
 }
 
+const roomTokenChoicesAsked: string[] = [];
+
+/** Which sentences each Room Token request that chose some asked for. */
+export function roomTokenChoices(): readonly string[] {
+  return roomTokenChoicesAsked;
+}
+
 const roomTokenCharactersAsked: (string | null)[] = [];
 
 /** The character each Room Token request named, oldest first. */
@@ -108,6 +115,10 @@ export const backend = setupServer(
     if (lessonId !== null) {
       roomTokenLessonsAsked.push(lessonId);
     }
+    const only = new URL(request.url).searchParams.get('only');
+    if (only !== null) {
+      roomTokenChoicesAsked.push(only);
+    }
     roomTokenBodies.push((await request.json()) as Record<string, unknown>);
     const authorization = request.headers.get('Authorization');
     roomTokenAuthorizations.push(authorization);
@@ -138,6 +149,7 @@ export function resetBackend(): void {
   roomTokenBodies.length = 0;
   roomTokenModesAsked.length = 0;
   roomTokenLessonsAsked.length = 0;
+  roomTokenChoicesAsked.length = 0;
   roomTokenCharactersAsked.length = 0;
   resetAuthBackend();
   resetAdminBackend();

@@ -96,7 +96,12 @@ export function ConversationSession({
   const { authorizedFetch } = useAuth();
   const [character] = useState(chosen);
   const [roomTokenSource] = useState(() =>
-    createRoomTokenSource(authorizedFetch, mode, lesson?.id, character),
+    createRoomTokenSource(authorizedFetch, {
+      mode,
+      lessonId: lesson?.id,
+      onlyMissing: lesson?.onlyMissing,
+      character,
+    }),
   );
   const session = useSession(roomTokenSource, {
     room,
@@ -210,7 +215,9 @@ export function ConversationSession({
               lessonId={lesson?.id}
               onVoiceTaken={setIsVoiceTaken}
             />
-            {lesson !== undefined && <LessonTasks lesson={lesson} />}
+            {lesson !== undefined && lesson.onlyMissing !== true && (
+              <LessonTasks lesson={lesson} />
+            )}
             {mode === 'retell' && (
               <RetellCard
                 isReady={agent.canListen}

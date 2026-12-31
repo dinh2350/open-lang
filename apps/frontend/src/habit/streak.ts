@@ -1,7 +1,5 @@
-import type { ConversationSummary } from '@open-lang/shared';
+import { type ConversationSummary, LESSON_SECONDS } from '@open-lang/shared';
 
-/** A shorter Conversation is a try, not a day of study. */
-export const LESSON_SECONDS = 180;
 const MILLISECONDS_PER_DAY = 86_400_000;
 
 /** The number of the calendar day of `date` on this device, one per day. */

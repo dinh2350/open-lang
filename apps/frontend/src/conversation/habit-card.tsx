@@ -1,19 +1,15 @@
 import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Text } from '@astryxdesign/core/Text';
 import { useId } from 'react';
 import type { WeekDay } from '@/habit/streak';
 import { DoneIcon, FlameIcon } from '@/icons';
-import { doneText } from '@/lessons/done-text';
+import { countText, type LessonCount } from '@/lessons/lesson-count';
+import { LessonsBar } from '@/lessons/lessons-bar';
 
 /** How much of the path the Member has done. */
-export interface PathProgress {
+export interface PathProgress extends LessonCount {
   readonly title: string;
-  readonly done: number;
-  /** The lessons the Member need not have: they passed the test. */
-  readonly skipped?: number;
-  readonly of: number;
 }
 
 /** The days in a row with a lesson, and which days of this week had one. */
@@ -57,23 +53,17 @@ export function HabitCard({
 }
 
 /** How far the path is, and the way to it. */
-export function PathCard({ title, done, skipped = 0, of }: PathProgress) {
+export function PathCard({ title, ...count }: PathProgress) {
   const titleId = useId();
   return (
     <section className="start-tile" aria-labelledby={titleId}>
       <h2 className="start-tile-title" id={titleId}>
         {title}
       </h2>
-      <ProgressBar
-        label={`Tiến độ ${title}`}
-        isLabelHidden
-        variant="success"
-        value={done + skipped}
-        max={of}
-      />
+      <LessonsBar title={title} count={count} />
       <div className="start-tile-foot">
         <Text as="p" type="supporting" color="secondary">
-          {doneText(done, skipped, of)}
+          {countText(count)}
         </Text>
         <Link href="/lessons">Xem tất cả bài</Link>
       </div>

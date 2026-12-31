@@ -21,10 +21,20 @@ import {
 } from 'livekit-server-sdk';
 import { ConversationsService } from '../conversations/conversations.service.js';
 import { LearnerService } from '../learner/learner.service.js';
+import { LessonProgressService } from '../learner/lesson-progress.service.js';
 import { UserLessonsService } from '../learner/user-lessons.service.js';
 import { messageOf } from '../message-of.js';
 
 const ROOM_TOKEN_TTL = '10m';
+
+/** What the User chose of the Conversation, each of a fixed set of values. */
+interface ConversationChoice {
+  readonly mode?: LessonMode;
+  readonly lessonId?: string;
+  readonly character?: CharacterId;
+  /** Only the sentences of the lesson the User has not said alone yet. */
+  readonly onlyMissing?: boolean;
+}
 
 @Injectable()
 export class RoomTokenService {
@@ -35,6 +45,7 @@ export class RoomTokenService {
     private readonly conversations: ConversationsService,
     private readonly learner: LearnerService,
     private readonly lessons: UserLessonsService,
+    private readonly lessonProgress: LessonProgressService,
   ) {}
 
   /**
@@ -49,9 +60,12 @@ export class RoomTokenService {
    */
   async issueRoomToken(
     user: User,
-    mode: LessonMode = 'lesson',
-    lessonId?: string,
-    character: CharacterId = user.character,
+    {
+      mode = 'lesson',
+      lessonId,
+      character = user.character,
+      onlyMissing = false,
+    }: ConversationChoice = {},
   ): Promise<RoomTokenResponse> {
     // A written lesson is read first: `404` leaves no Conversation behind.
     const lesson =
@@ -67,6 +81,7 @@ export class RoomTokenService {
       character === DEFAULT_CHARACTER ? {} : { character },
       lessonId,
       lesson,
+      onlyMissing,
     );
     // Not awaited: the User does not wait for the model; it never rejects.
     void this.learner.processPending(user.id);
@@ -114,11 +129,16 @@ export class RoomTokenService {
     chosen: Pick<LearnerBrief, 'character'>,
     lessonId: string | undefined,
     lesson: UserLesson | undefined,
+    onlyMissing: boolean,
   ): Promise<string | undefined> {
     const hasCharacter = chosen.character !== undefined;
     try {
       const focus = mode === 'lesson' ? undefined : mode;
       const brief = await this.learner.briefFor(user.id, new Date(), focus);
+      const left =
+        onlyMissing && lessonId !== undefined
+          ? await this.lessonProgress.leftOf(user.id, lessonId)
+          : [];
       const says =
         brief.items.length > 0 ||
         // A review of nothing is an ordinary lesson; the others are not.
@@ -131,6 +151,8 @@ export class RoomTokenService {
             ...brief,
             ...chosen,
             ...(lessonId && { lessonId }),
+            // With none left, the User has the whole lesson again.
+            ...(left.length > 0 && { onlySentences: left }),
             // The schema drops the id, which `lessonId` already carries.
             ...(lesson && { lesson: lessonContentSchema.parse(lesson) }),
           })

@@ -4,7 +4,10 @@ import { useAuth } from '@/auth/auth-context';
 import { fetchMyLessons } from './my-lessons-api';
 
 /** What the Conversation page needs of a lesson. */
-export type ChosenLesson = Pick<Lesson, 'id' | 'title' | 'goal' | 'tasks'>;
+export type ChosenLesson = Pick<Lesson, 'id' | 'title' | 'goal' | 'tasks'> & {
+  /** Only its sentences the Member has not said alone yet. */
+  readonly onlyMissing?: boolean;
+};
 
 /**
  * The lesson of the catalog, or written for the User, that `id` names, and

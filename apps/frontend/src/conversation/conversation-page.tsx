@@ -15,6 +15,7 @@ import {
 } from './conversation-session';
 import { StartPanel } from './start-panel';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import { countLessons } from '@/lessons/lesson-count';
 import { PracticeCard } from '@/lessons/practice-card';
 import { PathQuestions } from '@/lessons/path-questions';
 import { useLearningPath } from '@/lessons/use-learning-path';
@@ -143,7 +144,7 @@ export function ConversationPage({
  */
 function StartScreen({
   tutor,
-  lesson,
+  lesson: opened,
   isLessonLoading,
   onStart,
 }: {
@@ -154,7 +155,14 @@ function StartScreen({
 }) {
   const { path, isUnchosen, choose, hasSaveFailed } = useLearningPath();
   const { next, isLoading } = useNextLesson(path);
-  const { history } = useLessonHistory();
+  const { history, isLoading: isHistoryLoading } = useLessonHistory();
+  const left = opened === undefined ? 0 : history.leftOf(opened.id);
+  // With no sentence left, the Member has the whole lesson again.
+  const lesson = opened && {
+    ...opened,
+    onlyMissing: opened.onlyMissing === true && left > 0,
+  };
+  const isLeftLoading = opened?.onlyMissing === true && isHistoryLoading;
   const toStart = lesson ?? (next === 'all-done' ? undefined : next);
   const lessons = lessonsOfPath(path);
   const isAsking = isUnchosen && lesson === undefined && !isLessonLoading;
@@ -176,7 +184,10 @@ function StartScreen({
       onStart={onStart}
       next={next}
       saidSoFar={toStart && history.saidSoFar(toStart.id)}
-      isLoading={isLessonLoading || (lesson === undefined && isLoading)}
+      left={left}
+      isLoading={
+        isLessonLoading || isLeftLoading || (lesson === undefined && isLoading)
+      }
       practice={
         lesson === undefined && (
           <PracticeCard
@@ -188,9 +199,7 @@ function StartScreen({
       }
       pathProgress={{
         title: path.title,
-        done: lessons.filter(({ id }) => history.done.has(id)).length,
-        skipped: lessons.filter(({ id }) => history.skipped.has(id)).length,
-        of: lessons.length,
+        ...countLessons(lessons, history),
       }}
       {...useHabit()}
     />

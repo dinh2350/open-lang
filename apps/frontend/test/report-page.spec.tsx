@@ -63,22 +63,26 @@ describe('The sentences of the lesson', () => {
     const region = await sentences();
     expect(
       await within(region).findByText(
-        'Bạn đã tự nói được 2/4 câu. Tự nói được 3 câu là xong bài.',
+        'Bạn đã tự nói được 2/4 câu. Tự nói được 3 câu là thành thạo.',
       ),
     ).toBeVisible();
+    expect(
+      within(region).getByRole('link', { name: 'Học nốt 2 câu còn thiếu' }),
+    ).toHaveAttribute('href', '/?lesson=greetings-first-meeting&only=missing');
     expect(within(region).getAllByRole('listitem')).toHaveLength(4);
     expect(within(region).getAllByText('Đã tự nói')).toHaveLength(2);
   });
 
-  it('say that the lesson is done', async () => {
+  it('say that the lesson is mastered, and offer no practice', async () => {
     didLessons(['greetings-first-meeting']);
     openReport({ lessonId: 'greetings-first-meeting', reportStatus: 'ready' });
 
     expect(
       await within(await sentences()).findByText(
-        'Bạn đã tự nói được 4/4 câu. Bài này đã xong.',
+        'Bạn đã tự nói được 4/4 câu. Bạn đã thành thạo bài này.',
       ),
     ).toBeVisible();
+    expect(screen.queryByRole('link', { name: /^Học nốt/ })).toBeNull();
   });
 
   it('are left out for a talk without a lesson', async () => {

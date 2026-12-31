@@ -89,6 +89,6 @@ import { UserLessonsService } from './user-lessons.service.js';
     PracticeService,
     UserLessonsService,
   ],
-  exports: [LearnerService, UserLessonsService],
+  exports: [LearnerService, LessonProgressService, UserLessonsService],
 })
 export class LearnerModule {}

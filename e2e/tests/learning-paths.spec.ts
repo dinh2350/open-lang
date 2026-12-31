@@ -78,7 +78,7 @@ test('a beginner is led to the first lesson, and what they did counts in every p
   await page.goto('/lessons');
   await expect(path(page, 'Bắt đầu lại từ đầu')).toContainText('Đang học');
   await expect(path(page, 'Bắt đầu lại từ đầu')).toContainText(
-    '1/60 bài đã xong',
+    '1/60 bài đã học · 1 thành thạo',
   );
   const card = path(page, 'Bắt đầu lại từ đầu');
   expect(await showsAllItsText(card.getByText('Đang học'))).toBe(true);
@@ -91,7 +91,7 @@ test('a beginner is led to the first lesson, and what they did counts in every p
     .click();
   await expect(path(page, 'Tiếng Anh văn phòng')).toContainText('Đang học');
   await expect(path(page, 'Tiếng Anh văn phòng')).toContainText(
-    '1/72 bài đã xong',
+    '1/72 bài đã học · 1 thành thạo',
   );
 
   await page.reload();
@@ -172,8 +172,6 @@ test('someone who can chat is led to the path to talk with confidence', async ({
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/lessons');
   await expect(path(page, 'Giao tiếp tự tin')).toContainText('Đang học');
-  await expect(path(page, 'Giao tiếp tự tin')).toContainText(
-    '0/48 bài đã xong',
-  );
+  await expect(path(page, 'Giao tiếp tự tin')).toContainText('0/48 bài đã học');
   await saveScreen(page, 'confident-path');
 });

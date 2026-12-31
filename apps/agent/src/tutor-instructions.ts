@@ -108,8 +108,11 @@ export function tutorInstructions(
     'Do not read your notes aloud.',
     ...LESSON_FLOW_LINES,
     ...learnerBriefInstructions(brief),
-    ...warmUpInstructions(brief?.warmUp, lesson),
-    ...lessonInstructions(lesson),
+    // A practice of what is left of a lesson is short, so it has no warm-up.
+    ...(brief?.onlySentences === undefined
+      ? warmUpInstructions(brief?.warmUp, lesson)
+      : []),
+    ...lessonInstructions(lesson, brief?.onlySentences),
   ].join('\n');
 }
 

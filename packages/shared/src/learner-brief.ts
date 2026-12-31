@@ -48,6 +48,12 @@ export const learnerBriefSchema = z.object({
     .optional(),
   /** The lesson of the path the Conversation is, by its id in the catalog. */
   lessonId: z.string().min(1).optional(),
+  /**
+   * The English of the only sentences of that lesson to practise, when the User
+   * asked for the ones they have not said alone. An Agent that does not know
+   * the field gives the whole lesson.
+   */
+  onlySentences: z.array(z.string().min(1)).min(1).optional(),
   /** A lesson written for the User, which the Agent has no catalog of. */
   lesson: lessonContentSchema.optional(),
   /**
