@@ -10,7 +10,7 @@ services:
     dockerfilePath: ./apps/backend/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    # Migrations run by hand first, so a push doesn't deploy by itself.
+    # .github/workflows/deploy.yml deploys it, after the migrations.
     autoDeployTrigger: 'off'
     envVars:
       - key: REPORT_PROVIDER

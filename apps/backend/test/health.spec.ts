@@ -21,4 +21,17 @@ describe('GET /api/health', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: 'ok' });
   });
+
+  it('names the commit it was built from, so a deploy can wait for it', async () => {
+    const deployed = await startTestApp({ RENDER_GIT_COMMIT: 'abc123' });
+    try {
+      const response = await request(deployed.getHttpServer()).get(
+        '/api/health',
+      );
+
+      expect(response.body).toEqual({ status: 'ok', commit: 'abc123' });
+    } finally {
+      await stopTestApp(deployed);
+    }
+  });
 });

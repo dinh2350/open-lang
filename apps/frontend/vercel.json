@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "git": { "deploymentEnabled": { "main": false } },
   "installCommand": "pnpm install --frozen-lockfile --ignore-scripts --filter \"@open-lang/frontend...\"",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
