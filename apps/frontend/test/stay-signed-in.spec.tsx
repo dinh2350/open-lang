@@ -28,6 +28,17 @@ function travelForward(milliseconds: number): void {
   vi.setSystemTime(Date.now() + milliseconds);
 }
 
+/**
+ * Waits until the Start screen has asked for everything it shows and has the
+ * answers, so none of its requests finds the Auth Token expired later. The
+ * button comes first: it is ready only once those requests have been sent, and
+ * before that nothing is waiting for an answer either.
+ */
+async function startScreenLoaded(): Promise<void> {
+  await startButton();
+  await allRequestsAnswered();
+}
+
 describe('Staying signed in', () => {
   it('keeps a User signed in after a reload, without their password', async () => {
     await signInAs('ada@example.test');
@@ -68,8 +79,7 @@ describe('Staying signed in', () => {
 
   it('gets a new Auth Token once and retries, when a request finds the Auth Token expired', async () => {
     await signInAs('ada@example.test');
-    // The Start screen loads the history first; let it, before time passes.
-    await allRequestsAnswered();
+    await startScreenLoaded();
 
     // No Room Token was requested before Bắt đầu, so its request is the first
     // to find the Auth Token expired.
@@ -86,8 +96,7 @@ describe('Staying signed in', () => {
 
   it('sends the User to sign-in when the Auth Token has expired and the refresh cookie no longer works', async () => {
     await signInAs('ada@example.test');
-    // The Start screen loads the history first; let it, before time passes.
-    await allRequestsAnswered();
+    await startScreenLoaded();
     const refreshesBefore = refreshesRequested();
 
     travelForward(8 * ONE_DAY);
