@@ -155,7 +155,16 @@ jobs:
       - run: vercel pull --yes --environment=production
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Vercel's own builds read `build.env` of vercel.json; `vercel build` does not.
+      - name: Take the build settings from vercel.json
+        run: |
+          jq --raw-output '.build.env | to_entries[] | "\(.key)=\(.value)"' \
+            apps/frontend/vercel.json >> "$GITHUB_ENV"
       - run: vercel build --prod
+      # Without this setting nobody new could register: the form hides the field.
+      - name: The build asks for the invite code
+        run: |
+          grep --recursive --quiet 'VITE_INVITE_REQUIRED:.true' .vercel/output/static/assets
       - run: vercel deploy --prebuilt --prod
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
