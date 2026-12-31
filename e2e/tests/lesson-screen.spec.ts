@@ -314,6 +314,9 @@ test('the aura stays still when the browser draws WebGL in software, even with m
 // load has dropped before the next Agent dispatch.
 test('the aura moves when motion is allowed', async ({ page }) => {
   await pretendToHaveAGpu(page);
+  // With a GPU, the 3D tutor takes the Aura's place once it has loaded. It never
+  // loads here, so every screenshot below is of the Aura.
+  await page.route('**/avatars/*.glb', (route) => route.abort());
   // The Agent joins while the Aura is still, so the moving one cannot delay
   // its dispatch.
   const roomName = await startConversation(page);
