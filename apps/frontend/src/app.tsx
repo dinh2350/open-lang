@@ -49,7 +49,9 @@ function ConversationRoute({
     <ConversationPage
       room={room}
       agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
-      lesson={lesson}
+      lesson={
+        lesson && { ...lesson, onlyMissing: query.get('only') === 'missing' }
+      }
       isLessonLoading={isLoading}
       onEnded={(roomName) => {
         void navigate(`/conversations/${roomName}`);

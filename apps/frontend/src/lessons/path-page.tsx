@@ -4,7 +4,6 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
@@ -22,22 +21,24 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { DoneIcon } from '@/icons';
 import { Page } from '@/layout/page';
-import { doneText } from './done-text';
+import { countLessons, countText } from './lesson-count';
+import { LessonsBar } from './lessons-bar';
 import { MyLessons } from './my-lessons';
 import { PathQuestions } from './path-questions';
+import { PracticeLeft } from './practice-left';
 import { useLearningPath } from './use-learning-path';
-import {
-  type LessonHistory,
-  type SaidSoFar,
-  useLessonHistory,
-} from './use-lesson-history';
+import { type LessonHistory, useLessonHistory } from './use-lesson-history';
 import { useNextLesson } from './use-next-lesson';
 import './path-page.css';
 
+/** When a lesson counts as learned, and when as mastered. */
+const WHEN_REACHED =
+  'Học đủ 3 phút là "Đã học". Tự nói được phần lớn câu mẫu, không phải lặp lại ngay sau gia sư, là "Thành thạo".';
+
 /**
  * The paths to choose from, the stages of the one the Member follows, then the
- * lessons beside the paths. Any lesson can be opened; one the Member said enough
- * of on their own is marked done.
+ * lessons beside the paths. Any lesson can be opened; each says
+ * whether the Member has learned or mastered it.
  */
 export function PathPage() {
   const { path, choose, hasSaveFailed } = useLearningPath();
@@ -49,7 +50,7 @@ export function PathPage() {
   return (
     <Page
       title="Lộ trình"
-      intro="Mỗi lộ trình đi từ dễ đến khó. Bài nào cũng mở sẵn. Bài xong khi bạn tự nói được phần lớn câu mẫu, không phải lặp lại ngay sau gia sư. Bài nhập vai xong sau 3 phút nói."
+      intro={`Mỗi lộ trình đi từ dễ đến khó. Bài nào cũng mở sẵn. ${WHEN_REACHED}`}
     >
       {next !== undefined && (
         <Link href={`/?lesson=${next.id}`} className="path-next">
@@ -267,7 +268,7 @@ function Topics({
   return <div className="topics">{list}</div>;
 }
 
-/** How many of the lessons are done, as a bar and in words. */
+/** How many of the lessons are learned, as a bar and in words. */
 function DoneCount({
   title,
   lessons,
@@ -277,19 +278,12 @@ function DoneCount({
   readonly lessons: readonly Lesson[];
   readonly history: LessonHistory;
 }) {
-  const doneCount = lessons.filter(({ id }) => history.done.has(id)).length;
-  const skipped = lessons.filter(({ id }) => history.skipped.has(id)).length;
+  const count = countLessons(lessons, history);
   return (
     <Stack gap={1} width="100%" maxWidth="18rem">
-      <ProgressBar
-        label={`Tiến độ ${title}`}
-        isLabelHidden
-        variant="success"
-        value={doneCount + skipped}
-        max={lessons.length}
-      />
+      <LessonsBar title={title} count={count} />
       <Text as="p" type="supporting" color="secondary">
-        {doneText(doneCount, skipped, lessons.length)}
+        {countText(count)}
       </Text>
     </Stack>
   );
@@ -338,17 +332,15 @@ function Topic({
             <LessonRow
               key={lesson.id}
               lesson={lesson}
-              isDone={history.done.has(lesson.id)}
-              isSkipped={history.skipped.has(lesson.id)}
+              history={history}
               isNext={lesson.id === nextId}
-              saidSoFar={history.saidSoFar(lesson.id)}
             />
           ))}
         </ol>
         {topicTest !== undefined && (
           <HStack gap={2} align="center" wrap="wrap" className="topic-test">
             <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
-            {history.done.has(topicTest.id) ? (
+            {history.mastered.has(topicTest.id) ? (
               <Badge variant="success" label="Đã kiểm tra" />
             ) : (
               <Text as="p" type="supporting" color="secondary">
@@ -368,52 +360,74 @@ function Topic({
 }
 
 /** Where a lesson is on the rail. */
-function placeOf(isDone: boolean, isNext: boolean): 'done' | 'next' | 'later' {
-  if (isDone) return 'done';
+function placeOf(
+  isPassed: boolean,
+  isNext: boolean,
+): 'done' | 'next' | 'later' {
+  if (isPassed) return 'done';
   return isNext ? 'next' : 'later';
+}
+
+/** How far the Member is with the lesson, the furthest only. */
+function StandingBadge({
+  lessonId,
+  history,
+}: {
+  readonly lessonId: string;
+  readonly history: LessonHistory;
+}) {
+  if (history.mastered.has(lessonId)) {
+    return <Badge variant="success" label="Thành thạo" />;
+  }
+  if (history.learned.has(lessonId)) {
+    return <Badge variant="info" label="Đã học" />;
+  }
+  // The Member passed the test of its topic instead.
+  return history.skipped.has(lessonId) ? (
+    <Badge variant="info" label="Học vượt" />
+  ) : null;
 }
 
 function LessonRow({
   lesson,
-  isDone,
-  isSkipped,
+  history,
   isNext,
-  saidSoFar,
 }: {
   readonly lesson: Lesson;
-  readonly isDone: boolean;
-  /** The Member passed the test of its topic instead. */
-  readonly isSkipped: boolean;
+  readonly history: LessonHistory;
   readonly isNext: boolean;
-  readonly saidSoFar: SaidSoFar | undefined;
 }) {
   const titleId = useId();
+  const isPassed = history.passed.has(lesson.id);
+  const saidSoFar = history.saidSoFar(lesson.id);
   return (
     <li
       className="rail-lesson"
-      data-place={placeOf(isDone || isSkipped, isNext)}
+      data-place={placeOf(isPassed, isNext)}
       aria-labelledby={titleId}
     >
       <span className="rail-dot">
-        {(isDone || isSkipped) && <Icon icon={DoneIcon} size="sm" />}
+        {isPassed && <Icon icon={DoneIcon} size="sm" />}
       </span>
       <div className="rail-text">
         <HStack gap={2} align="center" wrap="wrap">
           <Heading level={4} id={titleId}>
             {lesson.title}
           </Heading>
-          {isDone && <Badge variant="success" label="Đã xong" />}
-          {isSkipped && <Badge variant="info" label="Học vượt" />}
+          <StandingBadge lessonId={lesson.id} history={history} />
           {isNext && <Badge variant="info" label="Bài tiếp theo" />}
         </HStack>
         <Text as="p" color="secondary">
           {lesson.goal}
         </Text>
-        {saidSoFar !== undefined && (
-          <Text as="p" type="supporting">
-            {`Đã tự nói ${String(saidSoFar.said)}/${String(saidSoFar.of)} câu`}
-          </Text>
-        )}
+        <HStack gap={3} align="center" wrap="wrap">
+          {saidSoFar !== undefined && (
+            <Text as="p" type="supporting">
+              {`Đã tự nói ${String(saidSoFar.said)}/${String(saidSoFar.of)} câu`}
+            </Text>
+          )}
+          <PracticeLeft lessonId={lesson.id} left={history.leftOf(lesson.id)} />
+        </HStack>
       </div>
       <Link href={`/?lesson=${lesson.id}`} className="tile-action">
         Học bài này

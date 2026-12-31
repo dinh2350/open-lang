@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp, signInAs, PASSWORD } from './app';
 import { browserIsSignedInAs } from './auth-backend';
-import { roomTokenLessons } from './backend';
+import { roomTokenChoices, roomTokenLessons } from './backend';
 import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { createUnconnectedRoom } from './unconnected-room';
 import { startButton } from './start-button';
@@ -46,7 +46,7 @@ describe('The office path', () => {
     ]);
   });
 
-  it('counts the lessons done in a stage', async () => {
+  it('counts the lessons learned and mastered in a stage', async () => {
     didLessons(['greetings-first-meeting']);
 
     openPath();
@@ -54,7 +54,9 @@ describe('The office path', () => {
     const stage = await screen.findByRole('region', {
       name: 'Chặng 1: Nền tảng',
     });
-    expect(await within(stage).findByText('1/18 bài đã xong')).toBeVisible();
+    expect(
+      await within(stage).findByText('1/18 bài đã học · 1 thành thạo'),
+    ).toBeVisible();
   });
 
   it('opens every topic of a stage', async () => {
@@ -101,75 +103,125 @@ describe('Lộ trình page', () => {
       screen.getByRole('region', { name: 'Nhắn tin công việc' }),
     ).toBeVisible();
     expect(screen.getByRole('region', { name: 'Trò chuyện' })).toBeVisible();
-    expect(screen.queryByText('Đã xong')).toBeNull();
+    expect(screen.queryByText('Thành thạo')).toBeNull();
+    expect(within(screen.getByRole('main')).queryByText('Đã học')).toBeNull();
   });
 
-  it('marks a lesson done once the Member said enough of it alone', async () => {
+  it('marks a lesson mastered once the Member said enough of it alone', async () => {
     didLessons([first.id]);
 
     openPath();
 
     expect(
-      await within(await shownCard(first.title)).findByText('Đã xong'),
+      await within(await shownCard(first.title)).findByText('Thành thạo'),
     ).toBeVisible();
-    expect(screen.getAllByText('Đã xong')).toHaveLength(1);
+    expect(screen.getAllByText('Thành thạo')).toHaveLength(1);
+    expect(within(screen.getByRole('main')).queryByText('Đã học')).toBeNull();
   });
 
-  it('does not mark a long lesson done, and shows how far it is', async () => {
-    hadLessons([first.id]);
+  it('marks a long lesson learned, not mastered, and shows how far it is', async () => {
+    hadLessons([first.id], 1);
+
+    openPath();
+
+    const row = await shownCard(first.title);
+    expect(await within(row).findByText('Đã học')).toBeVisible();
+    expect(
+      within(row).getByText(
+        `Đã tự nói 1/${String(first.sentences.length)} câu`,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText('Thành thạo')).toBeNull();
+  });
+
+  it('does not mark a lesson learned that was cut short', async () => {
     saidAloneOf({ [first.id]: 1 });
 
     openPath();
 
+    const row = await shownCard(first.title);
+    await within(row).findByText(/^Đã tự nói 1/);
+    expect(within(screen.getByRole('main')).queryByText('Đã học')).toBeNull();
+  });
+
+  it('marks a role play learned, with no sentences to say', async () => {
+    const [rolePlay] = LESSONS.filter(({ role }) => role !== undefined);
+    hadLessons([rolePlay.id]);
+
+    openPath();
+
+    const row = await shownCard(rolePlay.title);
+    expect(await within(row).findByText('Đã học')).toBeVisible();
+    expect(within(row).queryByText(/^Đã tự nói/)).toBeNull();
+    expect(within(row).queryByRole('link', { name: /^Học nốt/ })).toBeNull();
+  });
+
+  it('starts a practice of only the sentences left', async () => {
+    hadLessons([first.id], 1);
+    openPath();
+
+    const left = String(first.sentences.length - 1);
+    await userEvent.click(
+      await within(await shownCard(first.title)).findByRole('link', {
+        name: `Học nốt ${left} câu còn thiếu`,
+      }),
+    );
+    expect(await screen.findByText(`Học nốt: ${first.title}`)).toBeVisible();
     expect(
-      await within(await shownCard(first.title)).findByText(
-        `Đã tự nói 1/${String(first.sentences.length)} câu`,
+      await screen.findByText(`Còn ${left} câu bạn chưa tự nói được.`),
+    ).toBeVisible();
+    await userEvent.click(await startButton());
+
+    await vi.waitFor(() => {
+      expect(roomTokenLessons()).toEqual([first.id]);
+    });
+    expect(roomTokenChoices()).toEqual(['missing']);
+  });
+
+  it('offers no practice of a lesson not begun, or mastered', async () => {
+    didLessons([first.id]);
+    openPath();
+
+    await within(await shownCard(first.title)).findByText('Thành thạo');
+    expect(screen.queryByRole('link', { name: /^Học nốt/ })).toBeNull();
+  });
+
+  it('says when a lesson counts as learned and as mastered', async () => {
+    openPath();
+
+    expect(
+      await screen.findByText(/Học đủ 3 phút là "Đã học".* là "Thành thạo"/),
+    ).toBeVisible();
+  });
+
+  it('counts the lessons learned in each topic', async () => {
+    hadLessons([first.id]);
+
+    openPath();
+
+    const meetings = await screen.findByRole('region', { name: 'Họp' });
+    expect(await within(meetings).findByText('1/4 bài đã học')).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: 'Trò chuyện' })).getByText(
+        '0/4 bài đã học',
       ),
     ).toBeVisible();
-    expect(screen.queryByText('Đã xong')).toBeNull();
   });
 
-  it('marks a role play done after three minutes of it', async () => {
-    const [rolePlay] = LESSONS.filter(({ role }) => role !== undefined);
-    hadLessons([rolePlay.id], 180);
-
-    openPath();
-
-    expect(
-      await within(await shownCard(rolePlay.title)).findByText('Đã xong'),
-    ).toBeVisible();
-  });
-
-  it('does not mark a role play done that was cut short', async () => {
-    const [rolePlay] = LESSONS.filter(({ role }) => role !== undefined);
-    hadLessons([rolePlay.id], 179);
-
-    openPath();
-
-    await card(rolePlay.title);
-    expect(screen.queryByText('Đã xong')).toBeNull();
-  });
-
-  it('says when a lesson counts as done', async () => {
-    openPath();
-
-    expect(
-      await screen.findByText(/Bài xong khi bạn tự nói được phần lớn câu mẫu/),
-    ).toBeVisible();
-  });
-
-  it('counts the lessons done in each topic', async () => {
+  it('shows how much is mastered within how much is learned', async () => {
     didLessons([first.id]);
 
     openPath();
 
     const meetings = await screen.findByRole('region', { name: 'Họp' });
-    expect(await within(meetings).findByText('1/4 bài đã xong')).toBeVisible();
-    expect(
-      within(screen.getByRole('region', { name: 'Trò chuyện' })).getByText(
-        '0/4 bài đã xong',
-      ),
-    ).toBeVisible();
+    await within(meetings).findByText('1/4 bài đã học · 1 thành thạo');
+    expect(within(meetings).getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '1',
+    );
+    expect(within(meetings).getByTestId('mastered-part')).toHaveStyle({
+      width: '25%',
+    });
   });
 
   it('opens any lesson of the path, the last one too, and starts it', async () => {
@@ -257,7 +309,7 @@ describe('Lộ trình page', () => {
     ).toHaveAttribute('href', '/?lesson=greetings-first-day');
   });
 
-  it('skips a topic whose test the Member passed, without calling it done', async () => {
+  it('skips a topic whose test the Member passed, without calling it learned', async () => {
     didLessons(['test-greetings']);
     openPath();
 
@@ -265,11 +317,11 @@ describe('Lộ trình page', () => {
       name: 'Chào hỏi, giới thiệu',
     });
     expect(
-      await within(greetings).findByText('0/3 bài đã xong · 3 bài học vượt'),
+      await within(greetings).findByText('0/3 bài đã học · 3 bài học vượt'),
     ).toBeVisible();
     await userEvent.click(within(greetings).getByRole('heading', { level: 3 }));
     expect(within(greetings).getAllByText('Học vượt')).toHaveLength(3);
-    expect(within(greetings).queryByText('Đã xong')).toBeNull();
+    expect(within(greetings).queryByText('Đã học')).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Học tiếp: Hỏi về công việc' }),
     ).toBeVisible();

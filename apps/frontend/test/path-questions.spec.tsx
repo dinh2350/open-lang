@@ -157,7 +157,9 @@ describe('Changing the path', () => {
     expect(within(office).getByText('Đang học')).toBeVisible();
     expect(within(office).queryByRole('button')).toBeNull();
     const beginner = await path('Bắt đầu lại từ đầu');
-    expect(await within(beginner).findByText('1/60 bài đã xong')).toBeVisible();
+    expect(
+      await within(beginner).findByText('1/60 bài đã học · 1 thành thạo'),
+    ).toBeVisible();
 
     await userEvent.click(
       within(beginner).getByRole('button', { name: switchTo }),
@@ -166,7 +168,9 @@ describe('Changing the path', () => {
     const stage = await screen.findByRole('region', {
       name: 'Chặng 1: Những câu đầu tiên',
     });
-    expect(within(stage).getByText('1/15 bài đã xong')).toBeVisible();
+    expect(
+      within(stage).getByText('1/15 bài đã học · 1 thành thạo'),
+    ).toBeVisible();
     expect(within(beginner).getByText('Đang học')).toBeVisible();
     expect(settingsSaved()).toEqual([{ learningPath: 'beginner' }]);
   });
@@ -220,7 +224,7 @@ describe('Changing the path', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'Bạn đã xong lộ trình. Chọn lộ trình tiếp theo',
+        name: 'Bạn đã học hết lộ trình. Chọn lộ trình tiếp theo',
       }),
     ).toHaveAttribute('href', '/lessons');
   });

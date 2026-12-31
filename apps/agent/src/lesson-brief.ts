@@ -25,6 +25,14 @@ const STAGE_LINES: Readonly<Record<Stage, string>> = {
 const stageOf = (lesson: Lesson | LessonContent): Stage | undefined =>
   'stage' in lesson ? lesson.stage : undefined;
 
+/** How the User says a sentence from its meaning, one at a time. */
+const FROM_MEANING_LINES: readonly string[] = [
+  'For each, describe in Vietnamese a situation that calls for it, and let the User say it in English.',
+  'Never say the English before the User has tried.',
+  // The app counts only the sentence itself, so praise alone would mislead.
+  'When the User says it another correct way, say that it works, then ask for the sentence of the lesson, giving only its first word.',
+];
+
 /** The test that ends a topic: what the User can say without being told. */
 function testInstructions({ title, sentences }: Lesson): string[] {
   return [
@@ -32,11 +40,27 @@ function testInstructions({ title, sentences }: Lesson): string[] {
     'This is a test of the topic, not a lesson.',
     'After your opening line, say in Vietnamese that this is the test, and start.',
     'Pick eight of the sentences below, one at a time.',
-    'For each, describe in Vietnamese a situation that calls for it, and let the User say it in English.',
-    'Never say the English before the User has tried.',
-    'Accept another correct way of saying it.',
+    ...FROM_MEANING_LINES,
     'After each answer, say in one sentence whether it works, then go on.',
     'After the eighth, tell the User in Vietnamese which sentences to practise again.',
+    ...sentences.map(({ english, meaning }) => `- ${english} = ${meaning}`),
+  ];
+}
+
+/** A short practice of the sentences the User has not said alone yet. */
+function practiceInstructions(
+  { title }: Lesson | LessonContent,
+  sentences: Lesson['sentences'],
+): string[] {
+  return [
+    `The User opened a short practice of the lesson "${title}".`,
+    'Practise only the sentences below: the User has not said them on their own yet.',
+    'After your opening line, say in Vietnamese that you practise what is left of the lesson, and start.',
+    'Take the sentences one at a time.',
+    ...FROM_MEANING_LINES,
+    'When the User misses it twice, say the sentence, have them repeat it, and go on.',
+    'After the last one, ask again for each they missed, from its situation, without saying it first.',
+    'Then tell the User in Vietnamese which sentences they can say now, and end the practice.',
     ...sentences.map(({ english, meaning }) => `- ${english} = ${meaning}`),
   ];
 }
@@ -69,17 +93,25 @@ const isRolePlay = (
 /**
  * The lines that have the tutor give one lesson of the path. The lesson comes
  * from the catalog in the app, never from the job's metadata, which only names
- * it. None without a lesson.
+ * it, and may name the only sentences of it to practise. None without a lesson.
  */
 export function lessonInstructions(
   lesson: Lesson | LessonContent | undefined,
+  onlySentences: readonly string[] = [],
 ): string[] {
   if (lesson === undefined) return [];
   const stage = stageOf(lesson);
-  if (stage === undefined) return kindInstructions(lesson);
+  const toPractise = lesson.sentences.filter(({ english }) =>
+    onlySentences.includes(english),
+  );
+  const lines =
+    toPractise.length > 0
+      ? practiceInstructions(lesson, toPractise)
+      : kindInstructions(lesson);
+  if (stage === undefined) return lines;
   return [
     STAGE_LINES[stage],
-    ...kindInstructions(lesson),
+    ...lines,
     "When a sentence has a person's name, have the User say their own.",
   ];
 }

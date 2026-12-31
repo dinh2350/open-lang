@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Lesson,
-  isLessonDone,
+  isLessonMastered,
   LESSONS,
   saidAlone,
+  sentencesLeft,
   sentencesToSay,
   TOPIC_TESTS,
 } from '../src/index.ts';
@@ -63,7 +64,9 @@ const lessonWith = (count: number): Lesson => ({
 const saidOf = (lesson: Lesson, count: number) =>
   lesson.sentences.slice(0, count).map(({ english }) => english);
 
-describe('isLessonDone', () => {
+const rolePlay = LESSONS.find(({ role }) => role !== undefined);
+
+describe('isLessonMastered', () => {
   it.each([
     [3, 2],
     [4, 3],
@@ -73,26 +76,41 @@ describe('isLessonDone', () => {
     const lesson = lessonWith(sentences);
 
     expect(sentencesToSay(lesson)).toBe(enough);
-    expect(isLessonDone(lesson, saidOf(lesson, enough), false)).toBe(true);
-    expect(isLessonDone(lesson, saidOf(lesson, enough - 1), true)).toBe(false);
+    expect(isLessonMastered(lesson, saidOf(lesson, enough))).toBe(true);
+    expect(isLessonMastered(lesson, saidOf(lesson, enough - 1))).toBe(false);
   });
 
   it('wants six in the test of a topic, which asks for eight', () => {
     expect(sentencesToSay(TOPIC_TESTS[0])).toBe(6);
   });
 
-  it('goes by the time spent on a role play, whose sentences only help', () => {
-    const rolePlay = LESSONS.find(({ role }) => role !== undefined);
+  it('is never so of a role play, whose sentences only help', () => {
     if (rolePlay === undefined) throw new Error('No role play.');
 
     expect(sentencesToSay(rolePlay)).toBeNull();
-    expect(isLessonDone(rolePlay, [], true)).toBe(true);
-    expect(isLessonDone(rolePlay, saidOf(rolePlay, 3), false)).toBe(false);
+    expect(isLessonMastered(rolePlay, saidOf(rolePlay, 4))).toBe(false);
   });
 
   it('ignores a sentence the lesson does not have', () => {
-    const lesson = lessonWith(3);
+    expect(isLessonMastered(lessonWith(3), ['Other.', 'Another.'])).toBe(false);
+  });
+});
 
-    expect(isLessonDone(lesson, ['Other.', 'Another.'], true)).toBe(false);
+describe('sentencesLeft', () => {
+  it('are the ones not said alone yet, in the order of the lesson', () => {
+    const lesson = lessonWith(4);
+
+    expect(
+      sentencesLeft(lesson, ['Sentence 2.', 'Sentence 0.']).map(
+        ({ english }) => english,
+      ),
+    ).toEqual(['Sentence 1.', 'Sentence 3.']);
+  });
+
+  it('are none of a role play or a topic test', () => {
+    if (rolePlay === undefined) throw new Error('No role play.');
+
+    expect(sentencesLeft(rolePlay, [])).toEqual([]);
+    expect(sentencesLeft(TOPIC_TESTS[0], [])).toEqual([]);
   });
 });

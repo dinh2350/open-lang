@@ -204,11 +204,19 @@ describe('StartPanel', () => {
 
   it('shows how far the path is', () => {
     renderStartPanel({
-      pathProgress: { title: 'Tiếng Anh văn phòng', done: 3, of: 72 },
+      pathProgress: {
+        title: 'Tiếng Anh văn phòng',
+        learned: 3,
+        mastered: 1,
+        skipped: 2,
+        of: 72,
+      },
     });
 
     const path = screen.getByRole('region', { name: 'Tiếng Anh văn phòng' });
-    expect(within(path).getByText('3/72 bài đã xong')).toBeVisible();
+    expect(
+      within(path).getByText('3/72 bài đã học · 1 thành thạo · 2 bài học vượt'),
+    ).toBeVisible();
     expect(
       within(path).getByRole('link', { name: 'Xem tất cả bài' }),
     ).toHaveAttribute('href', '/lessons');

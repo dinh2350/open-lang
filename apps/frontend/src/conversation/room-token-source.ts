@@ -15,16 +15,26 @@ import type { AuthorizedFetch } from '@/auth/auth-context';
  */
 export function createRoomTokenSource(
   authorizedFetch: AuthorizedFetch,
-  mode: LessonMode = 'lesson',
-  lessonId?: string,
-  character?: CharacterId,
+  {
+    mode,
+    lessonId,
+    onlyMissing = false,
+    character,
+  }: {
+    readonly mode: LessonMode;
+    readonly lessonId?: string;
+    /** Only the sentences of the lesson the User has not said alone yet. */
+    readonly onlyMissing?: boolean;
+    readonly character: CharacterId;
+  },
 ) {
   const query = new URLSearchParams({
     ...(mode !== 'lesson' && { mode }),
     ...(lessonId !== undefined && { lessonId }),
-    ...(character !== undefined && { character }),
+    ...(onlyMissing && { only: 'missing' }),
+    character,
   }).toString();
-  const path = query === '' ? '/api/token' : `/api/token?${query}`;
+  const path = `/api/token?${query}`;
   let issued: Awaited<ReturnType<typeof requestRoomToken>> | undefined;
   return TokenSource.custom(async () => {
     issued ??= await requestRoomToken(authorizedFetch, path);

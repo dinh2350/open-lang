@@ -71,7 +71,7 @@ test('a lesson of the path is named to the tutor and ticked after it', async ({
   await page.getByRole('link', { name: 'Lộ trình' }).click();
 
   await expect(
-    (await shownLesson(page, LESSON)).getByText('Đã xong', { exact: true }),
+    (await shownLesson(page, LESSON)).getByText('Thành thạo', { exact: true }),
   ).toBeVisible();
   await saveScreen(page, 'path');
 });

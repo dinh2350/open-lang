@@ -43,6 +43,8 @@ interface StartPanelProps {
   readonly next?: NextLesson;
   /** How much of the lesson Bắt đầu starts the Member said alone already. */
   readonly saidSoFar?: SaidSoFar;
+  /** How many of its sentences are left, when it is a practice of those. */
+  readonly left?: number;
   /** Which lesson Bắt đầu starts is not known yet. */
   readonly isLoading?: boolean;
   /** Called each time the Member asks for a Conversation of a kind. */
@@ -77,6 +79,7 @@ export function StartPanel({
   lesson,
   next,
   saidSoFar,
+  left,
   questions = false,
   hasPathSaveFailed = false,
   isLoading = false,
@@ -120,6 +123,7 @@ export function StartPanel({
               isOpened={lesson !== undefined}
               isLoading={isLoading}
               saidSoFar={saidSoFar}
+              left={left}
             />
             <Starts
               canReview={canReview}
@@ -142,7 +146,7 @@ export function StartPanel({
         )}
         {lesson === undefined && next === 'all-done' && (
           <Link href="/lessons" className="start-next">
-            Bạn đã xong lộ trình. Chọn lộ trình tiếp theo
+            Bạn đã học hết lộ trình. Chọn lộ trình tiếp theo
           </Link>
         )}
         <div className="start-tile start-tutors">
@@ -171,12 +175,14 @@ function LessonToStart({
   isOpened,
   isLoading,
   saidSoFar,
+  left,
 }: {
   readonly lesson: ChosenLesson | undefined;
   /** The Member opened it, rather than it being the next one. */
   readonly isOpened: boolean;
   readonly isLoading: boolean;
   readonly saidSoFar: SaidSoFar | undefined;
+  readonly left: number | undefined;
 }) {
   if (lesson === undefined) {
     return (
@@ -185,6 +191,16 @@ function LessonToStart({
           ? 'Đang tìm bài tiếp theo…'
           : 'Bấm Bắt đầu, rồi nói điều bạn cần: một từ, một câu, hay cả đoạn.'}
       </p>
+    );
+  }
+  if (lesson.onlyMissing === true) {
+    return (
+      <>
+        <p className="start-title">{`Học nốt: ${lesson.title}`}</p>
+        <p className="start-goal">
+          {`Còn ${String(left)} câu bạn chưa tự nói được.`}
+        </p>
+      </>
     );
   }
   return (

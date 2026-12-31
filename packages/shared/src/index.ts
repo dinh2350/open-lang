@@ -198,12 +198,14 @@ export {
   type ChatRequest,
 } from './chat.ts';
 export {
-  isLessonDone,
+  isLessonMastered,
+  LESSON_SECONDS,
   type LessonProgress,
   type LessonProgressList,
   lessonProgressListSchema,
   lessonProgressSchema,
   saidAlone,
+  sentencesLeft,
   sentencesToSay,
 } from './lesson-progress.ts';
 export {

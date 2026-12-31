@@ -32,6 +32,9 @@ const lessonIdSchema = z.union([
   z.string().regex(USER_LESSON_ID),
 ]);
 
+/** Only the sentences of the lesson the User has not said alone yet. */
+const onlySchema = z.literal('missing');
+
 @Controller('token')
 export class RoomTokenController {
   constructor(private readonly roomTokens: RoomTokenService) {}
@@ -40,7 +43,7 @@ export class RoomTokenController {
    * LiveKit's standard token endpoint, called by the frontend's token source
    * with the Auth Token of a signed-in User. The body must have the standard
    * request shape, but no field of it is read: the backend chooses them all.
-   * The `mode`, `lessonId` and `character` queries are the User's choices,
+   * The `mode`, `lessonId`, `only` and `character` queries are the User's choices,
    * each of a fixed set of values. Without a `character`, it is the one saved.
    */
   @Post()
@@ -52,7 +55,13 @@ export class RoomTokenController {
     @Query('lessonId', { schema: lessonIdSchema.optional() }) lessonId?: string,
     @Query('character', { schema: characterIdSchema.optional() })
     character?: CharacterId,
+    @Query('only', { schema: onlySchema.optional() }) only?: 'missing',
   ): Promise<RoomTokenResponse> {
-    return this.roomTokens.issueRoomToken(user, mode, lessonId, character);
+    return this.roomTokens.issueRoomToken(user, {
+      mode,
+      lessonId,
+      character,
+      onlyMissing: only === 'missing',
+    });
   }
 }

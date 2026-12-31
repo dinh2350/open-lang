@@ -1,6 +1,7 @@
 import {
   type AuthResponse,
   learnerBriefSchema,
+  lessonById,
   roomTokenResponseSchema,
   type RoomTokenRequest,
 } from '@open-lang/shared';
@@ -379,6 +380,66 @@ describe('POST /api/token (Room Token endpoint)', () => {
     });
     const stored = await prisma.conversation.findFirstOrThrow();
     expect(stored.lessonId).toBe('meetings-progress');
+  });
+
+  /** The User said these in an earlier sitting of the lesson. */
+  async function saidBefore(lessonId: string, texts: readonly string[]) {
+    await prisma.conversation.create({
+      data: {
+        userId: signedIn.user.id,
+        roomName: 'earlier-room',
+        lessonId,
+        turns: {
+          create: texts.map((text, index) => ({
+            itemId: String(index),
+            role: 'user' as const,
+            text,
+            startedAt: day(0),
+          })),
+        },
+      },
+    });
+  }
+
+  const briefFrom = async (query: string) => {
+    const response = await lessonRequest(query);
+    expect(response.status).toBe(201);
+    const { participant_token } = roomTokenResponseSchema.parse(response.body);
+    return briefOf(await verifier.verify(participant_token));
+  };
+
+  it('tells the Agent which sentences of the lesson are left to say', async () => {
+    const [first, ...left] = (
+      lessonById('meetings-progress')?.sentences ?? []
+    ).map(({ english }) => english);
+    await saidBefore('meetings-progress', [first]);
+
+    expect(
+      await briefFrom('lessonId=meetings-progress&only=missing'),
+    ).toMatchObject({ lessonId: 'meetings-progress', onlySentences: left });
+    expect(await briefFrom('lessonId=meetings-progress')).not.toHaveProperty(
+      'onlySentences',
+    );
+  });
+
+  it('gives the whole lesson when no sentence of it is left', async () => {
+    const said = (lessonById('meetings-progress')?.sentences ?? []).map(
+      ({ english }) => english,
+    );
+    await saidBefore('meetings-progress', said);
+
+    expect(
+      await briefFrom('lessonId=meetings-progress&only=missing'),
+    ).not.toHaveProperty('onlySentences');
+  });
+
+  it('rejects another choice of sentences', async () => {
+    const response = await lessonRequest(
+      'lessonId=meetings-progress&only=mine',
+    );
+
+    expect(response.status).toBe(400);
+    expect(await storedConversations()).toBe(0);
   });
 
   it('rejects a lesson the catalog does not have', async () => {

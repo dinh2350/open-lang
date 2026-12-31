@@ -20,28 +20,50 @@ enum Role {
 }
 
 model User {
-  id            String         @id @default(uuid(7)) @db.Uuid
+  id            String            @id @default(uuid(7)) @db.Uuid
   /// Stored lowercase, so it is unique whatever case the User types.
-  email         String         @unique
+  email         String            @unique
   /// argon2id hash; the password itself is never stored.
   passwordHash  String
-  role          Role           @default(member)
+  role          Role              @default(member)
   /// A Locked User can't sign in or call the backend (GLOSSARY.md).
-  locked        Boolean        @default(false)
+  locked        Boolean           @default(false)
   /// Who teaches the User: the id of a character of `@open-lang/shared`.
-  character     String         @default("maya")
+  character     String            @default("maya")
   /// The learning path the User follows, by its id in `@open-lang/shared`;
   /// null until they choose one.
   learningPath  String?
   /// How well the User says they speak; null until they say.
   selfLevel     String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
   refreshTokens RefreshToken[]
   conversations Conversation[]
   learnerItems  LearnerItem[]
   lessons       UserLesson[]
   mistakes      Mistake[]
+  milestones    LessonMilestone[]
+}
+
+/// How far a User got with a lesson: had it long enough, or said enough of its
+/// sentences alone.
+enum MilestoneKind {
+  learned
+  mastered
+}
+
+/// What a User reached in a lesson of the catalog. It is kept apart from the
+/// Conversations, so it stays when a sentence or the rule changes.
+model LessonMilestone {
+  userId    String        @db.Uuid
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The lesson, by its id in `@open-lang/shared`.
+  lessonId  String
+  kind      MilestoneKind
+  /// When the Conversation that reached it began.
+  reachedAt DateTime
+
+  @@id([userId, lessonId, kind])
 }
 
 /// A lesson a model wrote for the User, kept to be learned when they like.

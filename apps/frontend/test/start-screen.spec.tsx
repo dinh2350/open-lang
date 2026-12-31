@@ -1,17 +1,23 @@
-import { type Lesson, LESSONS } from '@open-lang/shared';
+import { LESSONS } from '@open-lang/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { ConversationPage } from '@/conversation/conversation-page';
-import { backend, roomTokenLessons, roomTokenModes } from './backend';
+import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
+import {
+  backend,
+  roomTokenChoices,
+  roomTokenLessons,
+  roomTokenModes,
+} from './backend';
 import { summaryOf } from './conversations-backend';
 import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { withQueryClient } from './query-client';
 import { createUnconnectedRoom } from './unconnected-room';
 import { startButton } from './start-button';
 
-function renderPage(lesson?: Lesson) {
+function renderPage(lesson?: ChosenLesson) {
   render(
     withQueryClient(
       <ConversationPage
@@ -63,7 +69,7 @@ function scored(score: number): void {
 describe('The next lesson on the Start screen', () => {
   const nextTitle = () => screen.findByText(/^Bài tiếp theo/);
 
-  it('is the first one not done', async () => {
+  it('is the first one not learned', async () => {
     didLessons(['greetings-first-meeting']);
     renderPage();
 
@@ -75,8 +81,7 @@ describe('The next lesson on the Start screen', () => {
     });
   });
 
-  it('stays the same until enough was said alone, and says how far it is', async () => {
-    hadLessons(['greetings-first-meeting']);
+  it('stays the same after a short try, and says how far it is', async () => {
     saidAloneOf({ 'greetings-first-meeting': 1 });
     renderPage();
 
@@ -86,12 +91,8 @@ describe('The next lesson on the Start screen', () => {
     ).toBeVisible();
   });
 
-  it('moves on after three sittings, whatever was said', async () => {
-    hadLessons([
-      'greetings-first-meeting',
-      'greetings-first-meeting',
-      'greetings-first-meeting',
-    ]);
+  it('moves on once the lesson is learned, before it is mastered', async () => {
+    hadLessons(['greetings-first-meeting'], 1);
     renderPage();
 
     expect(await nextTitle()).toHaveTextContent('Ngày đầu đi làm');
@@ -131,22 +132,7 @@ describe('The next lesson on the Start screen', () => {
     expect(await nextTitle()).toHaveTextContent('Gặp lần đầu');
   });
 
-  it('is left out when the history cannot be loaded', async () => {
-    hasDueItem();
-    backend.use(
-      http.get('/api/conversations', () =>
-        HttpResponse.json({}, { status: 500 }),
-      ),
-    );
-    renderPage();
-
-    // The due item shows once the rest of the panel has loaded.
-    await screen.findByRole('button', { name: 'Ôn lại' });
-    expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Bắt đầu' })).toBeEnabled();
-  });
-
-  it('gives way to the path once every lesson is done', async () => {
+  it('gives way to the path once every lesson is learned', async () => {
     didLessons(
       LESSONS.filter(({ stage }) => stage !== undefined).map(({ id }) => id),
     );
@@ -154,7 +140,7 @@ describe('The next lesson on the Start screen', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'Bạn đã xong lộ trình. Chọn lộ trình tiếp theo',
+        name: 'Bạn đã học hết lộ trình. Chọn lộ trình tiếp theo',
       }),
     ).toHaveAttribute('href', '/lessons');
   });
@@ -166,6 +152,36 @@ describe('The next lesson on the Start screen', () => {
     // This shows once the history has loaded.
     await screen.findByText('Mới bắt đầu? Làm bài này trước');
     expect(screen.queryByText(/^Bài tiếp theo/)).toBeNull();
+  });
+});
+
+describe('A practice of what is left of a lesson', () => {
+  const [first] = LESSONS;
+
+  it('is the whole lesson again when nothing is left', async () => {
+    didLessons([first.id]);
+    renderPage({ ...first, onlyMissing: true });
+
+    expect(await screen.findByText(`Bài: ${first.title}`)).toBeVisible();
+    await userEvent.click(await startButton());
+
+    await vi.waitFor(() => {
+      expect(roomTokenLessons()).toEqual([first.id]);
+    });
+    expect(roomTokenChoices()).toEqual([]);
+  });
+
+  it('has no tasks on screen, for the tutor asks for none', async () => {
+    hadLessons([first.id], 1);
+    renderPage({ ...first, onlyMissing: true });
+
+    await screen.findByText(`Học nốt: ${first.title}`);
+    await userEvent.click(await startButton());
+
+    await vi.waitFor(() => {
+      expect(roomTokenChoices()).toEqual(['missing']);
+    });
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 });
 
