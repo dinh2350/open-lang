@@ -23,7 +23,7 @@ import {
   useId,
   useState,
 } from 'react';
-import { NavLink, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Icon } from '@astryxdesign/core/Icon';
 import {
   InterpretIcon,
@@ -34,8 +34,8 @@ import {
 } from '@/icons';
 import { Page } from '@/layout/page';
 import { inSentence } from './in-sentence';
+import { MEETING_PAGES } from './meeting-kinds';
 import { useMeetingsApi } from './use-meetings-api';
-import './meeting-views.css';
 import './meetings-page.css';
 
 const timeFormat = new Intl.DateTimeFormat('vi', {
@@ -50,18 +50,14 @@ const INTERPRETER_NOTICES: Record<InterpreterKind, string | undefined> = {
   google: undefined,
 };
 
-/** What each kind of Meeting is called, and what it is for. */
+/** What each kind of Meeting is for. */
 const KINDS = {
   interpret: {
-    path: '/meetings',
-    name: 'Phiên dịch',
     intro:
       'Hai bên không chung tiếng? Ai nói thì bấm nút bên mình, app dịch và đọc cho bên kia nghe.',
     past: 'Các lần phiên dịch',
   },
   notes: {
-    path: '/meetings/notes',
-    name: 'Ghi chép',
     intro:
       'Đặt máy trên bàn rồi cứ họp. App lặng lẽ ghi lời, rồi viết tóm tắt và việc cần làm.',
     past: 'Các cuộc họp',
@@ -82,14 +78,11 @@ export function MeetingsPage({ kind }: { readonly kind: MeetingKind }) {
     meetings.data && INTERPRETER_NOTICES[meetings.data.interpreter];
 
   return (
-    <Page title="Họp với khách" intro={KINDS[kind].intro} width="narrow">
-      <nav className="meeting-views meeting-kinds" aria-label="Bạn cần gì?">
-        {Object.values(KINDS).map(({ path, name }) => (
-          <NavLink key={path} to={path} end>
-            {name}
-          </NavLink>
-        ))}
-      </nav>
+    <Page
+      title={MEETING_PAGES[kind].label}
+      intro={KINDS[kind].intro}
+      width="narrow"
+    >
       {notice !== undefined && <Banner status="warning" title={notice} />}
       {meetings.data?.interpreter !== 'off' && (
         <NewMeeting
@@ -146,7 +139,7 @@ function NewMeeting({
       }),
     onSuccess: async (id) => {
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
-      await navigate(`/meetings/${id}`);
+      await navigate(`${MEETING_PAGES[kind].href}/${id}`);
     },
   });
 
@@ -334,7 +327,9 @@ function PastMeetings({
               {`Th ${String(new Date(meeting.createdAt).getMonth() + 1)}`}
             </time>
             <div className="grow meeting-row">
-              <Link href={`/meetings/${meeting.id}`}>{meeting.title}</Link>
+              <Link href={`${MEETING_PAGES[meeting.kind].href}/${meeting.id}`}>
+                {meeting.title}
+              </Link>
               <Text as="p" type="supporting" color="secondary">
                 {`${timeFormat.format(new Date(meeting.createdAt))} · ${meetingLanguage(meeting.language).name}`}
               </Text>

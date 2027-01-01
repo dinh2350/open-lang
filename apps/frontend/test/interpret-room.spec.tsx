@@ -19,7 +19,7 @@ const talk = (overrides = {}) =>
 
 function openRoom(): void {
   browserIsSignedInAs('ada@example.test', PASSWORD);
-  renderApp(`/meetings/${MEETING_ID}`);
+  renderApp(`/interpret/${MEETING_ID}`);
 }
 
 const press = async (name: string) => {

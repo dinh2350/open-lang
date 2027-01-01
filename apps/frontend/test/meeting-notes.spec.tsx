@@ -280,7 +280,7 @@ describe('The notes of a Meeting', () => {
     await user.click(screen.getByRole('button', { name: 'Xoá hẳn' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Họp với khách' }),
+      await screen.findByRole('heading', { level: 1, name: 'Ghi chép' }),
     ).toBeVisible();
     expect(server.state.meeting).toBeUndefined();
   });

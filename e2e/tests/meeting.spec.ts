@@ -14,7 +14,6 @@ const SCREENS = [
 
 async function enterRoom(page: Page): Promise<void> {
   await registerAndOpenStart(page);
-  await page.getByRole('link', { name: 'Họp', exact: true }).click();
   await page.getByRole('link', { name: 'Ghi chép', exact: true }).click();
   await page.getByLabel('Họp về việc gì?').fill('Báo giá');
   await page.getByRole('button', { name: 'Vào phòng họp' }).click();
@@ -62,7 +61,7 @@ test('two sides take turns, and the talk becomes minutes when asked', async ({
   page,
 }) => {
   await registerAndOpenStart(page);
-  await page.getByRole('link', { name: 'Họp', exact: true }).click();
+  await page.getByRole('link', { name: 'Phiên dịch', exact: true }).click();
   await page.getByRole('button', { name: 'Bắt đầu phiên dịch' }).click();
 
   await page.getByRole('button', { name: 'Bấm để nói' }).click();

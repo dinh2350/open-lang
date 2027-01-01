@@ -20,6 +20,7 @@ import { useWakeLock } from '@/conversation/use-wake-lock';
 import { EndIcon, MicrophoneIcon, NotebookIcon, PauseIcon } from '@/icons';
 import { Elapsed, spokenSeconds } from './elapsed';
 import { inSentence } from './in-sentence';
+import { MEETING_PAGES } from './meeting-kinds';
 import { MeetingLines } from './meeting-lines';
 import { type RoomStatus, useInterpreter } from './use-interpreter';
 import { useMeetingsApi } from './use-meetings-api';
@@ -264,7 +265,7 @@ function BeforeStart({
       <Text as="p" type="supporting" color="secondary">
         {`Cứ họp như bình thường. App ghi lời tiếng Việt và ${inSentence(name)}, kèm bản dịch, và không phát tiếng. Cần app dịch thành tiếng cho khách nghe thì dùng Phiên dịch.`}
       </Text>
-      <Link href="/meetings/notes">Để sau</Link>
+      <Link href={MEETING_PAGES.notes.href}>Để sau</Link>
     </div>
   );
 }

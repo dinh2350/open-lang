@@ -39,6 +39,7 @@ import { Page } from '@/layout/page';
 import { writeMyLesson } from '@/lessons/my-lessons-api';
 import { spokenSeconds } from './elapsed';
 import { inSentence } from './in-sentence';
+import { MEETING_PAGES } from './meeting-kinds';
 import { MeetingLines } from './meeting-lines';
 import { minutesText } from './minutes-text';
 import { useMeetingsApi } from './use-meetings-api';
@@ -46,12 +47,6 @@ import './meeting-views.css';
 import './meeting-notes.css';
 
 type View = 'minutes' | 'said';
-
-/** The page that lists each kind of Meeting. */
-const LISTS = {
-  interpret: { href: '/meetings', label: 'Phiên dịch' },
-  notes: { href: '/meetings/notes', label: 'Ghi chép' },
-};
 
 /** Brings what was said into view, before a link to a line of it is followed. */
 const ShowSaid = createContext<() => void>(() => undefined);
@@ -76,7 +71,7 @@ export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
   return (
     <Page
       title={meeting.title}
-      back={LISTS[meeting.kind]}
+      back={MEETING_PAGES[meeting.kind]}
       intro={[
         formatDate(meeting.createdAt),
         ...(lines.length > 0 ? [formatDuration(spokenSeconds(lines))] : []),
@@ -638,7 +633,7 @@ function DeleteMeeting({ meeting }: { readonly meeting: MeetingDetail }) {
   const remove = useMutation({
     mutationFn: () => api.remove(meeting.id),
     onSuccess: async () => {
-      await navigate(LISTS[meeting.kind].href);
+      await navigate(MEETING_PAGES[meeting.kind].href);
       queryClient.removeQueries({ queryKey: keyOf(meeting.id) });
       await queryClient.invalidateQueries({ queryKey: listKey, exact: true });
     },

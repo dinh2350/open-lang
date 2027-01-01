@@ -22,6 +22,7 @@ import {
   VoiceIcon,
   VoiceOffIcon,
 } from '@/icons';
+import { MEETING_PAGES } from './meeting-kinds';
 import { inSentence } from './in-sentence';
 import type { Hearing } from './interpreter';
 import type { MicLevel } from './mic-level';
@@ -100,7 +101,7 @@ export function InterpretRoom({
     },
     onSuccess: async (outcome) => {
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
-      if (outcome === 'removed') await navigate('/meetings');
+      if (outcome === 'removed') await navigate(MEETING_PAGES.interpret.href);
       else await queryClient.invalidateQueries({ queryKey: keyOf(id) });
     },
   });
