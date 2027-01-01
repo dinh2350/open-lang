@@ -28,6 +28,29 @@ describe('Transcript', () => {
     expect(said()).toEqual([['me', 'Chào anh.', 'Hello there.']]);
   });
 
+  it('closes the gaps Gemini leaves inside Japanese and Chinese, and no others', () => {
+    const { transcript, said } = transcriptAt();
+
+    for (const piece of [
+      '5%は',
+      ' 高',
+      ' すぎま',
+      ' す 。',
+      ' 3',
+      ' 月末',
+      ' か ?',
+    ]) {
+      transcript.heard('them', piece);
+    }
+    transcript.translated('them', 'Anh 田中 nói 5% là cao.');
+    transcript.heard('me', '네, 3 월 말');
+
+    expect(said()).toEqual([
+      ['them', '5%は高すぎます。3月末か?', 'Anh 田中 nói 5% là cao.'],
+      ['me', '네, 3 월 말', ''],
+    ]);
+  });
+
   it('begins a line when the other side speaks, and when they answer', () => {
     const { transcript, said } = transcriptAt();
 

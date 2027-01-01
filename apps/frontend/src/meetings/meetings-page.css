@@ -1,0 +1,168 @@
+.meeting-new {
+  display: grid;
+  gap: var(--spacing-5);
+}
+
+/* Each language by the name its speakers give it, all in sight. */
+.language-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--spacing-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.language-choice legend {
+  margin-block-end: var(--spacing-2);
+  font-weight: 600;
+}
+
+.language-choice label {
+  position: relative;
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--spacing-3);
+  border: 1.5px solid var(--color-border);
+  border-radius: 1rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.language-choice label:hover {
+  border-color: var(--color-accent);
+}
+
+.language-choice label:has(:checked) {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-muted);
+}
+
+.language-choice label:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The whole card is the radio. */
+.language-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.language-choice strong {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.language-choice span {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 640px) {
+  .language-choice {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.meeting-more summary {
+  padding-block: var(--spacing-1);
+  color: var(--color-text-accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.meeting-more[open] summary {
+  margin-block-end: var(--spacing-3);
+}
+
+.meeting-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: var(--spacing-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-steps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--spacing-3);
+  align-content: start;
+  line-height: 1.4;
+}
+
+.meeting-steps .empty-icon {
+  grid-row: span 2;
+}
+
+.meeting-steps li > span:last-child {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.meeting-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+  list-style: none;
+  overflow: hidden;
+}
+
+.meeting-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  overflow-wrap: anywhere;
+}
+
+.meeting-list li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.meeting-list li:hover {
+  background-color: var(--color-accent-muted);
+}
+
+.meeting-list a {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The whole row opens the Meeting. */
+.meeting-list a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.meeting-row {
+  display: grid;
+}
+
+.meeting-date {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  inline-size: 2.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.meeting-date strong {
+  color: var(--color-text-primary);
+  font-size: 1.375rem;
+}

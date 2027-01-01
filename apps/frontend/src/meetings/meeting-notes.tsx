@@ -4,7 +4,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
-import { Link } from '@astryxdesign/core/Link';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -14,70 +14,155 @@ import {
   MEETING_LIMITS,
   type MeetingDetail,
   meetingLanguage,
+  type MeetingTask,
   type Minutes,
   type MinutesPoint,
 } from '@open-lang/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, type SyntheticEvent, useId, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type SyntheticEvent,
+  useContext,
+  useId,
+  useState,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/auth/auth-context';
-import { formatDate } from '@/conversations/conversation-format';
+import {
+  formatDate,
+  formatDuration,
+} from '@/conversations/conversation-format';
+import { MailIcon } from '@/icons';
 import { Page } from '@/layout/page';
 import { writeMyLesson } from '@/lessons/my-lessons-api';
+import { spokenSeconds } from './elapsed';
 import { inSentence } from './in-sentence';
 import { MeetingLines } from './meeting-lines';
-import { minutesText, taskDetails } from './minutes-text';
+import { minutesText } from './minutes-text';
 import { useMeetingsApi } from './use-meetings-api';
-import './meeting-room.css';
+import './meeting-notes.css';
 
-/** What came of a Meeting: what to do first, then everything else. */
+type View = 'minutes' | 'said';
+
+/** Brings what was said into view, before a link to a line of it is followed. */
+const ShowSaid = createContext<() => void>(() => undefined);
+
+/**
+ * What came of a Meeting. A wide window shows the minutes beside what was
+ * said; a phone shows one of them at a time.
+ */
 export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
   const { minutes, notes, lines, language } = meeting;
   const { code, name } = meetingLanguage(language);
+  const [view, setView] = useState<View>('minutes');
+  const showSaid = () => {
+    // Shown before the browser follows the link, or it has nowhere to go.
+    flushSync(() => {
+      setView('said');
+    });
+  };
   return (
     <Page
       title={meeting.title}
-      intro={`${formatDate(meeting.createdAt)} · Khách nói ${inSentence(name)}`}
-      width="narrow"
+      back={{ href: '/meetings', label: 'Các cuộc họp' }}
+      intro={[
+        formatDate(meeting.createdAt),
+        ...(lines.length > 0 ? [formatDuration(spokenSeconds(lines))] : []),
+        `Khách nói ${inSentence(name)}`,
+      ].join(' · ')}
     >
-      {minutes === null ? (
-        <MinutesMissing meeting={meeting} />
-      ) : (
-        <MinutesParts meeting={meeting} minutes={minutes} />
-      )}
-      {notes.trim() !== '' && (
-        <Part title="Ghi chú của bạn">
-          <p className="meeting-own-notes">{notes}</p>
-        </Part>
-      )}
       {lines.length > 0 && (
-        <>
-          <Ask meetingId={meeting.id} />
-          <Part title="Toàn bộ lời đã nói">
-            <MeetingLines lines={lines} language={code} />
-          </Part>
-        </>
+        <div className="meeting-views" role="group" aria-label="Xem phần nào">
+          <ViewButton
+            label="Biên bản"
+            isShown={view === 'minutes'}
+            onShow={() => {
+              setView('minutes');
+            }}
+          />
+          <ViewButton
+            label={`Lời đã nói (${String(lines.length)})`}
+            isShown={view === 'said'}
+            onShow={() => {
+              setView('said');
+            }}
+          />
+        </div>
       )}
-      <DeleteMeeting meeting={meeting} />
+      <div className="meeting-result" data-view={view}>
+        <div className="meeting-minutes">
+          <ShowSaid value={showSaid}>
+            {minutes === null ? (
+              <MinutesMissing meeting={meeting} />
+            ) : (
+              <MinutesParts meeting={meeting} minutes={minutes} />
+            )}
+          </ShowSaid>
+          {notes.trim() !== '' && (
+            <Part title="Ghi chú của bạn" isPanel>
+              <p className="meeting-own-notes">{notes}</p>
+            </Part>
+          )}
+          {lines.length > 0 && <Ask meetingId={meeting.id} />}
+          <DeleteMeeting meeting={meeting} />
+        </div>
+        {lines.length > 0 && (
+          <div className="meeting-said">
+            <Part title="Toàn bộ lời đã nói">
+              <MeetingLines lines={lines} language={code} />
+            </Part>
+          </div>
+        )}
+      </div>
     </Page>
+  );
+}
+
+function ViewButton({
+  label,
+  isShown,
+  onShow,
+}: {
+  readonly label: string;
+  readonly isShown: boolean;
+  readonly onShow: () => void;
+}) {
+  return (
+    <button type="button" aria-pressed={isShown} onClick={onShow}>
+      {label}
+    </button>
   );
 }
 
 /** A part of the page under a heading of its own. */
 function Part({
   title,
+  aside,
+  isPanel = false,
   children,
 }: {
   readonly title: string;
+  /** What stands across from the title. */
+  readonly aside?: ReactNode;
+  /** Whether it has a card of its own. */
+  readonly isPanel?: boolean;
   readonly children: ReactNode;
 }) {
   const headingId = useId();
   return (
-    <section className="panel" aria-labelledby={headingId}>
+    <section
+      className={isPanel ? 'panel' : undefined}
+      aria-labelledby={headingId}
+    >
       <Stack gap={3}>
-        <Heading level={2} id={headingId}>
-          {title}
-        </Heading>
+        <div className="meeting-part-head">
+          <Heading level={2} id={headingId}>
+            {title}
+          </Heading>
+          {aside}
+        </div>
         {children}
       </Stack>
     </section>
@@ -100,6 +185,11 @@ function MinutesMissing({ meeting }: { readonly meeting: MeetingDetail }) {
           <Spinner size="sm" />
           <Text as="p">Đang viết biên bản, thường mất chưa đến một phút…</Text>
         </HStack>
+        <div className="meeting-writing" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
       </div>
     );
   }
@@ -144,11 +234,7 @@ function MinutesParts({
   return (
     <>
       <Part title="Tóm tắt">
-        <Text as="p">{summary}</Text>
-        <Text as="p" type="supporting" color="secondary">
-          Biên bản do AI viết từ lời máy nghe được. Hãy đối chiếu con số, tên và
-          hạn chót trước khi gửi đi.
-        </Text>
+        <p className="meeting-summary">{summary}</p>
         <HStack gap={2} wrap="wrap">
           <CopyButton label="Chép biên bản" text={minutesText(meeting)} />
           {meeting.language === 'en' && (
@@ -156,46 +242,56 @@ function MinutesParts({
           )}
         </HStack>
       </Part>
-      <Part title="Việc cần làm">
-        <Tasks
-          meeting={meeting}
-          minutes={minutes}
-          hasTasks={tasks.length > 0}
+      <Tasks meeting={meeting} tasks={tasks} />
+      <div className="panel meeting-points">
+        <Points
+          title="Đã quyết định"
+          kind="decided"
+          points={decisions}
+          nothing="Chưa chốt điều gì."
         />
-      </Part>
-      <Points
-        title="Đã quyết định"
-        points={decisions}
-        nothing="Chưa chốt điều gì."
-      />
-      <Points title="Ý chính" points={keyPoints} />
-      <Points title="Còn bỏ ngỏ" points={openQuestions} />
+        <Points title="Còn bỏ ngỏ" kind="open" points={openQuestions} />
+        <Points title="Ý chính" kind="point" points={keyPoints} />
+      </div>
       {email !== null && (
-        <Part title="Email gửi khách">
+        <Part title="Email gửi khách" isPanel>
           <div lang={meeting.language} className="meeting-email">
             <strong>{email.subject}</strong>
             <p>{email.body}</p>
           </div>
-          <HStack>
+          <HStack gap={2} wrap="wrap">
             <CopyButton
               label="Chép email"
               text={`${email.subject}\n\n${email.body}`}
             />
+            <a
+              className="meeting-mail"
+              href={`mailto:?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`}
+            >
+              <Icon icon={MailIcon} size="sm" />
+              Mở trong app email
+            </a>
           </HStack>
         </Part>
       )}
+      <Text as="p" type="supporting" color="secondary">
+        Biên bản do AI viết từ lời máy nghe được. Hãy đối chiếu con số, tên và
+        hạn chót trước khi gửi đi.
+      </Text>
     </>
   );
 }
 
 /** Where in the Meeting a point comes from. */
 function Source({ point }: { readonly point: MinutesPoint }) {
+  const showSaid = useContext(ShowSaid);
   if (point.lineId === null) return null;
   return (
     <a
       className="meeting-source"
       href={`#line-${point.lineId}`}
       aria-label={`Xem câu gốc của: ${point.text}`}
+      onClick={showSaid}
     >
       Xem câu gốc
     </a>
@@ -204,10 +300,13 @@ function Source({ point }: { readonly point: MinutesPoint }) {
 
 function Points({
   title,
+  kind,
   points,
   nothing,
 }: {
   readonly title: string;
+  /** Which mark its points get. */
+  readonly kind: 'decided' | 'open' | 'point';
   readonly points: readonly MinutesPoint[];
   /** What to say when there are none; without it the part is left out. */
   readonly nothing?: string;
@@ -223,7 +322,7 @@ function Points({
   }
   return (
     <Part title={title}>
-      <ul className="meeting-points">
+      <ul data-kind={kind}>
         {points.map((point) => (
           <li key={point.text}>
             {point.text} <Source point={point} />
@@ -234,14 +333,34 @@ function Points({
   );
 }
 
+/** How the minutes name the Member. */
+const MEMBER = 'Bạn';
+
+/** Who does a task and by when, in the color of their side of the table. */
+function Duty({ task: { owner, due } }: { readonly task: MeetingTask }) {
+  return (
+    <>
+      <span
+        className="meeting-owner"
+        data-side={owner === MEMBER ? 'me' : 'them'}
+        data-nobody={owner === null}
+      >
+        {owner ?? 'Chưa rõ ai làm'}
+      </span>
+      <span className="meeting-due">
+        {due === null ? 'Chưa có hạn' : `Hạn: ${due}`}
+      </span>
+    </>
+  );
+}
+
+/** What to do now: the Member's own tasks first. */
 function Tasks({
   meeting,
-  minutes,
-  hasTasks,
+  tasks,
 }: {
   readonly meeting: MeetingDetail;
-  readonly minutes: Minutes;
-  readonly hasTasks: boolean;
+  readonly tasks: readonly MeetingTask[];
 }) {
   const { api, keyOf } = useMeetingsApi();
   const queryClient = useQueryClient();
@@ -259,28 +378,43 @@ function Tasks({
   const isDone = (taskId: string) =>
     ticked[taskId] ?? meeting.doneTasks.includes(taskId);
 
-  if (!hasTasks) {
+  if (tasks.length === 0) {
     return (
-      <Text as="p" color="secondary">
-        Không ai nhận việc gì trong cuộc họp này.
-      </Text>
+      <Part title="Việc cần làm" isPanel>
+        <Text as="p" color="secondary">
+          Không ai nhận việc gì trong cuộc họp này.
+        </Text>
+      </Part>
     );
   }
+  const mine = tasks.filter(({ owner }) => owner === MEMBER);
+  const others = tasks.filter(({ owner }) => owner !== MEMBER);
+  const doneCount = tasks.filter(({ id }) => isDone(id)).length;
   return (
-    <>
+    <Part
+      title="Việc cần làm"
+      isPanel
+      aside={
+        <span className="meeting-progress">
+          {`Xong ${String(doneCount)}/${String(tasks.length)}`}
+        </span>
+      }
+    >
       <ul className="meeting-tasks">
-        {minutes.tasks.map((task) => (
-          <li key={task.id}>
+        {[...mine, ...others].map((task) => (
+          <li key={task.id} data-done={isDone(task.id)}>
             <CheckboxInput
               label={task.text}
-              description={taskDetails(task)}
               value={isDone(task.id)}
               onChange={(done) => {
-                setTicked((others) => ({ ...others, [task.id]: done }));
+                setTicked((ticks) => ({ ...ticks, [task.id]: done }));
                 tick.mutate({ taskId: task.id, done });
               }}
             />
-            <Source point={task} />
+            <div className="meeting-duty">
+              <Duty task={task} />
+              <Source point={task} />
+            </div>
           </li>
         ))}
       </ul>
@@ -291,7 +425,7 @@ function Tasks({
           title="Chưa lưu được. Hãy đánh dấu lại."
         />
       )}
-    </>
+    </Part>
   );
 }
 
@@ -364,6 +498,13 @@ function LessonFromMeeting({
   );
 }
 
+/** What one wants to know after a Meeting, a press away. */
+const SUGGESTIONS = [
+  'Tôi đã hứa những gì?',
+  'Khách lo điều gì nhất?',
+  'Lần sau cần chuẩn bị gì?',
+];
+
 function Ask({ meetingId }: { readonly meetingId: string }) {
   const { api } = useMeetingsApi();
   const [question, setQuestion] = useState('');
@@ -376,7 +517,21 @@ function Ask({ meetingId }: { readonly meetingId: string }) {
     if (asked !== '' && !ask.isPending) ask.mutate(asked);
   }
   return (
-    <Part title="Hỏi về cuộc họp">
+    <Part title="Hỏi về cuộc họp" isPanel>
+      <div className="meeting-suggestions">
+        {SUGGESTIONS.map((suggestion) => (
+          <button
+            key={suggestion}
+            type="button"
+            disabled={ask.isPending}
+            onClick={() => {
+              ask.mutate(suggestion);
+            }}
+          >
+            {suggestion}
+          </button>
+        ))}
+      </div>
       <form onSubmit={submit}>
         <HStack gap={2} align="end">
           <div className="grow">
@@ -400,7 +555,12 @@ function Ask({ meetingId }: { readonly meetingId: string }) {
         </HStack>
       </form>
       <div role="status">
-        {ask.data !== undefined && <Text as="p">{ask.data}</Text>}
+        {ask.data !== undefined && (
+          <div className="meeting-answer">
+            <strong>{ask.variables}</strong>
+            <p>{ask.data}</p>
+          </div>
+        )}
       </div>
       {ask.isError && (
         <Banner
@@ -431,7 +591,6 @@ function DeleteMeeting({ meeting }: { readonly meeting: MeetingDetail }) {
   });
   return (
     <HStack gap={4} align="center" wrap="wrap">
-      <Link href="/meetings">Về danh sách cuộc họp</Link>
       <Button
         label="Xoá cuộc họp"
         variant="ghost"

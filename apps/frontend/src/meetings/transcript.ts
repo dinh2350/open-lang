@@ -15,6 +15,18 @@ const LONGEST_LINE = MEETING_LIMITS.line / 4;
 
 const SENTENCE_END = /[.?!…。？！]["'”’)]?\s*$/;
 
+/** Letters and marks of Japanese and Chinese, which put no space between. */
+const UNSPACED = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー、。！？「」]`;
+const GAP_AFTER = new RegExp(
+  String.raw`(${UNSPACED})\s+(?=${UNSPACED}|[\d?!])`,
+  'gu',
+);
+const GAP_BEFORE = new RegExp(String.raw`(\d)\s+(?=${UNSPACED})`, 'gu');
+
+/** Closes the gaps that Gemini leaves between the pieces of such words. */
+const closeGaps = (text: string) =>
+  text.replace(GAP_AFTER, '$1').replace(GAP_BEFORE, '$1');
+
 /** Where one side is: the line that hears, and the one being translated. */
 interface Side {
   hearing: string;
@@ -130,7 +142,7 @@ export class Transcript {
       line.id === id
         ? {
             ...line,
-            [part]: `${line[part]}${text}`
+            [part]: closeGaps(`${line[part]}${text}`)
               .trimStart()
               .slice(0, MEETING_LIMITS.line),
           }

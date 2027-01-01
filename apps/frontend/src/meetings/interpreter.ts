@@ -1,5 +1,7 @@
 import type { InterpreterAccess, MeetingLanguage } from '@open-lang/shared';
+import type { MicLevel } from './mic-level';
 import { openMicrophone } from './microphone';
+import { loudnessOf } from './pcm';
 import { Speaker } from './speaker';
 import { isSameLanguage } from './stray-words';
 import type { Transcript } from './transcript';
@@ -44,6 +46,8 @@ interface InterpreterOptions {
   /** The customer's language. */
   readonly language: MeetingLanguage;
   readonly isVoiceOn: boolean;
+  /** Told how loud the microphone is. */
+  readonly level: MicLevel;
   /** Asks the backend for the tokens of one connection. */
   readonly requestAccess: () => Promise<InterpreterAccess>;
   readonly onStatus: (status: InterpreterStatus) => void;
@@ -81,6 +85,7 @@ export class Interpreter {
   /** Closes the microphone at once, and the rest after the last words. */
   async finish(): Promise<void> {
     this.closeMicrophone?.();
+    this.options.level.silence();
     this.closeMicrophone = undefined;
     if (!this.isStopped && this.sessions.length > 0) {
       for (const session of this.sessions) session.finish();
@@ -95,6 +100,7 @@ export class Interpreter {
     this.isStopped = true;
     clearInterval(this.cannedTimer);
     this.closeMicrophone?.();
+    this.options.level.silence();
     this.closeSessions();
     void this.audio.close();
   }
@@ -120,6 +126,7 @@ export class Interpreter {
   private async listen(): Promise<boolean> {
     try {
       const close = await openMicrophone(this.audio, (pcm) => {
+        this.options.level.push(loudnessOf(pcm));
         for (const session of this.sessions) session.send(pcm);
       });
       if (this.isStopped) {

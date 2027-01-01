@@ -14,7 +14,8 @@ export function layOutScrollBox(box: Element, contentHeight: number) {
   let content = contentHeight;
   let top = 0;
   let isHidden = false;
-  const bottom = () => (isHidden ? 0 : Math.max(content - BOX_HEIGHT, 0));
+  let height = BOX_HEIGHT;
+  const bottom = () => (isHidden ? 0 : Math.max(content - height, 0));
   Object.defineProperties(box, {
     scrollHeight: {
       configurable: true,
@@ -22,7 +23,7 @@ export function layOutScrollBox(box: Element, contentHeight: number) {
     },
     clientHeight: {
       configurable: true,
-      get: () => (isHidden ? 0 : BOX_HEIGHT),
+      get: () => (isHidden ? 0 : height),
     },
     scrollTop: {
       configurable: true,
@@ -40,6 +41,10 @@ export function layOutScrollBox(box: Element, contentHeight: number) {
     /** The content grows, as when a line is added; the view stays where it is. */
     growTo(height: number): void {
       content = height;
+    },
+    /** The box gets another height, as when a phone is turned. */
+    resizeTo(newHeight: number): void {
+      height = newHeight;
     },
     /** The box is hidden, as with `display: none`: it loses its height. */
     hide(): void {

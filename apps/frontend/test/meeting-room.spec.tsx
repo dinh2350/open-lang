@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PASSWORD, renderApp } from './app';
@@ -43,6 +43,10 @@ describe('The room of a Meeting', () => {
 
     expect(consent).toHaveAttribute('lang', 'en');
     expect(screen.queryByRole('button', { name: 'Kết thúc' })).toBeNull();
+    await press('Xoay cho khách đọc');
+    expect(consent).toHaveAttribute('data-turned', 'true');
+    await press('Xoay lại');
+    expect(consent).toHaveAttribute('data-turned', 'false');
     expect(server.calls).not.toContain('POST /interpreter');
   });
 
@@ -123,6 +127,24 @@ describe('The room of a Meeting', () => {
     expect(textsOf('Phía bạn')).toEqual(['Ba phần trăm nhé.', 'Dạ được.']);
     await press('Song ngữ');
     expect(screen.getByRole('list', { name: 'Lời đã nói' })).toBeVisible();
+  });
+
+  it('offers the way back down to who scrolled up', async () => {
+    backendHasMeeting({ meeting: meetingOf({ lines: [lineOf()] }) });
+    openRoom();
+    const list = await screen.findByRole('list', { name: 'Lời đã nói' });
+    const box = list.parentElement;
+    if (box === null) throw new Error('What was said has no box.');
+    Object.defineProperties(box, {
+      scrollHeight: { value: 900 },
+      clientHeight: { value: 300 },
+    });
+
+    fireEvent.scroll(box, { target: { scrollTop: 0 } });
+    await press('Câu mới nhất');
+
+    expect(box.scrollTop).toBe(900);
+    expect(screen.queryByRole('button', { name: 'Câu mới nhất' })).toBeNull();
   });
 
   it('turns the voice off and on', async () => {

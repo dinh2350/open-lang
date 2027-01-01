@@ -8,41 +8,39 @@
   inline-size: 100%;
   max-inline-size: 64rem;
   margin-inline: auto;
-  padding: var(--spacing-4);
-  padding-block-end: calc(var(--spacing-3) + env(safe-area-inset-bottom));
+  padding: var(--spacing-3) var(--spacing-4);
+  padding-block-end: calc(var(--spacing-2) + env(safe-area-inset-bottom));
 }
 
 .meeting-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-1) var(--spacing-4);
+  gap: var(--spacing-3);
 }
 
 .meeting-head h1 {
   min-inline-size: 0;
-  font-size: 1.125rem;
-  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.meeting-status {
+/* The two languages, each in the color of who speaks it. */
+.meeting-pair {
+  flex: none;
   display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  font-size: 0.875rem;
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-.meeting-status::before {
-  content: '';
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
-  border-radius: 50%;
-  background-color: var(--color-text-secondary);
-}
-
-.meeting-status[data-status='live']::before {
-  background-color: #1f9d55;
+.meeting-pair span {
+  padding: var(--spacing-1) var(--spacing-3);
+  background-color: var(--side-soft);
+  color: var(--side);
 }
 
 .meeting-body {
@@ -53,71 +51,104 @@
   gap: var(--spacing-3);
 }
 
+/* Handed over the table: the customer's sentence is what counts. */
 .meeting-before {
-  margin: auto;
+  display: grid;
+  gap: var(--spacing-4);
+  box-sizing: border-box;
+  inline-size: 100%;
   max-block-size: 100%;
   max-inline-size: 36rem;
+  margin: auto;
   overflow-y: auto;
 }
 
 .meeting-consent {
   margin: 0;
-  padding: var(--spacing-4);
-  border-radius: 1rem;
-  background-color: var(--color-accent-muted);
-  font-size: 1.125rem;
-  line-height: 1.5;
+  padding: var(--spacing-6) var(--spacing-5);
+  border-radius: 1.5rem;
+  background-color: light-dark(#fdeee0, #3a2818);
+  font-size: clamp(1.25rem, 5vmin, 1.625rem);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.meeting-scroll {
+.meeting-consent[data-turned='true'] {
+  rotate: 180deg;
+}
+
+.meeting-before-actions {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.meeting-stage {
+  position: relative;
   flex: 1;
   min-block-size: 0;
-  box-sizing: border-box;
-  padding: var(--spacing-4);
-  border: 1px solid var(--color-border);
-  border-radius: 1.25rem;
-  background-color: var(--color-background-card);
+  display: flex;
+}
+
+/* What is new comes in at the foot, next to the controls, like a caption. */
+.meeting-scroll {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-block: var(--spacing-2);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
-.meeting-lines {
-  display: grid;
+.meeting-scroll > :first-child {
+  margin-block-start: auto;
+}
+
+.meeting-listening {
+  display: flex;
+  justify-content: space-between;
+}
+
+.meeting-listening span {
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 1.5px dashed var(--side);
+  border-radius: 1.25rem;
+  color: var(--side);
+  font-size: 0.875rem;
+}
+
+/* Nothing said yet: the one thing on the stage, to both sides. */
+.meeting-listening[data-alone='true'] {
+  flex-direction: column;
   gap: var(--spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin-block: auto;
 }
 
-.meeting-lines li {
-  padding-inline-start: var(--spacing-3);
-  border-inline-start: 3px solid var(--color-border);
-  overflow-wrap: anywhere;
-  scroll-margin-block: 5rem;
-}
-
-.meeting-lines li[data-speaker='me'] {
-  border-inline-start-color: var(--color-accent);
-}
-
-/* The line a point of the minutes led to. */
-.meeting-lines li:target {
-  background-color: var(--color-accent-muted);
-}
-
-.meeting-lines p {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.meeting-speaker {
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+.meeting-listening[data-alone='true'] span {
+  padding: var(--spacing-4) var(--spacing-5);
+  font-size: clamp(1.25rem, 5.5vmin, 1.75rem);
   font-weight: 600;
 }
 
-.meeting-lines .meeting-translation {
-  font-size: 1.125rem;
-  font-weight: 600;
+.meeting-listening[data-alone='true'] span[data-side='them'] {
+  align-self: start;
+}
+
+.meeting-listening[data-alone='true'] span[data-side='me'] {
+  align-self: end;
+}
+
+.meeting-newest {
+  position: absolute;
+  inset-block-end: var(--spacing-3);
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.meeting-newest > * {
+  pointer-events: auto;
 }
 
 /* Two people across a table: each half faces its reader. */
@@ -125,30 +156,127 @@
   flex: 1;
   min-block-size: 0;
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3);
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--spacing-2);
 }
 
-.meeting-half[data-reader='them'] {
+.meeting-half {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  box-sizing: border-box;
+  padding: var(--spacing-4) var(--spacing-5);
+  border-radius: 1.5rem;
+  background-color: var(--side-soft);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.meeting-half > :first-child {
+  margin-block-start: auto;
+}
+
+.meeting-half[data-side='them'] {
   rotate: 180deg;
 }
 
 .meeting-half p {
-  margin: 0 0 var(--spacing-3);
-  font-size: clamp(1.125rem, 4vmin, 1.75rem);
+  margin: 0;
+  font-size: clamp(1rem, 4vmin, 1.375rem);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.meeting-half p:last-child {
+  font-size: clamp(1.375rem, 6.5vmin, 2.5rem);
+  font-weight: 700;
 }
 
 /* What the reader said themselves, which they need less. */
 .meeting-half p[data-own='true'] {
   color: var(--color-text-secondary);
+  font-size: clamp(1rem, 4vmin, 1.375rem);
   font-weight: 400;
+}
+
+.meeting-middle {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 9rem) 1fr;
+  align-items: center;
+  gap: var(--spacing-3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.meeting-middle span {
+  color: var(--side);
+}
+
+.meeting-middle span:first-child {
+  rotate: 180deg;
+  text-align: end;
+}
+
+.meeting-middle span:last-child {
+  text-align: end;
 }
 
 .meeting-notes {
   flex: none;
+}
+
+/* Everything to press, and the proof that it listens, in one place. */
+.meeting-dock {
+  display: grid;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: 1.5rem;
+  background-color: var(--color-background-card);
+}
+
+.meeting-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding-inline: var(--spacing-1);
+}
+
+.meeting-status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.meeting-status::before {
+  content: '';
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--color-text-secondary);
+}
+
+.meeting-status[data-status='live']::before {
+  background-color: #1f9d55;
+}
+
+.meeting-wave {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 1.5rem;
+  color: var(--color-accent);
+  fill: currentColor;
+}
+
+.meeting-clock {
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .meeting-controls {
@@ -158,46 +286,6 @@
   gap: var(--spacing-1);
 }
 
-.meeting-points {
-  display: grid;
-  gap: var(--spacing-2);
-  margin: 0;
-  padding-inline-start: var(--spacing-5);
-  line-height: 1.5;
-  list-style: disc;
-}
-
-.meeting-tasks {
-  display: grid;
-  gap: var(--spacing-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meeting-source {
-  color: var(--color-text-accent);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.meeting-tasks .meeting-source {
-  margin-inline-start: var(--spacing-8);
-}
-
-.meeting-own-notes,
-.meeting-email p {
-  margin: 0;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.meeting-email {
-  display: grid;
-  gap: var(--spacing-3);
-}
-
 @media (min-width: 1024px) {
   .meeting-body {
     flex-direction: row;
@@ -205,5 +293,32 @@
 
   .meeting-notes {
     inline-size: 20rem;
+  }
+}
+
+/* A phone held sideways has room for the words or for the trimmings. */
+@media (max-height: 500px) {
+  .meeting-room {
+    gap: var(--spacing-2);
+    padding-block-start: var(--spacing-2);
+  }
+
+  .meeting-dock {
+    gap: 0;
+    padding-block: var(--spacing-1);
+  }
+
+  .meeting-controls {
+    grid-template-columns: repeat(5, auto);
+    gap: var(--spacing-4);
+  }
+
+  .meeting-facing {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .meeting-middle {
+    display: none;
   }
 }

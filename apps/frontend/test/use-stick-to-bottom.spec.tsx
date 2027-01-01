@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useStickToBottom } from '@/conversation/use-stick-to-bottom';
@@ -53,6 +53,28 @@ describe('useStickToBottom', () => {
     changeKey('second');
 
     expect(box.scrollTop).toBe(800);
+  });
+
+  it('stays at the bottom when the box changes size', () => {
+    const { box, layout } = renderStickyBox();
+    layout.scrollTo(800);
+
+    layout.resizeTo(100);
+    fireEvent.scroll(box);
+
+    expect(box.scrollTop).toBe(900);
+    expect(screen.getByText('At the bottom')).toBeVisible();
+  });
+
+  it('leaves the view where the Member put it when the box changes size', () => {
+    const { box, layout } = renderStickyBox();
+    layout.scrollTo(800);
+    layout.scrollTo(300);
+
+    layout.resizeTo(100);
+    fireEvent.scroll(box);
+
+    expect(box.scrollTop).toBe(300);
   });
 
   it('follows the content as it grows line by line', () => {

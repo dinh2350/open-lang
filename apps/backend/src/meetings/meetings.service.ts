@@ -7,6 +7,7 @@ import {
   type MeetingLine,
   type MeetingList,
   type MeetingSummary,
+  type Minutes,
   minutesSchema,
 } from '@open-lang/shared';
 import {
@@ -47,9 +48,19 @@ const SUMMARY = {
   createdAt: true,
   endedAt: true,
   minutesStatus: true,
+  minutes: true,
+  doneTasks: true,
 } satisfies Prisma.MeetingSelect;
 
 type MeetingWithLines = Meeting & { lines: StoredLine[] };
+
+/** The minutes of a Meeting, once they are ready. */
+function minutesOf({
+  minutesStatus,
+  minutes,
+}: Pick<Meeting, 'minutesStatus' | 'minutes'>): Minutes | null {
+  return minutesStatus === 'ready' ? minutesSchema.parse(minutes) : null;
+}
 
 function summaryOf(
   meeting: Pick<Meeting, keyof typeof SUMMARY>,
@@ -61,6 +72,10 @@ function summaryOf(
     createdAt: meeting.createdAt.toISOString(),
     endedAt: meeting.endedAt?.toISOString() ?? null,
     minutesStatus: meeting.minutesStatus,
+    openTasks:
+      minutesOf(meeting)?.tasks.filter(
+        ({ id }) => !meeting.doneTasks.includes(id),
+      ).length ?? 0,
   };
 }
 
@@ -128,10 +143,7 @@ export class MeetingsService {
           startedAt: startedAt.toISOString(),
         }),
       ),
-      minutes:
-        meeting.minutesStatus === 'ready'
-          ? minutesSchema.parse(meeting.minutes)
-          : null,
+      minutes: minutesOf(meeting),
       doneTasks: meeting.doneTasks,
     };
   }

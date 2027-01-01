@@ -49,3 +49,17 @@ export function toBase64(bytes: Uint8Array): string {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
 }
+
+/** How loud 16-bit PCM is: 0 for silence, 1 for a voice close by. */
+export function loudnessOf(pcm: Uint8Array): number {
+  const samples = new Int16Array(
+    pcm.buffer,
+    pcm.byteOffset,
+    Math.floor(pcm.byteLength / 2),
+  );
+  if (samples.length === 0) return 0;
+  let energy = 0;
+  for (const sample of samples) energy += (sample / 32_768) ** 2;
+  // A voice at a table is far below full scale; the root lifts it into sight.
+  return Math.min(1, Math.sqrt(Math.sqrt(energy / samples.length)) * 1.3);
+}

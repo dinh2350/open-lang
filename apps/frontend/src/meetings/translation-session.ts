@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { HEARD_RATE, toBase64 } from './pcm';
-import { StrayWords } from './stray-words';
+import { isSameLanguage, StrayWords, type Verdict } from './stray-words';
 
 /** Gemini's Live API, for a session whose settings a token fixes. */
 const ENDPOINT =
@@ -53,6 +53,29 @@ export interface TranslationSession {
   readonly close: () => void;
 }
 
+/** A translation comes at most this long before the words it translates. */
+const EARLY_BY_MS = 1500;
+
+/** Keeps what came early until the words it translates are heard. */
+class EarlyWords {
+  private held: { readonly at: number; readonly deliver: () => void }[] = [];
+
+  /** Delivers what is owed, keeps what is early, and drops what strays. */
+  pass(verdict: Verdict, deliver: () => void): void {
+    if (verdict === 'owed') deliver();
+    if (verdict === 'early') this.held.push({ at: Date.now(), deliver });
+  }
+
+  /** The words were heard: what came just before them was their translation. */
+  release(): void {
+    const { held } = this;
+    this.held = [];
+    for (const { at, deliver } of held) {
+      if (Date.now() - at <= EARLY_BY_MS) deliver();
+    }
+  }
+}
+
 /**
  * Opens one session, which translates everything it hears into `target`. Its
  * stray words are dropped, with their voice.
@@ -80,6 +103,7 @@ export function openTranslation(
   const decoder = new TextDecoder();
   let isOver = false;
   const stray = new StrayWords(target, customer);
+  const early = new EarlyWords();
 
   const end = () => {
     isOver = true;
@@ -137,15 +161,22 @@ export function openTranslation(
       const heard = content?.inputTranscription;
       if (heard !== undefined) {
         const language = stray.hear(heard.text, heard.languageCode);
-        if (heard.text !== '') events.onHeard(heard.text, language);
+        if (heard.text !== '') {
+          events.onHeard(heard.text, language);
+          if (!isSameLanguage(language, target)) early.release();
+        }
       }
       const translated = content?.outputTranscription?.text ?? '';
-      if (translated !== '' && !stray.strays(translated)) {
-        events.onTranslated(translated);
+      if (translated !== '') {
+        early.pass(stray.judge(translated), () => {
+          events.onTranslated(translated);
+        });
       }
       for (const { inlineData } of content?.modelTurn?.parts ?? []) {
-        if (!stray.isStraying && inlineData !== undefined)
+        if (inlineData === undefined) continue;
+        early.pass(stray.verdict, () => {
           events.onVoice(inlineData.data);
+        });
       }
       if (message.goAway !== undefined) lose();
     };

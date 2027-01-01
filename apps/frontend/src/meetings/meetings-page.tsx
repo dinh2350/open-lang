@@ -3,7 +3,6 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Link } from '@astryxdesign/core/Link';
-import { Selector } from '@astryxdesign/core/Selector';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -14,15 +13,27 @@ import {
   MEETING_LIMITS,
   meetingLanguage,
   type MeetingLanguage,
-  meetingLanguageSchema,
   type MeetingSummary,
 } from '@open-lang/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type SyntheticEvent, useId, useState } from 'react';
+import {
+  type ComponentProps,
+  type SyntheticEvent,
+  useId,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router';
-import { formatDate } from '@/conversations/conversation-format';
+import { Icon } from '@astryxdesign/core/Icon';
+import { InterpretIcon, NotebookIcon, PhoneOnTableIcon } from '@/icons';
 import { Page } from '@/layout/page';
+import { inSentence } from './in-sentence';
 import { useMeetingsApi } from './use-meetings-api';
+import './meetings-page.css';
+
+const timeFormat = new Intl.DateTimeFormat('vi', {
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 /** What to know when no real interpreter is behind the page. */
 const INTERPRETER_NOTICES: Record<InterpreterKind, string | undefined> = {
@@ -45,11 +56,15 @@ export function MeetingsPage() {
   return (
     <Page
       title="Phiên dịch cuộc họp"
-      intro="Đặt máy giữa bàn khi gặp khách nước ngoài. App dịch hai chiều ngay khi đang nói, rồi viết biên bản và việc cần làm cho bạn."
+      intro="Gặp khách nước ngoài, cứ nói tiếng Việt. App dịch hai chiều rồi viết biên bản cho bạn."
       width="narrow"
     >
       {notice !== undefined && <Banner status="warning" title={notice} />}
-      {meetings.data?.interpreter !== 'off' && <NewMeeting />}
+      {meetings.data?.interpreter !== 'off' && (
+        <NewMeeting
+          lastLanguage={meetings.data?.meetings[0]?.language ?? 'en'}
+        />
+      )}
       {meetings.error !== null && (
         <Banner
           status="error"
@@ -57,26 +72,38 @@ export function MeetingsPage() {
           title="Không tải được các cuộc họp. Hãy thử lại sau."
         />
       )}
-      {meetings.data !== undefined && meetings.data.meetings.length > 0 && (
-        <PastMeetings meetings={meetings.data.meetings} />
-      )}
+      {meetings.data !== undefined &&
+        (meetings.data.meetings.length > 0 ? (
+          <PastMeetings meetings={meetings.data.meetings} />
+        ) : (
+          <HowItWorks />
+        ))}
     </Page>
   );
 }
 
-function NewMeeting() {
+/** One press from here to the room: all but the language can wait. */
+function NewMeeting({
+  lastLanguage,
+}: {
+  /** The language of the newest Meeting, most likely the next one's too. */
+  readonly lastLanguage: MeetingLanguage;
+}) {
   const { api, listKey } = useMeetingsApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const headingId = useId();
+  const [chosen, setChosen] = useState<MeetingLanguage>();
   const [title, setTitle] = useState('');
-  const [language, setLanguage] = useState<MeetingLanguage>('en');
   const [context, setContext] = useState('');
   const [terms, setTerms] = useState('');
+  const language = chosen ?? lastLanguage;
   const create = useMutation({
     mutationFn: () =>
       api.create({
-        title: title.trim(),
+        title:
+          title.trim() ||
+          `Họp với khách nói ${inSentence(meetingLanguage(language).name)}`,
         language,
         context: context.trim(),
         terms: terms.trim(),
@@ -89,87 +116,136 @@ function NewMeeting() {
 
   function submit(event: SyntheticEvent): void {
     event.preventDefault();
-    if (title.trim() !== '') create.mutate();
+    if (!create.isPending) create.mutate();
   }
 
   return (
     <section className="panel" aria-labelledby={headingId}>
-      <form onSubmit={submit}>
-        <Stack gap={5}>
-          <Heading level={2} id={headingId}>
-            Cuộc họp mới
-          </Heading>
-          <TextInput
-            label="Họp về việc gì?"
-            placeholder="Ví dụ: Báo giá cho ABC Trading"
-            width="100%"
-            value={title}
-            onChange={(typed) => {
-              setTitle(typed.slice(0, MEETING_LIMITS.title));
-            }}
-          />
-          <Selector
-            label="Khách nói tiếng gì?"
-            width="100%"
-            options={MEETING_LANGUAGES.map(({ code, name }) => ({
-              value: code,
-              label: name,
-            }))}
-            value={language}
-            onChange={(code) => {
-              setLanguage(meetingLanguageSchema.parse(code));
-            }}
-          />
-          <TextArea
-            label="Bối cảnh (không bắt buộc)"
-            description="Gặp ai, bàn gì. App dịch sát hơn khi biết trước."
-            rows={2}
-            width="100%"
-            value={context}
-            onChange={(typed) => {
-              setContext(typed.slice(0, MEETING_LIMITS.context));
-            }}
-          />
-          <TextArea
-            label="Tên riêng và thuật ngữ (không bắt buộc)"
-            description="Tên người, công ty, sản phẩm dễ bị nghe sai."
-            placeholder="Ví dụ: Linh Nguyen, ABC Trading, thuế nhà thầu = withholding tax"
-            rows={2}
-            width="100%"
-            value={terms}
-            onChange={(typed) => {
-              setTerms(typed.slice(0, MEETING_LIMITS.terms));
-            }}
-          />
-          {create.isError && (
-            <Banner
-              status="error"
-              role="alert"
-              title="Chưa tạo được cuộc họp. Hãy thử lại."
+      <form className="meeting-new" onSubmit={submit}>
+        <Heading level={2} id={headingId}>
+          Cuộc họp mới
+        </Heading>
+        <fieldset className="language-choice">
+          <legend>Khách nói tiếng gì?</legend>
+          {MEETING_LANGUAGES.map(({ code, name, native }) => (
+            <label key={code}>
+              <input
+                type="radio"
+                name="language"
+                aria-label={name}
+                checked={language === code}
+                onChange={() => {
+                  setChosen(code);
+                }}
+              />
+              <strong lang={code}>{native}</strong>
+              <span aria-hidden>{name.replace(/^Tiếng | \(.+\)$/g, '')}</span>
+            </label>
+          ))}
+        </fieldset>
+        <TextInput
+          label="Họp về việc gì? (không bắt buộc)"
+          placeholder="Ví dụ: Báo giá cho ABC Trading"
+          width="100%"
+          value={title}
+          onChange={(typed) => {
+            setTitle(typed.slice(0, MEETING_LIMITS.title));
+          }}
+        />
+        <details className="meeting-more">
+          <summary>Thêm bối cảnh và tên riêng để dịch sát hơn</summary>
+          <Stack gap={4}>
+            <TextArea
+              label="Bối cảnh"
+              placeholder="Ví dụ: Khách Mỹ mua nội thất, đang xin giảm giá đơn tháng 3"
+              rows={2}
+              width="100%"
+              value={context}
+              onChange={(typed) => {
+                setContext(typed.slice(0, MEETING_LIMITS.context));
+              }}
             />
-          )}
-          <Button
-            label="Vào phòng họp"
-            variant="primary"
-            size="lg"
-            type="submit"
-            isDisabled={title.trim() === ''}
-            isLoading={create.isPending}
+            <TextArea
+              label="Tên riêng và thuật ngữ"
+              placeholder="Ví dụ: Linh Nguyen, ABC Trading, thuế nhà thầu = withholding tax"
+              rows={2}
+              width="100%"
+              value={terms}
+              onChange={(typed) => {
+                setTerms(typed.slice(0, MEETING_LIMITS.terms));
+              }}
+            />
+          </Stack>
+        </details>
+        {create.isError && (
+          <Banner
+            status="error"
+            role="alert"
+            title="Chưa tạo được cuộc họp. Hãy thử lại."
           />
-        </Stack>
+        )}
+        <Button
+          label="Vào phòng họp"
+          variant="primary"
+          size="lg"
+          type="submit"
+          isLoading={create.isPending}
+        />
       </form>
     </section>
   );
 }
 
+const STEPS: readonly {
+  readonly icon: ComponentProps<typeof Icon>['icon'];
+  readonly name: string;
+  readonly text: string;
+}[] = [
+  {
+    icon: PhoneOnTableIcon,
+    name: 'Đặt máy giữa bàn',
+    text: 'Xin phép khách bằng câu app viết sẵn.',
+  },
+  {
+    icon: InterpretIcon,
+    name: 'Nói như bình thường',
+    text: 'App tự nhận ai nói tiếng gì, hiện và đọc bản dịch.',
+  },
+  {
+    icon: NotebookIcon,
+    name: 'Nhận biên bản',
+    text: 'Việc cần làm, điều đã chốt và email gửi khách.',
+  },
+];
+
+/** What to expect, for who has held no Meeting yet. */
+function HowItWorks() {
+  return (
+    <ol className="meeting-steps" aria-label="Cách dùng">
+      {STEPS.map(({ icon, name, text }) => (
+        <li key={name}>
+          <span className="empty-icon">
+            <Icon icon={icon} />
+          </span>
+          <strong>{name}</strong>
+          <span>{text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** What a Meeting waits for, or nothing when all is done. */
-function badgeOf({ endedAt, minutesStatus }: MeetingSummary) {
+function badgeOf({ endedAt, minutesStatus, openTasks }: MeetingSummary) {
   if (endedAt === null) return <Badge variant="info" label="Đang họp" />;
   if (minutesStatus === 'generating') {
     return <Badge variant="info" label="Đang viết biên bản" />;
   }
-  return minutesStatus === 'ready' ? null : (
-    <Badge variant="warning" label="Chưa có biên bản" />
+  if (minutesStatus !== 'ready') {
+    return <Badge variant="warning" label="Chưa có biên bản" />;
+  }
+  return openTasks === 0 ? null : (
+    <Badge variant="warning" label={`Còn ${String(openTasks)} việc`} />
   );
 }
 
@@ -184,13 +260,19 @@ function PastMeetings({
       <Heading level={2} id={headingId}>
         Các cuộc họp
       </Heading>
-      <ul className="card-grid">
+      <ul className="meeting-list">
         {meetings.map((meeting) => (
-          <li key={meeting.id} className="tile">
-            <Link href={`/meetings/${meeting.id}`}>{meeting.title}</Link>
-            <Text as="p" type="supporting" color="secondary">
-              {`${formatDate(meeting.createdAt)} · ${meetingLanguage(meeting.language).name}`}
-            </Text>
+          <li key={meeting.id}>
+            <time className="meeting-date" dateTime={meeting.createdAt}>
+              <strong>{new Date(meeting.createdAt).getDate()}</strong>
+              {`Th ${String(new Date(meeting.createdAt).getMonth() + 1)}`}
+            </time>
+            <div className="grow meeting-row">
+              <Link href={`/meetings/${meeting.id}`}>{meeting.title}</Link>
+              <Text as="p" type="supporting" color="secondary">
+                {`${timeFormat.format(new Date(meeting.createdAt))} · ${meetingLanguage(meeting.language).name}`}
+              </Text>
+            </div>
             {badgeOf(meeting)}
           </li>
         ))}

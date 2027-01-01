@@ -20,9 +20,25 @@ const SHARES_LETTERS: ReadonlySet<string | undefined> = new Set([
   'es',
 ]);
 
+/** How much of what was heard is kept, in letters, to know an echo by. */
+const ECHO_LETTERS = 200;
+
+const lettersOf = (text: string) =>
+  text
+    .normalize('NFC')
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]/gu, '');
+
 export function isSameLanguage(one: string, other: string): boolean {
   return baseOf(one) === baseOf(other);
 }
+
+/**
+ * `owed`: a translation the session owes. `stray`: words it does not. `early`:
+ * perhaps a translation that came before the words it translates were heard;
+ * what is heard next tells.
+ */
+export type Verdict = 'owed' | 'early' | 'stray';
 
 /**
  * Tells the translations a session owes from its stray words. Words already in
@@ -34,10 +50,12 @@ export function isSameLanguage(one: string, other: string): boolean {
 export class StrayWords {
   private readonly onlyVietnamese: RegExp;
   private heardLanguage = '';
+  /** The letters last heard in the target language, which need no translation. */
+  private heardOnTarget = '';
   /** When words that need this session were last heard. */
   private neededAt = Number.NEGATIVE_INFINITY;
-  /** Whether the last words, and so the voice that comes with them, stray. */
-  isStraying = false;
+  /** What the last words were, and so the voice that comes with them. */
+  verdict: Verdict = 'owed';
 
   /** `customer` is the language that is spoken besides Vietnamese. */
   constructor(
@@ -58,24 +76,35 @@ export class StrayWords {
       ? 'vi'
       : label;
     this.heardLanguage = language;
-    if (text !== '' && !isSameLanguage(language, this.target)) {
+    if (isSameLanguage(language, this.target)) {
+      this.heardOnTarget = (this.heardOnTarget + lettersOf(text)).slice(
+        -ECHO_LETTERS,
+      );
+    } else if (text !== '') {
+      this.heardOnTarget = '';
       this.neededAt = Date.now();
     }
     return language;
   }
 
-  /** Whether these words are not a translation the session owes. */
-  strays(text: string): boolean {
-    this.isStraying =
-      isSameLanguage(this.heardLanguage, this.target) &&
-      (Date.now() - this.neededAt > TRAILS_BY_MS || !this.isLate(text));
-    return this.isStraying;
+  /** What a piece of a session's output is. */
+  judge(text: string): Verdict {
+    // A number looks the same in every language: it goes with what it follows.
+    if (/\p{L}/u.test(text)) this.verdict = this.judgeWords(text);
+    return this.verdict;
   }
 
-  /** Whether these words, by their look, end the translation from before. */
-  private isLate(text: string): boolean {
-    // A number looks the same in every language: it goes with what it follows.
-    if (!/\p{L}/u.test(text)) return !this.isStraying;
+  private judgeWords(text: string): Verdict {
+    const isNeeded =
+      this.heardLanguage !== '' &&
+      !isSameLanguage(this.heardLanguage, this.target);
+    if (isNeeded) return 'owed';
+    if (!this.looksOnTarget(text)) return 'stray';
+    if (Date.now() - this.neededAt <= TRAILS_BY_MS) return 'owed';
+    return this.heardOnTarget.includes(lettersOf(text)) ? 'stray' : 'early';
+  }
+
+  private looksOnTarget(text: string): boolean {
     const look = text.normalize('NFC');
     return isSameLanguage(this.target, 'vi')
       ? VIETNAMESE_LETTER.test(look)

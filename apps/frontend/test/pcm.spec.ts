@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fromSpokenPcm, toBase64, toHeardPcm } from '@/meetings/pcm';
+import {
+  fromSpokenPcm,
+  loudnessOf,
+  toBase64,
+  toHeardPcm,
+} from '@/meetings/pcm';
 
 const samplesOf = (bytes: Uint8Array) => [...new Int16Array(bytes.buffer)];
 
@@ -23,5 +28,21 @@ describe('PCM', () => {
     );
 
     expect([...fromSpokenPcm(base64)]).toEqual([0.5, -1]);
+  });
+});
+
+describe('loudnessOf', () => {
+  it('goes from silence to a voice close by', () => {
+    const quiet = loudnessOf(
+      new Uint8Array(new Int16Array(160).fill(300).buffer),
+    );
+    const loud = loudnessOf(
+      new Uint8Array(new Int16Array(160).fill(20_000).buffer),
+    );
+
+    expect(loudnessOf(new Uint8Array())).toBe(0);
+    expect(quiet).toBeGreaterThan(0);
+    expect(loud).toBeGreaterThan(quiet);
+    expect(loud).toBeLessThanOrEqual(1);
   });
 });

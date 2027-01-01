@@ -1,6 +1,7 @@
 import type { InterpreterAccess, MeetingLanguage } from '@open-lang/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Interpreter, type InterpreterStatus } from './interpreter';
+import { MicLevel } from './mic-level';
 import type { Transcript } from './transcript';
 
 /** `idle` before the first start, `paused` after the Member paused it. */
@@ -13,6 +14,7 @@ export function useInterpreter(
   requestAccess: () => Promise<InterpreterAccess>,
 ) {
   const [status, setStatus] = useState<RoomStatus>('idle');
+  const [level] = useState(() => new MicLevel());
   const [isVoiceOn, setIsVoiceOn] = useState(true);
   const interpreter = useRef<Interpreter | undefined>(undefined);
 
@@ -30,12 +32,13 @@ export function useInterpreter(
       transcript,
       language,
       isVoiceOn,
+      level,
       requestAccess,
       onStatus: setStatus,
     });
     interpreter.current = next;
     void next.start();
-  }, [transcript, language, isVoiceOn, requestAccess]);
+  }, [transcript, language, isVoiceOn, level, requestAccess]);
 
   /** Closes the microphone now; done once the last words are translated. */
   const pause = useCallback(async () => {
@@ -50,5 +53,5 @@ export function useInterpreter(
     interpreter.current?.turnVoice(isOn);
   }, []);
 
-  return { status, isVoiceOn, start, pause, turnVoice };
+  return { status, level, isVoiceOn, start, pause, turnVoice };
 }

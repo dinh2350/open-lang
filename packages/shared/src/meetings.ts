@@ -3,48 +3,63 @@ import { reportStatusSchema } from './conversation-report.ts';
 
 /**
  * The languages a customer may speak: the code the translation model takes,
- * the name the Member reads, and how to ask for the customer's consent in it.
+ * the name the Member reads, and in the language itself its own name, what the
+ * screen says while it listens, and how to ask for the customer's consent.
  */
 export const MEETING_LANGUAGES = [
   {
     code: 'en',
     name: 'Tiếng Anh',
+    native: 'English',
+    listening: 'Listening…',
     consent:
       'May I use an AI interpreter for our meeting? It sends our voices to Google to translate them, and keeps a written record.',
   },
   {
     code: 'ja',
     name: 'Tiếng Nhật',
+    native: '日本語',
+    listening: '聞いています…',
     consent:
       'この打ち合わせでAI通訳を使ってもよろしいでしょうか。音声は翻訳のためGoogleに送られ、文字の記録が残ります。',
   },
   {
     code: 'ko',
     name: 'Tiếng Hàn',
+    native: '한국어',
+    listening: '듣고 있어요…',
     consent:
       '이 회의에서 AI 통역을 사용해도 될까요? 음성은 번역을 위해 Google로 전송되고, 글로 된 기록이 남습니다.',
   },
   {
     code: 'zh-Hans',
     name: 'Tiếng Trung (giản thể)',
+    native: '中文',
+    listening: '正在聆听…',
     consent:
       '这次会议可以使用AI翻译吗？语音会发送给谷歌进行翻译，并保留文字记录。',
   },
   {
     code: 'fr',
     name: 'Tiếng Pháp',
+    native: 'Français',
+    listening: 'Je vous écoute…',
     consent:
       'Puis-je utiliser un interprète IA pour notre réunion ? Il envoie nos voix à Google pour les traduire et garde une trace écrite.',
   },
   {
     code: 'de',
     name: 'Tiếng Đức',
+    native: 'Deutsch',
+    listening: 'Ich höre zu…',
     consent:
       'Darf ich für unser Gespräch einen KI-Dolmetscher verwenden? Er sendet unsere Stimmen zur Übersetzung an Google und speichert ein schriftliches Protokoll.',
   },
   {
     code: 'es',
     name: 'Tiếng Tây Ban Nha',
+    native: 'Español',
+    listening: 'Escuchando…',
     consent:
       '¿Puedo usar un intérprete de IA en nuestra reunión? Envía nuestras voces a Google para traducirlas y guarda un registro escrito.',
   },
@@ -139,6 +154,8 @@ export const meetingSummarySchema = z.object({
   /** Null while the Meeting goes on. */
   endedAt: z.iso.datetime().nullable(),
   minutesStatus: reportStatusSchema.nullable(),
+  /** How many tasks of its minutes are not ticked off. */
+  openTasks: z.number().int().nonnegative(),
 });
 
 export type MeetingSummary = z.infer<typeof meetingSummarySchema>;

@@ -15,9 +15,8 @@ describe('Phiên dịch page', () => {
     const server = backendHasMeeting();
     openMeetings();
     const enter = await screen.findByRole('button', { name: 'Vào phòng họp' });
-    expect(enter).toHaveAttribute('aria-disabled', 'true');
-
-    await userEvent.type(screen.getByLabelText('Họp về việc gì?'), 'Báo giá');
+    await userEvent.click(screen.getByRole('radio', { name: 'Tiếng Nhật' }));
+    await userEvent.type(screen.getByLabelText(/^Họp về việc gì/), 'Báo giá');
     await userEvent.type(screen.getByLabelText(/^Bối cảnh/), 'Khách Mỹ');
     await userEvent.type(screen.getByLabelText(/^Tên riêng/), 'Linh');
     await userEvent.click(enter);
@@ -26,14 +25,51 @@ describe('Phiên dịch page', () => {
       await screen.findByRole('heading', { name: 'Xin phép khách trước' }),
     ).toBeVisible();
     expect(server.state.created).toEqual([
-      { title: 'Báo giá', language: 'en', context: 'Khách Mỹ', terms: 'Linh' },
+      { title: 'Báo giá', language: 'ja', context: 'Khách Mỹ', terms: 'Linh' },
     ]);
+  });
+
+  it('opens a room with one press, named after the customer', async () => {
+    const server = backendHasMeeting();
+    openMeetings();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Vào phòng họp' }),
+    );
+
+    await screen.findByRole('heading', { name: 'Xin phép khách trước' });
+    expect(server.state.created).toEqual([
+      {
+        title: 'Họp với khách nói tiếng Anh',
+        language: 'en',
+        context: '',
+        terms: '',
+      },
+    ]);
+  });
+
+  it('starts with the language of the last Meeting', async () => {
+    backendHasMeeting({ meeting: meetingOf({ language: 'ko' }) });
+    openMeetings();
+
+    await screen.findByRole('link', { name: 'Báo giá' });
+
+    expect(screen.getByRole('radio', { name: 'Tiếng Hàn' })).toBeChecked();
+  });
+
+  it('shows how it works until there is a Meeting', async () => {
+    backendHasMeeting();
+    openMeetings();
+
+    expect(
+      await screen.findByRole('list', { name: 'Cách dùng' }),
+    ).toBeVisible();
   });
 
   it('keeps what was typed when the Meeting cannot be made', async () => {
     backendHasMeeting().broken.add('POST /');
     openMeetings();
-    const title = await screen.findByLabelText('Họp về việc gì?');
+    const title = await screen.findByLabelText(/^Họp về việc gì/);
 
     await userEvent.type(title, 'Báo giá{Enter}');
 
@@ -52,6 +88,14 @@ describe('Phiên dịch page', () => {
     [
       { endedAt: '2027-01-01T03:00:00.000Z', minutesStatus: 'failed' },
       'Chưa có biên bản',
+    ],
+    [
+      {
+        endedAt: '2027-01-01T03:00:00.000Z',
+        minutesStatus: 'ready',
+        openTasks: 2,
+      },
+      'Còn 2 việc',
     ],
   ] as const)('lists a Meeting with where it is: %o', async (state, badge) => {
     backendHasMeeting({ meeting: meetingOf(state) });

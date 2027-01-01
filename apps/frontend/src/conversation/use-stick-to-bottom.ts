@@ -42,15 +42,33 @@ export function useStickToBottom(
     if (box === null) {
       return;
     }
+    let { clientHeight, clientWidth } = box;
     const onScroll = () => {
+      // The box changed size, as when a phone is turned: nobody scrolled.
+      const isLaidOut = clientHeight > 0 && box.clientHeight > 0;
+      if (
+        isLaidOut &&
+        (box.clientHeight !== clientHeight || box.clientWidth !== clientWidth)
+      ) {
+        onResize();
+        return;
+      }
+      ({ clientHeight, clientWidth } = box);
       const distanceFromBottom =
         box.scrollHeight - box.scrollTop - box.clientHeight;
       const isNowAtBottom = distanceFromBottom <= AT_BOTTOM_PIXELS;
       isFollowing.current = isNowAtBottom;
       setIsAtBottom(isNowAtBottom);
     };
+    const onResize = () => {
+      ({ clientHeight, clientWidth } = box);
+      if (isFollowing.current) box.scrollTop = box.scrollHeight;
+    };
+    const sizes = new ResizeObserver(onResize);
+    sizes.observe(box);
     box.addEventListener('scroll', onScroll);
     return () => {
+      sizes.disconnect();
       box.removeEventListener('scroll', onScroll);
     };
   }, []);

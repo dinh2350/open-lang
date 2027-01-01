@@ -52,8 +52,11 @@ describe('The notes of a Meeting', () => {
   it('shows who does a task and by when, and ticks it off', async () => {
     const { server, user } = openNotes();
     const tasks = within(await part('Việc cần làm'));
-    expect(tasks.getByText('Ai làm: Bạn · Hạn: thứ tư')).toBeVisible();
-    expect(tasks.getByText('Ai làm: chưa rõ · Hạn: chưa rõ')).toBeVisible();
+    expect(tasks.getByText('Bạn')).toBeVisible();
+    expect(tasks.getByText('Hạn: thứ tư')).toBeVisible();
+    expect(tasks.getByText('Chưa rõ ai làm')).toBeVisible();
+    expect(tasks.getByText('Chưa có hạn')).toBeVisible();
+    expect(tasks.getByText('Xong 0/2')).toBeVisible();
 
     await user.click(tasks.getByRole('checkbox', { name: /^Gửi hợp đồng/ }));
 
@@ -63,6 +66,53 @@ describe('The notes of a Meeting', () => {
     expect(
       tasks.getByRole('checkbox', { name: /^Gửi hợp đồng/ }),
     ).toBeChecked();
+    expect(tasks.getByText('Xong 1/2')).toBeVisible();
+  });
+
+  it("puts the Member's own tasks first", async () => {
+    openNotes({
+      minutes: { ...MINUTES, tasks: MINUTES.tasks.toReversed() },
+    });
+
+    const [first] = within(await part('Việc cần làm')).getAllByRole('listitem');
+
+    expect(first).toHaveTextContent('Gửi hợp đồng');
+  });
+
+  it('turns to what was said when a point is traced to it', async () => {
+    const { user } = openNotes();
+    const said = await screen.findByRole('button', { name: 'Lời đã nói (1)' });
+    const minutes = screen.getByRole('button', { name: 'Biên bản' });
+    expect(minutes).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(within(await part('Đã quyết định')).getByRole('link'));
+    expect(said).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(minutes);
+    expect(minutes).toHaveAttribute('aria-pressed', 'true');
+    await user.click(said);
+    expect(said).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('opens the email to the customer in the mail app', async () => {
+    openNotes();
+
+    expect(
+      await screen.findByRole('link', { name: 'Mở trong app email' }),
+    ).toHaveAttribute(
+      'href',
+      'mailto:?subject=Contract&body=Hi%20John%2C%0AThank%20you.',
+    );
+  });
+
+  it('asks a suggested question with one press', async () => {
+    const { user } = openNotes();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Tôi đã hứa những gì?' }),
+    );
+
+    expect(await screen.findByText('Trước thứ tư.')).toBeVisible();
   });
 
   it('shows each tick at once, before the backend has it', async () => {

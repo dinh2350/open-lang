@@ -50,6 +50,7 @@ export function meetingOf(
     createdAt: '2027-01-01T02:00:00.000Z',
     endedAt: null,
     minutesStatus: null,
+    openTasks: 0,
     context: '',
     terms: '',
     notes: '',

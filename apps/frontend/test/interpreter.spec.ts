@@ -1,6 +1,7 @@
 import type { InterpreterAccess } from '@open-lang/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Interpreter, type InterpreterStatus } from '@/meetings/interpreter';
+import { MicLevel } from '@/meetings/mic-level';
 import { Transcript } from '@/meetings/transcript';
 import { browserHasAudio, spokenPcm } from './fake-audio';
 import { liveApi, type LiveSocket } from './fake-live-api';
@@ -26,10 +27,12 @@ async function startInterpreter(
 ) {
   const statuses: InterpreterStatus[] = [];
   const transcript = new Transcript();
+  const level = new MicLevel();
   const interpreter = new Interpreter({
     transcript,
     language: 'en',
     isVoiceOn: true,
+    level,
     requestAccess,
     onStatus: (status) => statuses.push(status),
   });
@@ -42,7 +45,7 @@ async function startInterpreter(
         original,
         translated,
       ]);
-  return { interpreter, statuses, said };
+  return { interpreter, statuses, said, level };
 }
 
 describe('Interpreter', () => {
@@ -107,8 +110,6 @@ describe('Interpreter', () => {
     toMe.translates(' Yes,', 'vi');
     toMe.speaks(spokenPcm(0.25, 0.5));
     toThem.translates('Yes.', 'en');
-    await vi.advanceTimersByTimeAsync(2100);
-    toMe.translates(' Được.', 'vi');
 
     expect(said()).toEqual([
       [
@@ -147,6 +148,50 @@ describe('Interpreter', () => {
       ['me', 'Chào anh', 'Hello,'],
       ['them', 'At the café?', ''],
     ]);
+  });
+
+  it('shows how loud the microphone is, and silence once it is closed', async () => {
+    const audio = browserHasAudio();
+    liveApi();
+    const { interpreter, level } = await startInterpreter();
+
+    audio.hear();
+    expect(level.current().at(-1)).toBeGreaterThan(0.5);
+
+    interpreter.stop();
+    expect(Math.max(...level.current())).toBe(0);
+  });
+
+  it('keeps a translation that comes before the words it translates', async () => {
+    const audio = browserHasAudio();
+    const sockets = liveApi();
+    const { said } = await startInterpreter();
+    const { toMe, toThem } = sessionsOf(sockets);
+    for (const session of [toMe, toThem]) session.hears('Giá tăng.', 'vi');
+    await vi.advanceTimersByTimeAsync(3000);
+
+    toMe.translates(' Cảm ơn', 'vi');
+    toMe.speaks(spokenPcm(0.25, 0.5));
+    expect(audio.played).toHaveLength(0);
+    for (const session of [toMe, toThem]) session.hears('Thanks.', 'en');
+    toMe.translates(' anh.', 'vi');
+
+    expect(said().at(-1)).toEqual(['them', 'Thanks.', 'Cảm ơn anh.']);
+    expect(audio.played).toHaveLength(1);
+  });
+
+  it('forgets such a translation when nobody says the words', async () => {
+    browserHasAudio();
+    const sockets = liveApi();
+    const { said } = await startInterpreter();
+    const { toMe, toThem } = sessionsOf(sockets);
+    for (const session of [toMe, toThem]) session.hears('Chào anh.', 'vi');
+
+    toMe.translates('Cảm ơn.', 'vi');
+    await vi.advanceTimersByTimeAsync(3000);
+    for (const session of [toMe, toThem]) session.hears('Hello.', 'en');
+
+    expect(said().at(-1)).toEqual(['them', 'Hello.', '']);
   });
 
   it('ignores a message it cannot read', async () => {
@@ -252,6 +297,7 @@ describe('Interpreter', () => {
       transcript: new Transcript(),
       language: 'en',
       isVoiceOn: false,
+      level: new MicLevel(),
       requestAccess,
       onStatus: vi.fn(),
     });

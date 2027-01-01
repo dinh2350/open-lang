@@ -304,3 +304,23 @@ export function MicrophoneIcon(props: IconProps): ReactElement {
     </LineIcon>
   );
 }
+
+/** An envelope: a message to send. */
+export function MailIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4 7.5 8 6 8-6" />
+    </LineIcon>
+  );
+}
+
+/** A phone on a table: where it goes in a Meeting. */
+export function PhoneOnTableIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <rect x="8.5" y="5" width="7" height="12" rx="1.5" />
+      <path d="M2 20h20M4.5 8.5a5 5 0 0 0 0 5M19.5 8.5a5 5 0 0 1 0 5" />
+    </LineIcon>
+  );
+}

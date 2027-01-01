@@ -23,6 +23,16 @@ beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = () => null;
 });
 
+// jsdom lays nothing out, so nothing changes size; a test that turns the
+// screen stubs this itself.
+beforeAll(() => {
+  globalThis.ResizeObserver = class {
+    readonly observe = () => undefined;
+    readonly unobserve = () => undefined;
+    readonly disconnect = () => undefined;
+  };
+});
+
 afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();

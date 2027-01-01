@@ -234,12 +234,14 @@ describe('/api/meetings', () => {
     const id = await prepare();
     await save(id, [lineOf()]);
     await end(id);
+    const before = (await settled(id)).openTasks;
     const tick = (taskId: string, done: boolean) =>
       call(ada, 'patch', `/${id}/tasks/${taskId}`, { done });
 
     await tick('task-1', true);
     expect((await tick('task-1', true)).status).toBe(204);
     expect((await read(id)).doneTasks).toEqual(['task-1']);
+    expect((await read(id)).openTasks).toBe(before - 1);
     await tick('task-1', false);
     expect((await read(id)).doneTasks).toEqual([]);
     expect((await tick('task-9', true)).status).toBe(404);
