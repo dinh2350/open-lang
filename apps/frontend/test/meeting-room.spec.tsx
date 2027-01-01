@@ -28,7 +28,7 @@ const end = async () => {
   await press('Kết thúc và viết biên bản');
 };
 
-describe('The room of a Meeting', () => {
+describe('The room of a Meeting to take notes of', () => {
   beforeEach(() => {
     browserHasAudio();
     browserHasDialogs();
@@ -82,9 +82,9 @@ describe('The room of a Meeting', () => {
 
     await press('Tạm dừng');
     expect(screen.getByText('Đang tạm dừng, mic đã tắt')).toBeVisible();
-    await press('Dịch tiếp');
+    await press('Ghi tiếp');
 
-    expect(await screen.findByText('Đang nghe và dịch')).toBeVisible();
+    expect(await screen.findByText('Đang nghe và ghi')).toBeVisible();
     expect(
       server.calls.filter((call) => call === 'POST /interpreter'),
     ).toHaveLength(2);
@@ -95,38 +95,7 @@ describe('The room of a Meeting', () => {
     openRoom();
 
     expect(await screen.findByText('Ba phần trăm nhé.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Dịch tiếp' })).toBeVisible();
-  });
-
-  it('gives each side a half in its own language', async () => {
-    backendHasMeeting({
-      meeting: meetingOf({
-        lines: [
-          lineOf(),
-          lineOf({
-            id: '0197a3c8-7c1e-7d4e-8a55-0d6f0f3c9b13',
-            speaker: 'me',
-            original: 'Dạ được.',
-            translated: 'Yes, we can.',
-          }),
-        ],
-      }),
-    });
-    openRoom();
-
-    await press('Đối diện');
-
-    const textsOf = (name: string) =>
-      [...screen.getByRole('region', { name }).children].map(
-        ({ textContent }) => textContent,
-      );
-    expect(textsOf('Phía khách')).toEqual([
-      'Three percent, please.',
-      'Yes, we can.',
-    ]);
-    expect(textsOf('Phía bạn')).toEqual(['Ba phần trăm nhé.', 'Dạ được.']);
-    await press('Song ngữ');
-    expect(screen.getByRole('list', { name: 'Lời đã nói' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ghi tiếp' })).toBeVisible();
   });
 
   it('offers the way back down to who scrolled up', async () => {
@@ -147,29 +116,19 @@ describe('The room of a Meeting', () => {
     expect(screen.queryByRole('button', { name: 'Câu mới nhất' })).toBeNull();
   });
 
-  it('turns the voice off and on', async () => {
-    backendHasMeeting({ meeting: meetingOf({ lines: [lineOf()] }) });
-    openRoom();
-
-    await press('Tắt đọc');
-    await press('Đọc to');
-
-    expect(screen.getByRole('button', { name: 'Tắt đọc' })).toBeVisible();
-  });
-
   it('says why when the interpreter cannot start, and lets them try again', async () => {
     const server = backendHasMeeting({ meeting: meetingOf() });
     server.broken.add('POST /interpreter');
     openRoom();
     await press(START);
     expect(
-      await screen.findByText(/^Không nối được với phiên dịch/),
+      await screen.findByText(/^Không nối được với máy chủ/),
     ).toBeVisible();
 
     server.broken.clear();
-    await press('Dịch tiếp');
+    await press('Ghi tiếp');
 
-    expect(await screen.findByText('Đang nghe và dịch')).toBeVisible();
+    expect(await screen.findByText('Đang nghe và ghi')).toBeVisible();
   });
 
   it('stays in the room when the end fails, and ends on the next press', async () => {
@@ -219,7 +178,7 @@ describe('The room of a Meeting', () => {
     await press('Kết thúc');
     await press('Họp tiếp');
 
-    expect(screen.getByRole('button', { name: 'Dịch tiếp' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ghi tiếp' })).toBeVisible();
     expect(server.calls).not.toContain('POST /end');
   });
 
@@ -231,6 +190,6 @@ describe('The room of a Meeting', () => {
       name: 'Điều khiển cuộc họp',
     });
 
-    expect(within(controls).getAllByRole('button')).toHaveLength(5);
+    expect(within(controls).getAllByRole('button')).toHaveLength(3);
   });
 });

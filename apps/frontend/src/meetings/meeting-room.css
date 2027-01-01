@@ -151,77 +151,6 @@
   pointer-events: auto;
 }
 
-/* Two people across a table: each half faces its reader. */
-.meeting-facing {
-  flex: 1;
-  min-block-size: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--spacing-2);
-}
-
-.meeting-half {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  box-sizing: border-box;
-  padding: var(--spacing-4) var(--spacing-5);
-  border-radius: 1.5rem;
-  background-color: var(--side-soft);
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.meeting-half > :first-child {
-  margin-block-start: auto;
-}
-
-.meeting-half[data-side='them'] {
-  rotate: 180deg;
-}
-
-.meeting-half p {
-  margin: 0;
-  font-size: clamp(1rem, 4vmin, 1.375rem);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.meeting-half p:last-child {
-  font-size: clamp(1.375rem, 6.5vmin, 2.5rem);
-  font-weight: 700;
-}
-
-/* What the reader said themselves, which they need less. */
-.meeting-half p[data-own='true'] {
-  color: var(--color-text-secondary);
-  font-size: clamp(1rem, 4vmin, 1.375rem);
-  font-weight: 400;
-}
-
-.meeting-middle {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 9rem) 1fr;
-  align-items: center;
-  gap: var(--spacing-3);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.meeting-middle span {
-  color: var(--side);
-}
-
-.meeting-middle span:first-child {
-  rotate: 180deg;
-  text-align: end;
-}
-
-.meeting-middle span:last-child {
-  text-align: end;
-}
-
 .meeting-notes {
   flex: none;
 }
@@ -281,7 +210,7 @@
 
 .meeting-controls {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 6rem));
+  grid-template-columns: repeat(3, minmax(0, 6rem));
   justify-content: center;
   gap: var(--spacing-1);
 }
@@ -309,16 +238,7 @@
   }
 
   .meeting-controls {
-    grid-template-columns: repeat(5, auto);
+    grid-template-columns: repeat(3, auto);
     gap: var(--spacing-4);
-  }
-
-  .meeting-facing {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .meeting-middle {
-    display: none;
   }
 }

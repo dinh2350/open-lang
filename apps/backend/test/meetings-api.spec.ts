@@ -5,6 +5,7 @@ import {
   interpreterAccessSchema,
   type MeetingDetail,
   meetingDetailSchema,
+  type MeetingKind,
   type MeetingLine,
   meetingListSchema,
   type MeetingSummary,
@@ -64,8 +65,12 @@ describe('/api/meetings', () => {
       .auth(who.authToken, { type: 'bearer' })
       .send(body);
 
-  const prepare = async (title = 'Báo giá'): Promise<string> => {
+  const prepare = async (
+    title = 'Báo giá',
+    kind: MeetingKind = 'notes',
+  ): Promise<string> => {
     const response = await call(ada, 'post', '', {
+      kind,
       title,
       language: 'en',
       context: 'Khách Mỹ',
@@ -108,6 +113,40 @@ describe('/api/meetings', () => {
     expect(kind).toBe('fake');
     expect(meetings.map(({ title }) => title)).toEqual(['Hai', 'Một']);
     expect(meetings[0]).toMatchObject({ endedAt: null, minutesStatus: null });
+  });
+
+  it('takes a Meeting of no kind for one to take notes of', async () => {
+    const response = await call(ada, 'post', '', {
+      title: 'Cũ',
+      language: 'en',
+    });
+
+    expect(response.body).toMatchObject({ kind: 'notes' });
+  });
+
+  it('ends an interpreted talk without minutes, and writes them when asked', async () => {
+    const id = await prepare('Phiên dịch', 'interpret');
+    await save(id, [lineOf()]);
+
+    expect(await end(id)).toMatchObject({
+      kind: 'interpret',
+      endedAt: expect.any(String) as string,
+      minutesStatus: null,
+    });
+
+    expect((await call(ada, 'post', `/${id}/minutes`)).status).toBe(202);
+    expect(await settled(id)).toMatchObject({ minutesStatus: 'ready' });
+  });
+
+  it('lists no interpreted talk in which nothing was said', async () => {
+    await prepare('Trống', 'interpret');
+    const id = await prepare('Có lời', 'interpret');
+    await save(id, [lineOf()]);
+    await prepare('Cuộc họp');
+
+    const { meetings } = meetingListSchema.parse((await call(ada, 'get')).body);
+
+    expect(meetings.map(({ title }) => title)).toEqual(['Cuộc họp', 'Có lời']);
   });
 
   it('opens the interpreter with what was prepared', async () => {

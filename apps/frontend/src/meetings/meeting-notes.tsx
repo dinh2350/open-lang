@@ -42,9 +42,16 @@ import { inSentence } from './in-sentence';
 import { MeetingLines } from './meeting-lines';
 import { minutesText } from './minutes-text';
 import { useMeetingsApi } from './use-meetings-api';
+import './meeting-views.css';
 import './meeting-notes.css';
 
 type View = 'minutes' | 'said';
+
+/** The page that lists each kind of Meeting. */
+const LISTS = {
+  interpret: { href: '/meetings', label: 'Phiên dịch' },
+  notes: { href: '/meetings/notes', label: 'Ghi chép' },
+};
 
 /** Brings what was said into view, before a link to a line of it is followed. */
 const ShowSaid = createContext<() => void>(() => undefined);
@@ -56,7 +63,10 @@ const ShowSaid = createContext<() => void>(() => undefined);
 export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
   const { minutes, notes, lines, language } = meeting;
   const { code, name } = meetingLanguage(language);
-  const [view, setView] = useState<View>('minutes');
+  // Nobody asked for minutes of an interpreted talk yet.
+  const isTalkOnly =
+    meeting.kind === 'interpret' && meeting.minutesStatus === null;
+  const [view, setView] = useState<View>(isTalkOnly ? 'said' : 'minutes');
   const showSaid = () => {
     // Shown before the browser follows the link, or it has nowhere to go.
     flushSync(() => {
@@ -66,17 +76,25 @@ export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
   return (
     <Page
       title={meeting.title}
-      back={{ href: '/meetings', label: 'Các cuộc họp' }}
+      back={LISTS[meeting.kind]}
       intro={[
         formatDate(meeting.createdAt),
         ...(lines.length > 0 ? [formatDuration(spokenSeconds(lines))] : []),
         `Khách nói ${inSentence(name)}`,
       ].join(' · ')}
     >
+      {isTalkOnly && (
+        <AskForMinutes
+          meetingId={meeting.id}
+          onAsked={() => {
+            setView('minutes');
+          }}
+        />
+      )}
       {lines.length > 0 && (
         <div className="meeting-views" role="group" aria-label="Xem phần nào">
           <ViewButton
-            label="Biên bản"
+            label={isTalkOnly ? 'Hỏi lại' : 'Biên bản'}
             isShown={view === 'minutes'}
             onShow={() => {
               setView('minutes');
@@ -94,10 +112,11 @@ export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
       <div className="meeting-result" data-view={view}>
         <div className="meeting-minutes">
           <ShowSaid value={showSaid}>
-            {minutes === null ? (
-              <MinutesMissing meeting={meeting} />
-            ) : (
+            {minutes !== null && (
               <MinutesParts meeting={meeting} minutes={minutes} />
+            )}
+            {minutes === null && !isTalkOnly && (
+              <MinutesMissing meeting={meeting} />
             )}
           </ShowSaid>
           {notes.trim() !== '' && (
@@ -169,15 +188,53 @@ function Part({
   );
 }
 
-/** The minutes are on their way, or could not be written. */
-function MinutesMissing({ meeting }: { readonly meeting: MeetingDetail }) {
+/** Has the minutes of a Meeting written. */
+function useWriteMinutes(id: string) {
   const { api, keyOf } = useMeetingsApi();
   const queryClient = useQueryClient();
-  const again = useMutation({
-    mutationFn: () => api.writeMinutes(meeting.id),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: keyOf(meeting.id) }),
+  return useMutation({
+    mutationFn: () => api.writeMinutes(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keyOf(id) }),
   });
+}
+
+/** From an interpreted talk to its minutes, for who wants them. */
+function AskForMinutes({
+  meetingId,
+  onAsked,
+}: {
+  readonly meetingId: string;
+  readonly onAsked: () => void;
+}) {
+  const write = useWriteMinutes(meetingId);
+  return (
+    <div className="panel meeting-ask-minutes">
+      <Text as="p">
+        Có điều đã hứa hay đã chốt? App viết tóm tắt, việc cần làm và email gửi
+        khách từ cuộc nói chuyện này.
+      </Text>
+      <Button
+        label="Viết biên bản"
+        variant="primary"
+        isLoading={write.isPending}
+        onClick={() => {
+          write.mutate(undefined, { onSuccess: onAsked });
+        }}
+      />
+      {write.isError && (
+        <Banner
+          status="error"
+          role="alert"
+          title="Chưa viết được biên bản. Hãy thử lại."
+        />
+      )}
+    </div>
+  );
+}
+
+/** The minutes are on their way, or could not be written. */
+function MinutesMissing({ meeting }: { readonly meeting: MeetingDetail }) {
+  const again = useWriteMinutes(meeting.id);
   if (meeting.minutesStatus === 'generating') {
     return (
       <div role="status">
@@ -581,7 +638,7 @@ function DeleteMeeting({ meeting }: { readonly meeting: MeetingDetail }) {
   const remove = useMutation({
     mutationFn: () => api.remove(meeting.id),
     onSuccess: async () => {
-      await navigate('/meetings');
+      await navigate(LISTS[meeting.kind].href);
       queryClient.removeQueries({ queryKey: keyOf(meeting.id) });
       await queryClient.invalidateQueries({ queryKey: listKey, exact: true });
     },

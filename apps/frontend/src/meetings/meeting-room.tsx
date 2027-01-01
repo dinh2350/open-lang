@@ -11,99 +11,65 @@ import {
   type MeetingDetail,
   meetingLanguage,
   type MeetingLine,
-  type MeetingSpeaker,
 } from '@open-lang/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState } from 'react';
 import { ControlButton } from '@/conversation/control-button';
 import { useStickToBottom } from '@/conversation/use-stick-to-bottom';
 import { useWakeLock } from '@/conversation/use-wake-lock';
-import {
-  EndIcon,
-  FaceToFaceIcon,
-  MicrophoneIcon,
-  NotebookIcon,
-  PauseIcon,
-  VoiceIcon,
-  VoiceOffIcon,
-} from '@/icons';
+import { EndIcon, MicrophoneIcon, NotebookIcon, PauseIcon } from '@/icons';
 import { Elapsed, spokenSeconds } from './elapsed';
 import { inSentence } from './in-sentence';
 import { MeetingLines } from './meeting-lines';
-import type { MicLevel } from './mic-level';
-import { SavedLines } from './saved-lines';
-import { Transcript } from './transcript';
 import { type RoomStatus, useInterpreter } from './use-interpreter';
 import { useMeetingsApi } from './use-meetings-api';
+import { useSavedTranscript } from './use-saved-transcript';
 import { Waveform } from './waveform';
 import './meeting-room.css';
-
-/** How often what is new is saved. */
-const SAVE_MILLISECONDS = 3000;
 
 const STATUS_TEXT: Record<RoomStatus, string> = {
   idle: 'Chưa bắt đầu',
   connecting: 'Đang kết nối…',
-  live: 'Đang nghe và dịch',
+  live: 'Đang nghe và ghi',
   reconnecting: 'Mất kết nối, đang nối lại…',
   paused: 'Đang tạm dừng, mic đã tắt',
   'no-microphone': 'Mic chưa mở được',
-  failed: 'Phiên dịch đã dừng',
+  failed: 'Đã dừng ghi',
 };
 
 const PROBLEMS: Partial<Record<RoomStatus, string>> = {
   'no-microphone':
-    'App chưa dùng được mic. Hãy cho phép mic trong trình duyệt rồi bấm Dịch tiếp.',
+    'App chưa dùng được mic. Hãy cho phép mic trong trình duyệt rồi bấm Ghi tiếp.',
   failed:
-    'Không nối được với phiên dịch. Lời đã dịch vẫn còn. Kiểm tra mạng rồi bấm Dịch tiếp.',
+    'Không nối được với máy chủ. Lời đã ghi vẫn còn. Kiểm tra mạng rồi bấm Ghi tiếp.',
 };
 
 /** Whether the interpreter runs, or is on its way. */
 const isRunning = (status: RoomStatus) =>
   status === 'connecting' || status === 'live' || status === 'reconnecting';
 
-/** The room of a Meeting: what is said and its translation, as it is said. */
+/** The room of a Meeting to take notes of: what is said, as it is said. */
 export function MeetingRoom({ meeting }: { readonly meeting: MeetingDetail }) {
   const { id } = meeting;
   const { api, listKey, keyOf } = useMeetingsApi();
   const queryClient = useQueryClient();
-  const [transcript] = useState(() => new Transcript(meeting.lines));
-  const [savedLines] = useState(
-    () =>
-      new SavedLines(meeting.lines, transcript.current, (lines) =>
-        api.saveLines(id, lines),
-      ),
-  );
-  const lines = useSyncExternalStore(transcript.subscribe, transcript.current);
+  const { transcript, lines, savedLines, hasSaveFailed } =
+    useSavedTranscript(meeting);
   const requestAccess = useCallback(() => api.openInterpreter(id), [api, id]);
-  const { status, level, isVoiceOn, start, pause, turnVoice } = useInterpreter(
+  const { status, level, hear, pause } = useInterpreter({
     transcript,
-    meeting.language,
+    language: meeting.language,
+    // It only takes notes: nothing it says may disturb the Meeting.
+    speaksFirst: false,
     requestAccess,
-  );
+  });
+  const start = () => {
+    hear('both');
+  };
   const [notes, setNotes] = useState(meeting.notes);
   const [areNotesOpen, setAreNotesOpen] = useState(false);
-  const [isFaceToFace, setIsFaceToFace] = useState(false);
   const [isAskingToEnd, setIsAskingToEnd] = useState(false);
-  const [hasSaveFailed, setHasSaveFailed] = useState(false);
   useWakeLock();
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      savedLines.save().then(
-        () => {
-          setHasSaveFailed(false);
-        },
-        (error: unknown) => {
-          console.warn('The lines are not saved yet:', error);
-          setHasSaveFailed(true);
-        },
-      );
-    }, SAVE_MILLISECONDS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [savedLines]);
 
   const saveNotes = useMutation({
     mutationFn: () => api.saveNotes(id, notes),
@@ -154,12 +120,10 @@ export function MeetingRoom({ meeting }: { readonly meeting: MeetingDetail }) {
       )}
       <div className="meeting-body">
         {hasStarted ? (
-          <Said
-            meeting={meeting}
+          <Bilingual
             lines={lines}
-            isFaceToFace={isFaceToFace}
-            isListening={status === 'live'}
-            level={level}
+            language={language.code}
+            listening={status === 'live' ? language.listening : undefined}
           />
         ) : (
           <BeforeStart meeting={meeting} onStart={start} />
@@ -188,7 +152,7 @@ export function MeetingRoom({ meeting }: { readonly meeting: MeetingDetail }) {
             <div role="status" className="meeting-status" data-status={status}>
               {STATUS_TEXT[status]}
             </div>
-            {!isFaceToFace && <Waveform level={level} />}
+            <Waveform level={level} />
             <Elapsed
               from={spokenSeconds(meeting.lines)}
               isRunning={status === 'live'}
@@ -199,21 +163,6 @@ export function MeetingRoom({ meeting }: { readonly meeting: MeetingDetail }) {
             role="group"
             aria-label="Điều khiển cuộc họp"
           >
-            <ControlButton
-              label={isFaceToFace ? 'Song ngữ' : 'Đối diện'}
-              icon={FaceToFaceIcon}
-              onClick={() => {
-                setIsFaceToFace(!isFaceToFace);
-              }}
-            />
-            <ControlButton
-              label={isVoiceOn ? 'Tắt đọc' : 'Đọc to'}
-              icon={isVoiceOn ? VoiceIcon : VoiceOffIcon}
-              tone={isVoiceOn ? 'plain' : 'off'}
-              onClick={() => {
-                turnVoice(!isVoiceOn);
-              }}
-            />
             {isRunning(status) ? (
               <ControlButton
                 label="Tạm dừng"
@@ -223,7 +172,7 @@ export function MeetingRoom({ meeting }: { readonly meeting: MeetingDetail }) {
               />
             ) : (
               <ControlButton
-                label="Dịch tiếp"
+                label="Ghi tiếp"
                 icon={MicrophoneIcon}
                 tone="main"
                 isPending={end.isPending}
@@ -254,7 +203,7 @@ export function MeetingRoom({ meeting }: { readonly meeting: MeetingDetail }) {
         isOpen={isAskingToEnd}
         onOpenChange={setIsAskingToEnd}
         title="Kết thúc cuộc họp?"
-        description="App sẽ viết biên bản. Sau đó bạn không dịch tiếp trong cuộc họp này được nữa."
+        description="App sẽ viết biên bản. Sau đó bạn không ghi tiếp trong cuộc họp này được nữa."
         cancelLabel="Họp tiếp"
         actionLabel="Kết thúc và viết biên bản"
         actionVariant="primary"
@@ -313,58 +262,10 @@ function BeforeStart({
         />
       </div>
       <Text as="p" type="supporting" color="secondary">
-        {`Cứ nói tiếng Việt, app tự dịch sang ${inSentence(name)} và ngược lại. Nói từng người một, gần máy. Con số và tên riêng quan trọng thì nhắc lại một lần.`}
+        {`Cứ họp như bình thường. App ghi lời tiếng Việt và ${inSentence(name)}, kèm bản dịch, và không phát tiếng. Cần app dịch thành tiếng cho khách nghe thì dùng Phiên dịch.`}
       </Text>
-      <Link href="/meetings">Để sau</Link>
+      <Link href="/meetings/notes">Để sau</Link>
     </div>
-  );
-}
-
-function Said({
-  meeting,
-  lines,
-  isFaceToFace,
-  isListening,
-  level,
-}: {
-  readonly meeting: MeetingDetail;
-  readonly lines: readonly MeetingLine[];
-  readonly isFaceToFace: boolean;
-  readonly isListening: boolean;
-  readonly level: MicLevel;
-}) {
-  const { code, native, listening } = meetingLanguage(meeting.language);
-  if (isFaceToFace) {
-    return (
-      <div className="meeting-facing">
-        <Half
-          reader="them"
-          lines={lines}
-          language={code}
-          label="Phía khách"
-          listening={isListening ? listening : undefined}
-        />
-        <div className="meeting-middle" aria-hidden>
-          <span data-side="them">{native}</span>
-          <Waveform level={level} />
-          <span data-side="me">Tiếng Việt</span>
-        </div>
-        <Half
-          reader="me"
-          lines={lines}
-          language="vi"
-          label="Phía bạn"
-          listening={isListening ? LISTENING : undefined}
-        />
-      </div>
-    );
-  }
-  return (
-    <Bilingual
-      lines={lines}
-      language={code}
-      listening={isListening ? listening : undefined}
-    />
   );
 }
 
@@ -408,41 +309,5 @@ function Bilingual({
         </div>
       )}
     </div>
-  );
-}
-
-/** One side's half of the screen, all in the language that side reads. */
-function Half({
-  reader,
-  lines,
-  language,
-  label,
-  listening,
-}: {
-  readonly reader: MeetingSpeaker;
-  readonly lines: readonly MeetingLine[];
-  readonly language: string;
-  readonly label: string;
-  /** What this side reads before anything was said. */
-  readonly listening: string | undefined;
-}) {
-  const { ref } = useStickToBottom(lines, true);
-  return (
-    <section
-      className="meeting-half"
-      data-side={reader}
-      aria-label={label}
-      lang={language}
-      ref={ref}
-    >
-      {lines.length === 0 && listening !== undefined && (
-        <p data-own="true">{listening}</p>
-      )}
-      {lines.map((line) => (
-        <p key={line.id} data-own={line.speaker === reader}>
-          {line.speaker === reader ? line.original : line.translated}
-        </p>
-      ))}
-    </section>
   );
 }

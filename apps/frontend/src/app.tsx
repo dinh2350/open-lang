@@ -103,7 +103,14 @@ export function App({
                   <Route path="/quiz" element={<QuizPage />} />
                   <Route path="/listening" element={<DictationPage />} />
                   <Route path="/words" element={<WordsPage />} />
-                  <Route path="/meetings" element={<MeetingsPage />} />
+                  <Route
+                    path="/meetings"
+                    element={<MeetingsPage kind="interpret" />}
+                  />
+                  <Route
+                    path="/meetings/notes"
+                    element={<MeetingsPage kind="notes" />}
+                  />
                   <Route path="/meetings/:id" element={<MeetingPage />} />
                   <Route path="/chat" element={<ChatPage />} />
                   <Route

@@ -1,6 +1,10 @@
 import type { InterpreterAccess } from '@open-lang/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Interpreter, type InterpreterStatus } from '@/meetings/interpreter';
+import {
+  type Hearing,
+  Interpreter,
+  type InterpreterStatus,
+} from '@/meetings/interpreter';
 import { MicLevel } from '@/meetings/mic-level';
 import { Transcript } from '@/meetings/transcript';
 import { browserHasAudio, spokenPcm } from './fake-audio';
@@ -24,6 +28,7 @@ async function startInterpreter(
       toMe: 'token me',
       toThem: 'token-them',
     }),
+  hearing: Hearing = 'both',
 ) {
   const statuses: InterpreterStatus[] = [];
   const transcript = new Transcript();
@@ -31,6 +36,7 @@ async function startInterpreter(
   const interpreter = new Interpreter({
     transcript,
     language: 'en',
+    hearing,
     isVoiceOn: true,
     level,
     requestAccess,
@@ -46,6 +52,14 @@ async function startInterpreter(
         translated,
       ]);
   return { interpreter, statuses, said, level };
+}
+
+/** How many seconds of sound the page sent in its last message. */
+function secondsSentLast({ received }: LiveSocket): number {
+  const { realtimeInput } = received.at(-1) as {
+    realtimeInput: { audio: { data: string } };
+  };
+  return Buffer.from(realtimeInput.audio.data, 'base64').length / 32_000;
 }
 
 describe('Interpreter', () => {
@@ -272,13 +286,11 @@ describe('Interpreter', () => {
 
     const finished = interpreter.finish();
     expect(audio.openMicrophones()).toBe(0);
-    expect(toMe.received.at(-1)).toEqual({
-      realtimeInput: { audioStreamEnd: true },
-    });
+    expect(secondsSentLast(toMe)).toBe(3);
     toMe.translates('Tạm biệt.', 'vi');
     // Losing a session now is no reason to reconnect.
     toMe.drop();
-    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(2500);
     await finished;
 
     expect(said()).toEqual([['them', 'Bye.', 'Tạm biệt.']]);
@@ -296,6 +308,7 @@ describe('Interpreter', () => {
     const interpreter = new Interpreter({
       transcript: new Transcript(),
       language: 'en',
+      hearing: 'both',
       isVoiceOn: false,
       level: new MicLevel(),
       requestAccess,
@@ -321,5 +334,160 @@ describe('Interpreter', () => {
 
     expect(said()).toHaveLength(3);
     expect(audio.openMicrophones()).toBe(0);
+  });
+
+  it('still tells the sides apart once it no longer listens to both', async () => {
+    browserHasAudio();
+    const sockets = liveApi();
+    const { interpreter, said } = await startInterpreter();
+    const { toMe, toThem } = sessionsOf(sockets);
+
+    interpreter.hear('nobody');
+    for (const session of [toMe, toThem]) session.hears('Thứ tư.', 'vi');
+    toThem.translates('Wednesday.', 'en');
+
+    expect(said()).toEqual([['me', 'Thứ tư.', 'Wednesday.']]);
+  });
+
+  describe('taking turns', () => {
+    const takeTurns = (hearing: Hearing = 'me') =>
+      startInterpreter(undefined, hearing);
+
+    it('lets only the session of whose turn it is hear them', async () => {
+      const audio = browserHasAudio();
+      const sockets = liveApi();
+      const { interpreter } = await takeTurns();
+      const { toMe, toThem } = sessionsOf(sockets);
+
+      audio.hear();
+      expect([toMe.received.length, toThem.received.length]).toEqual([1, 2]);
+
+      interpreter.hear('them');
+      expect(secondsSentLast(toThem)).toBe(3);
+      audio.hear();
+      expect([toMe.received.length, toThem.received.length]).toEqual([2, 3]);
+
+      interpreter.hear('nobody');
+      audio.hear();
+      expect([toMe.received.length, toThem.received.length]).toEqual([3, 3]);
+    });
+
+    it('goes by whose turn it is, whatever language Gemini hears', async () => {
+      browserHasAudio();
+      const sockets = liveApi();
+      const { said } = await takeTurns('me');
+      const { toThem } = sessionsOf(sockets);
+
+      toThem.hears('OK John', 'en');
+      toThem.translates('Okay, John', 'en');
+
+      expect(said()).toEqual([['me', 'OK John', 'Okay, John']]);
+    });
+
+    it('speaks the translation once the turn is over', async () => {
+      const audio = browserHasAudio();
+      const sockets = liveApi();
+      const { interpreter } = await takeTurns('me');
+      const { toThem } = sessionsOf(sockets);
+
+      toThem.speaks(spokenPcm(0.25, 0.5));
+      toThem.speaks(spokenPcm(0.25, 0.5));
+      expect(audio.played).toEqual([]);
+
+      interpreter.hear('nobody');
+      expect(audio.played).toEqual([0, 0.25]);
+      toThem.speaks(spokenPcm(0.25, 0.5));
+      expect(audio.played).toEqual([0, 0.25, 0.5]);
+    });
+
+    it('falls silent when the other side begins, and shows what is left', async () => {
+      const audio = browserHasAudio();
+      const sockets = liveApi();
+      const { interpreter, said } = await takeTurns('me');
+      const { toThem } = sessionsOf(sockets);
+      toThem.hears('Giá tăng.', 'vi');
+      toThem.speaks(spokenPcm(0.25, 0.5));
+      interpreter.hear('nobody');
+
+      interpreter.hear('them');
+      toThem.speaks(spokenPcm(0.25, 0.5));
+      toThem.translates('The price is up.', 'en');
+      interpreter.hear('nobody');
+
+      expect(audio.cut).toBe(1);
+      expect(audio.played).toHaveLength(1);
+      expect(said()).toEqual([['me', 'Giá tăng.', 'The price is up.']]);
+    });
+
+    it('keeps what is said while it connects, and that it ended', async () => {
+      const audio = browserHasAudio();
+      const sockets = liveApi();
+      const server = new EventTarget();
+      const starting = startInterpreter(
+        () =>
+          new Promise((resolve) => {
+            server.addEventListener('tokens', () => {
+              resolve({ kind: 'google', model: 'm', toMe: 'a', toThem: 'b' });
+            });
+          }),
+        'them',
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      audio.hear();
+      expect(sockets).toEqual([]);
+
+      server.dispatchEvent(new Event('tokens'));
+      const { interpreter } = await starting;
+
+      expect(sessionsOf(sockets).toMe.received).toHaveLength(2);
+      interpreter.stop();
+    });
+
+    it('opens new sessions only when someone speaks again', async () => {
+      const audio = browserHasAudio();
+      const sockets = liveApi();
+      const { interpreter, statuses } = await takeTurns('me');
+      interpreter.hear('nobody');
+
+      sessionsOf(sockets).toMe.drop();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(sockets).toHaveLength(2);
+      expect(statuses.at(-1)).toBe('live');
+
+      interpreter.hear('them');
+      audio.hear();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sockets).toHaveLength(4);
+      expect(sessionsOf(sockets).toMe.received).toHaveLength(2);
+    });
+
+    it('ends at once when the last turn is long over', async () => {
+      browserHasAudio();
+      liveApi();
+      const { interpreter } = await takeTurns('me');
+      interpreter.hear('nobody');
+      await vi.advanceTimersByTimeAsync(5000);
+
+      const finished = vi.fn();
+      void interpreter.finish().then(finished);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(finished).toHaveBeenCalled();
+    });
+
+    it('gives a canned line to each turn of the fake one', async () => {
+      browserHasAudio();
+      const { interpreter, said } = await startInterpreter(
+        () => Promise.resolve({ kind: 'fake' }),
+        'me',
+      );
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(said().map(([speaker]) => speaker)).toEqual(['me']);
+
+      interpreter.hear('them');
+      await vi.advanceTimersByTimeAsync(400);
+      expect(said().map(([speaker]) => speaker)).toEqual(['me', 'them']);
+      interpreter.stop();
+    });
   });
 });

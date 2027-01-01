@@ -5,6 +5,7 @@ import type { MeetingDetail } from '@open-lang/shared';
 import { type Query, useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { Page } from '@/layout/page';
+import { InterpretRoom } from './interpret-room';
 import { MeetingNotes } from './meeting-notes';
 import { MeetingRoom } from './meeting-room';
 import { MeetingNotFoundError } from './meetings-api';
@@ -12,6 +13,9 @@ import { useMeetingsApi } from './use-meetings-api';
 
 /** How often the Meeting is looked at again while its minutes are written. */
 const POLL_MILLISECONDS = 2000;
+
+/** Where each kind of Meeting is held. */
+const ROOMS = { interpret: InterpretRoom, notes: MeetingRoom };
 
 function pollWhileWriting(query: Query<MeetingDetail>): number | false {
   return query.state.data?.minutesStatus === 'generating'
@@ -33,11 +37,9 @@ export function MeetingPage() {
   });
 
   if (meeting.data !== undefined) {
-    return meeting.data.endedAt === null ? (
-      <MeetingRoom key={id} meeting={meeting.data} />
-    ) : (
-      <MeetingNotes key={id} meeting={meeting.data} />
-    );
+    const Shown =
+      meeting.data.endedAt !== null ? MeetingNotes : ROOMS[meeting.data.kind];
+    return <Shown key={id} meeting={meeting.data} />;
   }
   return (
     <Page title="Cuộc họp" width="narrow">

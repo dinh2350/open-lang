@@ -45,6 +45,7 @@ export function meetingOf(
 ): MeetingDetail {
   return {
     id: MEETING_ID,
+    kind: 'notes',
     title: 'Báo giá',
     language: 'en',
     createdAt: '2027-01-01T02:00:00.000Z',
@@ -144,8 +145,10 @@ export function backendHasMeeting({
       answer('POST /end', () => {
         update({
           endedAt: '2027-01-01T03:00:00.000Z',
-          minutesStatus: 'ready',
-          minutes: MINUTES,
+          ...(state.meeting?.kind === 'notes' && {
+            minutesStatus: 'ready',
+            minutes: MINUTES,
+          }),
         });
       }),
     ),
