@@ -323,44 +323,46 @@ function Rows<Fields extends object>({
           const number = String(index + 1);
           return (
             <li key={row.key}>
-              <div className="editor-row-fields">
-                {children(row, index, (changed) => {
-                  onChange(rows.with(index, changed));
-                })}
-              </div>
-              <div className="editor-row-actions">
-                <Button
-                  label={`Đưa ${name} ${number} lên`}
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={index === 0}
-                  onClick={() => {
-                    onChange(movedAt(rows, index, -1));
-                  }}
-                >
-                  ↑
-                </Button>
-                <Button
-                  label={`Đưa ${name} ${number} xuống`}
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={index === rows.length - 1}
-                  onClick={() => {
-                    onChange(movedAt(rows, index, 1));
-                  }}
-                >
-                  ↓
-                </Button>
-                <Button
-                  label={`Xoá ${name} ${number}`}
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    onChange(rows.toSpliced(index, 1));
-                  }}
-                >
-                  ✕
-                </Button>
+              <div className="editor-row">
+                <div className="editor-row-fields">
+                  {children(row, index, (changed) => {
+                    onChange(rows.with(index, changed));
+                  })}
+                </div>
+                <div className="editor-row-actions">
+                  <Button
+                    label={`Đưa ${name} ${number} lên`}
+                    size="sm"
+                    variant="ghost"
+                    isDisabled={index === 0}
+                    onClick={() => {
+                      onChange(movedAt(rows, index, -1));
+                    }}
+                  >
+                    ↑
+                  </Button>
+                  <Button
+                    label={`Đưa ${name} ${number} xuống`}
+                    size="sm"
+                    variant="ghost"
+                    isDisabled={index === rows.length - 1}
+                    onClick={() => {
+                      onChange(movedAt(rows, index, 1));
+                    }}
+                  >
+                    ↓
+                  </Button>
+                  <Button
+                    label={`Xoá ${name} ${number}`}
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      onChange(rows.toSpliced(index, 1));
+                    }}
+                  >
+                    ✕
+                  </Button>
+                </div>
               </div>
             </li>
           );

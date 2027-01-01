@@ -44,6 +44,9 @@ export function TopicPanel({
             {`Theo ${topic.data.reference}`}
           </Text>
         )}
+        <Text as="p" role="status">
+          {done}
+        </Text>
       </Stack>
       {topic.isPending && (
         <div role="status">
@@ -59,9 +62,6 @@ export function TopicPanel({
           title={failureText(topic.error, { 404: 'Không có chủ đề này.' })}
         />
       )}
-      <Text as="p" role="status">
-        {done}
-      </Text>
       {topic.data !== undefined && (
         <>
           <ul className="lesson-cards">

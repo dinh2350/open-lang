@@ -61,6 +61,15 @@ The GitHub environment `live` holds these, and only `main` can use it. The repos
 3. Run `lk agent deploy --project open-lang` from the repository root, on a clean checkout of `main`, then check it with `lk agent status`. `livekit.toml` names the Agent.
 4. From the repository root, run `npx vercel --prod`.
 
+## Lessons
+
+The lessons live in the database, and their import files in no repository: this one is public, and the lessons follow books under copyright. A new database has no lessons, and Members are told that they are being prepared.
+
+1. **Back up first.** With `DATABASE_URL` set to Neon's direct connection, run `pg_dump "$DATABASE_URL" --format=custom --file=open-lang.dump`, with a `pg_dump` at least as new as Neon's Postgres, and keep the file outside the repository.
+2. **Deploy.** The migration `20270102000000_add_catalog` deletes the milestones "Đã học" and "Thành thạo" of the lessons that were in the code, and asks Members the two questions about their path again. Conversations, Notes, Reports, mistakes and the streak stay.
+3. **Import.** Sign in as an Admin, open **Nội dung**, press **Nhập bài từ file** and choose the files. The page says what each would add before it adds it. Importing a file again adds only what is new.
+4. **Publish.** Everything comes in as a draft. Publish a whole path from its menu, or try single lessons first with **Học thử**.
+
 ## Turn Meetings on
 
 Meetings stay off until Render has `MEETING_PROVIDER=google`. Before setting it:

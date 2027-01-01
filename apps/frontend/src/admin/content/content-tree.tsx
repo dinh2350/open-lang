@@ -152,8 +152,10 @@ function StageFold({
             className="part-name"
             aria-current={topic.id === topicId ? 'page' : undefined}
           >
-            <span className="part-title">{topic.title}</span>
-            <Count counts={topic.counts} />
+            <span className="part-name-in">
+              <span className="part-title">{topic.title}</span>
+              <Count counts={topic.counts} />
+            </span>
           </Link>
           <PartMenu
             part={{
