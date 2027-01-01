@@ -43,6 +43,7 @@ model User {
   lessons       UserLesson[]
   mistakes      Mistake[]
   milestones    LessonMilestone[]
+  meetings      Meeting[]
 }
 
 /// How far a User got with a lesson: had it long enough, or said enough of its
@@ -262,4 +263,54 @@ model Mistake {
 
   @@index([userId, at])
   @@index([conversationId])
+}
+
+/// Who spoke in a Meeting: the User's side, or the customer's.
+enum MeetingSpeaker {
+  me
+  them
+}
+
+/// A talk between the User and a foreign customer that the app interprets.
+model Meeting {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  userId           String        @db.Uuid
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  /// The customer's language, by its code in `@open-lang/shared`.
+  language         String
+  /// Who they meet and what about, for the interpreter.
+  context          String
+  /// Names and terms, for the interpreter.
+  terms            String
+  /// What the User wrote down during the Meeting.
+  notes            String        @default("")
+  createdAt        DateTime      @default(now())
+  /// Null while the Meeting goes on.
+  endedAt          DateTime?
+  /// How far the minutes have got; null until they are asked for.
+  minutesStatus    ReportStatus?
+  /// When the latest writing of the minutes began.
+  minutesStartedAt DateTime?
+  /// The minutes, as `minutesSchema` describes them.
+  minutes          Json?
+  /// The ids of the minutes' tasks the User ticked off.
+  doneTasks        String[]      @default([])
+  lines            MeetingLine[]
+
+  @@index([userId, createdAt])
+}
+
+/// One thing said in a Meeting, with its translation. No sound is kept.
+model MeetingLine {
+  meetingId  String         @db.Uuid
+  meeting    Meeting        @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// Made by the browser, so a line that grows is saved over itself.
+  id         String         @db.Uuid
+  speaker    MeetingSpeaker
+  original   String
+  translated String
+  startedAt  DateTime
+
+  @@id([meetingId, id])
 }

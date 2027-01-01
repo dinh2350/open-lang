@@ -1,0 +1,209 @@
+/*
+ * The room of a Meeting. Like the lesson screen it fills the window and does
+ * not scroll (app.css); only what was said does.
+ */
+.meeting-room {
+  gap: var(--spacing-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: var(--spacing-4);
+  padding-block-end: calc(var(--spacing-3) + env(safe-area-inset-bottom));
+}
+
+.meeting-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-1) var(--spacing-4);
+}
+
+.meeting-head h1 {
+  min-inline-size: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.meeting-status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.875rem;
+}
+
+.meeting-status::before {
+  content: '';
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--color-text-secondary);
+}
+
+.meeting-status[data-status='live']::before {
+  background-color: #1f9d55;
+}
+
+.meeting-body {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.meeting-before {
+  margin: auto;
+  max-block-size: 100%;
+  max-inline-size: 36rem;
+  overflow-y: auto;
+}
+
+.meeting-consent {
+  margin: 0;
+  padding: var(--spacing-4);
+  border-radius: 1rem;
+  background-color: var(--color-accent-muted);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.meeting-scroll {
+  flex: 1;
+  min-block-size: 0;
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+  overflow-y: auto;
+}
+
+.meeting-lines {
+  display: grid;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-lines li {
+  padding-inline-start: var(--spacing-3);
+  border-inline-start: 3px solid var(--color-border);
+  overflow-wrap: anywhere;
+  scroll-margin-block: 5rem;
+}
+
+.meeting-lines li[data-speaker='me'] {
+  border-inline-start-color: var(--color-accent);
+}
+
+/* The line a point of the minutes led to. */
+.meeting-lines li:target {
+  background-color: var(--color-accent-muted);
+}
+
+.meeting-lines p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.meeting-speaker {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.meeting-lines .meeting-translation {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* Two people across a table: each half faces its reader. */
+.meeting-facing {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.meeting-half[data-reader='them'] {
+  rotate: 180deg;
+}
+
+.meeting-half p {
+  margin: 0 0 var(--spacing-3);
+  font-size: clamp(1.125rem, 4vmin, 1.75rem);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* What the reader said themselves, which they need less. */
+.meeting-half p[data-own='true'] {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.meeting-notes {
+  flex: none;
+}
+
+.meeting-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 6rem));
+  justify-content: center;
+  gap: var(--spacing-1);
+}
+
+.meeting-points {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding-inline-start: var(--spacing-5);
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.meeting-tasks {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-source {
+  color: var(--color-text-accent);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.meeting-tasks .meeting-source {
+  margin-inline-start: var(--spacing-8);
+}
+
+.meeting-own-notes,
+.meeting-email p {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.meeting-email {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+@media (min-width: 1024px) {
+  .meeting-body {
+    flex-direction: row;
+  }
+
+  .meeting-notes {
+    inline-size: 20rem;
+  }
+}

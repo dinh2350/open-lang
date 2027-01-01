@@ -15,7 +15,7 @@ test('the Gửi button of Hỏi gia sư shows its whole label', async ({ page })
   expect(await showsAllItsText(send)).toBe(true);
 });
 
-test('on a phone the four pages of the nav share one row at the foot of the screen', async ({
+test('on a phone the five pages of the nav share one row at the foot of the screen', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -28,7 +28,7 @@ test('on a phone the four pages of the nav share one row at the foot of the scre
   const links = page
     .getByRole('navigation', { name: 'Chính' })
     .getByRole('link');
-  await expect(links).toHaveCount(4);
+  await expect(links).toHaveCount(5);
   const tops = await links.evaluateAll((all) =>
     all.map((link) => link.getBoundingClientRect().top),
   );

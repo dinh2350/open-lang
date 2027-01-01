@@ -61,6 +61,15 @@ The GitHub environment `live` holds these, and only `main` can use it. The repos
 3. Run `lk agent deploy --project open-lang` from the repository root, on a clean checkout of `main`, then check it with `lk agent status`. `livekit.toml` names the Agent.
 4. From the repository root, run `npx vercel --prod`.
 
+## Turn Meetings on
+
+Meetings stay off until Render has `MEETING_PROVIDER=google`. Before setting it:
+
+1. Make a Google API key in a project with billing, and set a budget alert on it. On the free tier Google may use what customers say to improve its products.
+2. Set that key as `MEETING_GOOGLE_API_KEY` on Render, next to `MEETING_PROVIDER=google`.
+
+An hour of Meeting costs about $2.50 at most, by Google's list price on 2027-01-01: two sessions, one each way. The app does not cap how many Meetings a Member holds.
+
 ## Limits to know
 
 - Render stops the backend after 15 minutes without a request; the next visitor waits about a minute. Do not keep it awake with a pinger: its queue worker would use up Upstash's free commands.

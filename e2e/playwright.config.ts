@@ -73,6 +73,8 @@ const backendEnv = {
   // The learner profile's model judges nothing, so no AI calls and
   // intervals never move; the Notes still become items.
   LEARNER_PROVIDER: 'fake',
+  // Canned lines and minutes: no AI calls.
+  MEETING_PROVIDER: 'fake',
 };
 
 const microphoneWav = path.join(import.meta.dirname, 'fixtures', 'hello.wav');

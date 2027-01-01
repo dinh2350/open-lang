@@ -20,6 +20,8 @@ import { DictationPage } from './lessons/dictation-page';
 import { PathPage } from './lessons/path-page';
 import { QuizPage } from './lessons/quiz-page';
 import { useChosenLesson } from './lessons/use-chosen-lesson';
+import { MeetingPage } from './meetings/meeting-page';
+import { MeetingsPage } from './meetings/meetings-page';
 import { ProgressPage } from './progress/progress-page';
 import { ThemeModeProvider } from './theme/theme-mode-provider';
 import { WordsPage } from './words/words-page';
@@ -101,6 +103,8 @@ export function App({
                   <Route path="/quiz" element={<QuizPage />} />
                   <Route path="/listening" element={<DictationPage />} />
                   <Route path="/words" element={<WordsPage />} />
+                  <Route path="/meetings" element={<MeetingsPage />} />
+                  <Route path="/meetings/:id" element={<MeetingPage />} />
                   <Route path="/chat" element={<ChatPage />} />
                   <Route
                     path="/conversations/:roomName"

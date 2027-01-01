@@ -8,6 +8,7 @@ import { ConversationsModule } from './conversations/conversations.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LearnerModule } from './learner/learner.module.js';
 import { LiveKitModule } from './livekit/livekit.module.js';
+import { MeetingsModule } from './meetings/meetings.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -32,6 +33,7 @@ const DEFAULT_INGEST_QUEUE_PREFIX = 'open-lang';
     HealthModule,
     LearnerModule,
     LiveKitModule,
+    MeetingsModule,
     ReportsModule,
     UsersModule,
     // Only the routes that use ThrottlerGuard are limited: register and
