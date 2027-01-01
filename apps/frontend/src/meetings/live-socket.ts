@@ -30,6 +30,14 @@ const contentSchema = z.object({
     .optional(),
 });
 
+/** When someone began or ceased to speak, in seconds of the sound it got. */
+const activitySchema = z.object({
+  type: z.enum(['ACTIVITY_START', 'ACTIVITY_END']),
+  audioOffset: z.string().transform(Number.parseFloat).pipe(z.number()),
+});
+
+export type LiveActivity = z.infer<typeof activitySchema>;
+
 /** What Gemini says of what it heard. */
 export type LiveContent = z.infer<typeof contentSchema>;
 
@@ -38,10 +46,12 @@ const messageSchema = z.object({
   setupComplete: z.unknown().optional(),
   goAway: z.unknown().optional(),
   serverContent: contentSchema.optional(),
+  voiceActivity: activitySchema.optional().catch(undefined),
 });
 
 export interface LiveEvents {
   readonly onContent: (content: LiveContent) => void;
+  readonly onActivity?: (activity: LiveActivity) => void;
   /** Gemini will soon end the session. */
   readonly onEnding: () => void;
   /** The session ended without being closed here. */
@@ -114,13 +124,14 @@ export function openLiveSocket(
       );
       // A message of a shape the app does not know says nothing it needs.
       if (!read.success) return;
-      const { setupComplete, serverContent, goAway } = read.data;
+      const { setupComplete, serverContent, voiceActivity, goAway } = read.data;
       if (setupComplete !== undefined) {
         clearTimeout(timer);
         isReady = true;
         resolve(session);
       }
       if (serverContent !== undefined) events.onContent(serverContent);
+      if (voiceActivity !== undefined) events.onActivity?.(voiceActivity);
       if (goAway !== undefined) events.onEnding();
     };
   });

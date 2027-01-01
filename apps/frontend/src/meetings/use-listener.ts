@@ -52,7 +52,9 @@ export function useListener({
   }, []);
 
   /** Done once what was said until now is written down. */
-  const catchUp = useCallback(async () => listener.current?.catchUp(), []);
+  const catchUp = useCallback(async () => {
+    await listener.current?.catchUp();
+  }, []);
 
   return { status, level, start, pause, catchUp };
 }

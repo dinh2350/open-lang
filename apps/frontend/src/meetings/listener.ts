@@ -3,37 +3,45 @@ import type { HeardWords } from './heard-words';
 import type { InterpreterStatus } from './interpreter';
 import type { MicLevel } from './mic-level';
 import { openMicrophone } from './microphone';
-import { loudnessOf } from './pcm';
+import { HEARD_RATE, loudnessOf } from './pcm';
 import {
   openTranscription,
   type TranscriptionSession,
 } from './transcription-session';
 
-/** The microphone hands over its sound in pieces this long. */
-const PIECES_A_SECOND = 10;
+/** One second of the sound that is sent, in bytes. */
+const SECOND = HEARD_RATE * 2;
 
 /**
  * Gemini is certain of what was said only after a pause. In a talk without
- * one it is asked: at the first quiet moment after a while, or at the latest
- * after a longer one. The longer it is left, the more it may leave out.
+ * one it is asked: at the first breath after a while, or at the latest after a
+ * longer one. The longer it is left, the more it may leave out.
  */
-const CUT_AFTER = 20 * PIECES_A_SECOND;
-const CUT_AT_LATEST = 45 * PIECES_A_SECOND;
+const CUT_AFTER_S = 20;
+const CUT_AT_LATEST_S = 45;
 
 /** A moment is quiet when it is this much softer than the talk around it. */
 const QUIET = 0.6;
 
 /** So many such moments in a row are a breath between words, not a letter. */
-const PAUSE = 3;
+const BREATH = 3;
 
-/** Gemini ends a session after 10 minutes; the next one takes over before. */
-const SESSION_PIECES = 9 * 60 * PIECES_A_SECOND;
+/**
+ * Gemini ends a session after 10 minutes, and towards its end it may drop what
+ * was said, so the next one takes over long before. If it cannot open, it is
+ * tried again after a while.
+ */
+const SESSION_S = 5 * 60;
+const RENEW_AGAIN_S = 30;
 
-/** How much sound is kept for when the connection is back: two minutes. */
-const MOST_OWED = 120 * PIECES_A_SECOND;
+/** How much sound is kept for when the connection is back. */
+const MOST_OWED_S = 120;
 
-/** What may have been said since, when Gemini is certain by itself. */
-const SAID_SINCE = PIECES_A_SECOND;
+/** What goes before the moment Gemini notices that someone speaks. */
+const LEAD_S = 1;
+
+/** A sign that Gemini took in everything may be this much short of it. */
+const NEARLY_S = 0.5;
 
 /** How long Gemini may take to be certain once it is asked. */
 const CERTAIN_WITHIN_MS = 4000;
@@ -41,9 +49,11 @@ const CERTAIN_WITHIN_MS = 4000;
 /** How long it may take until words that were just said show up. */
 const JUST_SAID_MS = 1500;
 
-/** How soon the next words show up when there are more, and how often to look. */
-const NEXT_WORDS_MS = 1000;
+/** How often the end asks for the last words. */
 const MOST_LOOKS = 3;
+
+/** A draft of fewer words may be a noise, and no words are missing then. */
+const SOME_WORDS = 3;
 
 /** How long the end waits for a connection that is on its way. */
 const CONNECTED_WITHIN_MS = 10_000;
@@ -74,12 +84,32 @@ interface ListenerOptions {
   readonly onStatus: (status: InterpreterStatus) => void;
 }
 
-/** One session, and when what it is not certain of yet began to be said. */
+/** One session, and where it is with what it hears. */
 interface Link {
   session?: TranscriptionSession;
-  beganAt?: number;
   isLost: boolean;
+  /** How many seconds of sound it got. */
+  sent: number;
+  /** When the words it is not certain of yet began to be said. */
+  beganAt?: number;
+  isSpeaking: boolean;
+  draft: string;
+  /** Whether what is owed was already dropped by a session before. */
+  isSecondTry: boolean;
+  /** When to open the next session, in seconds of sound. */
+  renewAt: number;
 }
+
+const newLink = (): Link => ({
+  isLost: false,
+  sent: 0,
+  isSpeaking: false,
+  draft: '',
+  isSecondTry: false,
+  renewAt: SESSION_S,
+});
+
+const secondsOf = (pcm: Uint8Array) => pcm.length / SECOND;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -91,29 +121,25 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export class Listener {
   private readonly audio = new AudioContext();
   private link: Link | undefined;
-  /** The session before, which hears no more but owes its last words. */
-  private retiring: Link | undefined;
-  /** Whether the session that takes over is being opened. */
+  /** The session that takes over at the next pause, once it is open. */
+  private next: Link | undefined;
   private isOpeningNext = false;
   /** The sound Gemini is not certain of yet, sent or waiting to be. */
   private owed: Uint8Array[] = [];
-  /** How much of it had been sent when Gemini was asked to be certain. */
-  private cutAt: number | undefined;
-  private cutTimer: ReturnType<typeof setTimeout> | undefined;
-  /** How many pieces there were since the last cut, and how loud in all. */
+  /** How much was said since the last cut, and how loud in all. */
+  private spoken = 0;
   private pieces = 0;
   private loudness = 0;
   /** How many quiet moments there were in a row just now. */
   private quiet = 0;
-  private sessionPieces = 0;
   private connecting: Promise<void> | undefined;
   private closeMicrophone: (() => void) | undefined;
   private lookTimer: ReturnType<typeof setInterval> | undefined;
   private cannedTimer: ReturnType<typeof setInterval> | undefined;
   /** Looks at the microphone since it last gave sound. */
   private looks = 0;
-  /** Who waits for Gemini to be certain. */
-  private waiting: (() => void)[] = [];
+  /** Who waits for Gemini to be done with the sound up to a second. */
+  private waiting: { readonly until: number; readonly wake: () => void }[] = [];
   private isStopped = false;
 
   constructor(private readonly options: ListenerOptions) {}
@@ -135,27 +161,35 @@ export class Listener {
   async finish(): Promise<void> {
     this.stopListening();
     await Promise.race([this.connecting, wait(CONNECTED_WITHIN_MS)]);
-    await this.catchUp();
-    // After a lost connection Gemini may still be behind: what it was certain
-    // of may not have been the last words.
-    for (let look = 0; look < MOST_LOOKS && !this.isStopped; look += 1) {
-      await wait(NEXT_WORDS_MS);
-      if (this.link?.beganAt === undefined) break;
-      await this.catchUp();
+    for (let look = 0; look < MOST_LOOKS; look += 1) {
+      if (await this.catchUp()) break;
     }
     this.stop();
   }
 
-  /** Has Gemini be certain of all that was said until now, if it can. */
-  async catchUp(): Promise<void> {
-    if (this.isStopped || this.link === undefined) return;
-    const isSilent = this.link.beganAt === undefined;
-    const certain = new Promise<void>((resolve) => {
-      this.waiting.push(resolve);
+  /**
+   * Has Gemini be certain of all that was said until now; gives whether it is,
+   * or whether nothing is being said.
+   */
+  async catchUp(): Promise<boolean> {
+    const { link } = this;
+    if (this.isStopped || link === undefined) return true;
+    const { isSpeaking } = link;
+    const done = new Promise<true>((resolve) => {
+      this.waiting.push({
+        until: link.sent - NEARLY_S,
+        wake: () => {
+          resolve(true);
+        },
+      });
     });
     this.cut();
-    // Nothing seems to be left to say, unless it was said only just now.
-    await (isSilent ? Promise.race([certain, wait(JUST_SAID_MS)]) : certain);
+    const isDone = await Promise.race([
+      done,
+      // In a silence, unless something was said only just now.
+      wait(isSpeaking ? CERTAIN_WITHIN_MS : JUST_SAID_MS).then(() => false),
+    ]);
+    return isDone || !link.isSpeaking;
   }
 
   /** Closes everything at once. */
@@ -163,12 +197,11 @@ export class Listener {
     if (this.isStopped) return;
     this.isStopped = true;
     clearInterval(this.cannedTimer);
-    clearTimeout(this.cutTimer);
     this.stopListening();
     this.link?.session?.close();
-    this.retiring?.session?.close();
+    this.next?.session?.close();
     this.options.words.sketch('');
-    this.release();
+    this.release(Number.POSITIVE_INFINITY);
     void this.audio.close();
   }
 
@@ -209,62 +242,104 @@ export class Listener {
     this.looks = 0;
     this.options.level.push(loudness);
     this.owed.push(pcm);
-    if (this.owed.length > MOST_OWED) {
-      this.owed.shift();
-      if (this.cutAt !== undefined) this.cutAt = Math.max(0, this.cutAt - 1);
-    }
-    if (this.link === undefined) return;
-    this.link.session?.send(pcm);
+    this.keepLast(MOST_OWED_S);
+    const { link } = this;
+    if (link === undefined) return;
+    this.send(link, pcm);
+    if (link.isSpeaking) this.listenForBreath(loudness, secondsOf(pcm));
+    if (link.sent >= link.renewAt) this.openNext();
+  }
+
+  private send(link: Link, pcm: Uint8Array): void {
+    link.session?.send(pcm);
+    link.sent += secondsOf(pcm);
+  }
+
+  /** In a talk without pauses, finds the moment to ask for certainty. */
+  private listenForBreath(loudness: number, seconds: number): void {
+    this.spoken += seconds;
     this.pieces += 1;
     this.loudness += loudness;
-    this.sessionPieces += 1;
     const isQuiet = loudness < (this.loudness / this.pieces) * QUIET;
     this.quiet = isQuiet ? this.quiet + 1 : 0;
-    const isPause = this.quiet >= PAUSE;
-    if (this.pieces >= (isPause ? CUT_AFTER : CUT_AT_LATEST)) this.cut();
-    if (this.sessionPieces === SESSION_PIECES) this.openNext();
+    // When the next session waits, any breath will do to hand over.
+    const isEnough = this.spoken >= CUT_AFTER_S || this.next !== undefined;
+    const isBreath = this.quiet >= BREATH && isEnough;
+    if (isBreath || this.spoken >= CUT_AT_LATEST_S) this.cut();
   }
 
   /** Asks Gemini to be certain of what it heard so far. */
   private cut(): void {
     this.link?.session?.cut();
-    this.cutAt = this.owed.length;
+    this.startCount();
+  }
+
+  private startCount(): void {
+    this.spoken = 0;
     this.pieces = 0;
     this.loudness = 0;
-    clearTimeout(this.cutTimer);
-    this.cutTimer = setTimeout(() => {
-      // It had nothing to be certain of.
-      this.settle();
-    }, CERTAIN_WITHIN_MS);
+    this.quiet = 0;
   }
 
-  /** Gemini has said what it can of the sound up to the last cut. */
-  private settle(): void {
-    clearTimeout(this.cutTimer);
-    this.owed =
-      this.cutAt === undefined
-        ? this.owed.slice(-SAID_SINCE)
-        : this.owed.slice(this.cutAt);
-    this.cutAt = undefined;
-    if (this.link !== undefined) delete this.link.beganAt;
-    this.release();
+  /** Keeps only the end of what is owed, this many seconds of it or a bit more. */
+  private keepLast(seconds: number): void {
+    let kept = 0;
+    let from = this.owed.length;
+    while (from > 0 && kept < seconds - 0.001) {
+      from -= 1;
+      kept += (this.owed[from]?.length ?? 0) / SECOND;
+    }
+    if (from > 0) this.owed.splice(0, from);
   }
 
-  private release(): void {
+  /** Someone began to speak: the silence before is not worth sending again. */
+  private onSpeech(link: Link, at: number): void {
+    link.isSpeaking = true;
+    link.beganAt ??= Date.now();
+    this.keepLast(link.sent - at + LEAD_S);
+  }
+
+  /** They ceased to, and Gemini has told what it is certain of. */
+  private onSilence(link: Link, at: number): void {
+    const words = link.draft.split(/\s+/).length;
+    if (link.draft !== '' && words >= SOME_WORDS && !link.isSecondTry) {
+      // It heard words and told none: another session may do better.
+      console.warn('Gemini dropped what was said; it is sent again.');
+      link.session?.close();
+      this.lose(link, true);
+      return;
+    }
+    link.isSpeaking = false;
+    link.isSecondTry = false;
+    link.draft = '';
+    delete link.beganAt;
+    this.options.words.sketch('');
+    this.keepLast(link.sent - at);
+    this.startCount();
+    this.release(at);
+    this.handOver();
+  }
+
+  private release(at: number): void {
     const { waiting } = this;
-    this.waiting = [];
-    for (const wake of waiting) wake();
+    this.waiting = waiting.filter(({ until }) => until > at);
+    for (const { until, wake } of waiting) if (until <= at) wake();
   }
 
   /** Lets a session hear from here on, and what is owed from before. */
   private takeOver(link: Link): void {
     this.link = link;
-    this.cutAt = undefined;
-    this.pieces = 0;
-    this.loudness = 0;
-    this.sessionPieces = 0;
-    clearTimeout(this.cutTimer);
-    for (const pcm of this.owed) link.session?.send(pcm);
+    this.startCount();
+    for (const pcm of this.owed) this.send(link, pcm);
+  }
+
+  /** Between two sentences the next session takes over, if it is there. */
+  private handOver(): void {
+    const { link, next } = this;
+    if (next === undefined || link?.isSpeaking) return;
+    link?.session?.close();
+    this.next = undefined;
+    this.takeOver(next);
   }
 
   private async openLink(): Promise<Link | undefined> {
@@ -278,35 +353,34 @@ export class Listener {
     if (access.kind !== 'transcribe') {
       throw new Error('The backend opened a translation instead.');
     }
-    const link: Link = { isLost: false };
+    const link = newLink();
     const { words } = this.options;
+    const isCurrent = () => link === this.link;
     link.session = await openTranscription(access, {
       onDraft: (text) => {
-        if (link !== this.link) return;
-        if (text.trim() !== '') link.beganAt ??= Date.now();
+        if (!isCurrent()) return;
+        link.draft = text.trim();
         words.sketch(text);
       },
       onCertain: (text) => {
-        if (link !== this.link) {
-          if (link === this.retiring) {
-            words.add(text, link.beganAt ?? Date.now());
-          }
-          return;
-        }
+        if (!isCurrent()) return;
         words.add(text, link.beganAt ?? Date.now());
         words.sketch('');
-        if (this.cutAt === undefined) {
-          this.pieces = 0;
-          this.loudness = 0;
-        }
-        this.settle();
+        link.draft = '';
+      },
+      onSpeech: (at) => {
+        if (isCurrent()) this.onSpeech(link, at);
+      },
+      onSilence: (at) => {
+        if (isCurrent()) this.onSilence(link, at);
       },
       onEnding: () => {
-        if (link === this.link) this.openNext();
+        if (isCurrent()) this.openNext();
       },
       onLost: () => {
         link.isLost = true;
-        this.lose(link);
+        if (this.next === link) this.next = undefined;
+        if (isCurrent()) this.lose(link, false);
       },
     });
     return link;
@@ -314,17 +388,25 @@ export class Listener {
 
   /** Opens the session that takes over before Gemini ends this one. */
   private openNext(): void {
-    if (this.isOpeningNext || this.isStopped) return;
+    const { link } = this;
+    if (link === undefined || this.isOpeningNext || this.next !== undefined) {
+      return;
+    }
     this.isOpeningNext = true;
-    const before = this.link;
+    link.renewAt = link.sent + RENEW_AGAIN_S;
     this.openLink()
       .then(
-        (link) => {
+        (next) => {
           // This one was lost meanwhile, and another is on its way.
-          const isLate = this.isStopped || this.link !== before;
-          if (link === undefined || link.isLost || isLate) {
-            link?.session?.close();
-          } else this.handOver(link);
+          const isLate = this.isStopped || this.link !== link;
+          if (isLate || next?.isLost) {
+            next?.session?.close();
+            return;
+          }
+          this.next = next;
+          if (link.isSpeaking) return;
+          this.keepLast(LEAD_S);
+          this.handOver();
         },
         (error: unknown) => {
           // This one still hears; when it ends, the usual way back begins.
@@ -336,42 +418,33 @@ export class Listener {
       });
   }
 
-  /** From here on the next session hears; this one finishes its words. */
-  private handOver(next: Link): void {
-    const { link } = this;
-    link?.session?.cut();
-    this.retiring = link;
-    setTimeout(() => {
-      link?.session?.close();
-      if (this.retiring === link) this.retiring = undefined;
-    }, CERTAIN_WITHIN_MS);
-    this.owed = [];
-    this.takeOver(next);
-  }
-
-  private lose(link: Link): void {
-    if (this.link !== link || this.isStopped) return;
+  /** What is owed goes to another session: the next one, or a new one. */
+  private lose(link: Link, isSecondTry: boolean): void {
+    if (this.isStopped) return;
     this.link = undefined;
-    clearTimeout(this.cutTimer);
-    this.cutAt = undefined;
-    this.release();
     this.options.words.sketch('');
-    const beganAt = link.beganAt ?? Date.now();
+    const state = { beganAt: link.beganAt ?? Date.now(), isSecondTry };
+    const { next } = this;
+    if (next !== undefined) {
+      this.next = undefined;
+      this.takeOver(Object.assign(next, state));
+      return;
+    }
     this.options.onStatus('reconnecting');
-    this.connecting = this.connect(RETRY_DELAYS_MS, beganAt);
+    this.connecting = this.connect(RETRY_DELAYS_MS, state);
   }
 
   /** Opens a session, trying again after each of the delays. */
   private async connect(
     delays: readonly number[],
-    beganAt?: number,
+    state?: Partial<Link>,
   ): Promise<void> {
     let lastError: unknown;
     for (const delay of delays) {
       if (delay > 0) await wait(delay);
       if (this.isStopped) return;
       try {
-        if (await this.openFirst(beganAt)) return;
+        if (await this.openFirst(state)) return;
       } catch (error) {
         lastError = error;
       }
@@ -380,17 +453,14 @@ export class Listener {
   }
 
   /** Opens a session to hear from now on; gives whether there is no need to try again. */
-  private async openFirst(beganAt?: number): Promise<boolean> {
+  private async openFirst(state?: Partial<Link>): Promise<boolean> {
     const link = await this.openLink();
     if (this.hasStopped()) {
       link?.session?.close();
       return true;
     }
     if (link?.isLost) return false;
-    if (link !== undefined) {
-      if (beganAt !== undefined) link.beganAt = beganAt;
-      this.takeOver(link);
-    }
+    if (link !== undefined) this.takeOver(Object.assign(link, state));
     this.options.onStatus('live');
     return true;
   }
