@@ -1,4 +1,4 @@
-import { LESSONS } from '@open-lang/shared';
+import { lessonsOf } from '@open-lang/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -11,6 +11,7 @@ import {
   roomTokenLessons,
   roomTokenModes,
 } from './backend';
+import { FIRST_LESSON, lessonTitled, outlineTitled } from './catalog-backend';
 import { summaryOf } from './conversations-backend';
 import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { withQueryClient } from './query-client';
@@ -70,19 +71,19 @@ describe('The next lesson on the Start screen', () => {
   const nextTitle = () => screen.findByText(/^Bài tiếp theo/);
 
   it('is the first one not learned', async () => {
-    didLessons(['greetings-first-meeting']);
+    didLessons([FIRST_LESSON.id]);
     renderPage();
 
     expect(await nextTitle()).toHaveTextContent('Ngày đầu đi làm');
     await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
-      expect(roomTokenLessons()).toEqual(['greetings-first-day']);
+      expect(roomTokenLessons()).toEqual([lessonTitled('Ngày đầu đi làm').id]);
     });
   });
 
   it('stays the same after a short try, and says how far it is', async () => {
-    saidAloneOf({ 'greetings-first-meeting': 1 });
+    saidAloneOf({ [FIRST_LESSON.id]: 1 });
     renderPage();
 
     expect(await nextTitle()).toHaveTextContent('Gặp lần đầu');
@@ -92,7 +93,7 @@ describe('The next lesson on the Start screen', () => {
   });
 
   it('moves on once the lesson is learned, before it is mastered', async () => {
-    hadLessons(['greetings-first-meeting'], 1);
+    hadLessons([FIRST_LESSON.id], 1);
     renderPage();
 
     expect(await nextTitle()).toHaveTextContent('Ngày đầu đi làm');
@@ -133,9 +134,7 @@ describe('The next lesson on the Start screen', () => {
   });
 
   it('gives way to the path once every lesson is learned', async () => {
-    didLessons(
-      LESSONS.filter(({ stage }) => stage !== undefined).map(({ id }) => id),
-    );
+    hadLessons(lessonsOf(outlineTitled('Công việc')).map(({ id }) => id));
     renderPage();
 
     expect(
@@ -147,7 +146,7 @@ describe('The next lesson on the Start screen', () => {
 
   it('is not offered when a lesson was opened', async () => {
     didLessons([]);
-    renderPage(LESSONS[0]);
+    renderPage(FIRST_LESSON);
 
     // This shows once the history has loaded.
     await screen.findByText('Mới bắt đầu? Làm bài này trước');
@@ -156,7 +155,7 @@ describe('The next lesson on the Start screen', () => {
 });
 
 describe('A practice of what is left of a lesson', () => {
-  const [first] = LESSONS;
+  const first = FIRST_LESSON;
 
   it('is the whole lesson again when nothing is left', async () => {
     didLessons([first.id]);

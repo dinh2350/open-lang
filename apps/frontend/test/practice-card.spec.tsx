@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
+import { FIRST_LESSON } from './catalog-backend';
 import { ConversationPage } from '@/conversation/conversation-page';
 import { backend, roomTokenLessons } from './backend';
 import { hadLessons } from './lessons-backend';
@@ -83,7 +84,7 @@ describe('The practice of a mistake that keeps coming back', () => {
     await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
-      expect(roomTokenLessons()).toEqual(['greetings-first-meeting']);
+      expect(roomTokenLessons()).toEqual([FIRST_LESSON.id]);
     });
   });
 

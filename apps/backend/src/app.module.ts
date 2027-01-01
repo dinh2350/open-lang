@@ -3,6 +3,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { minutes, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { backendEnvSchema, type BackendEnv } from './config/env.schema.js';
 import { ConversationsModule } from './conversations/conversations.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -29,6 +30,7 @@ const DEFAULT_INGEST_QUEUE_PREFIX = 'open-lang';
       }),
     }),
     AuthModule,
+    CatalogModule,
     ConversationsModule,
     HealthModule,
     LearnerModule,

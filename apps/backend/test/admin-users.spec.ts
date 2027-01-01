@@ -50,7 +50,7 @@ describe('Admin Users API', () => {
 
       expect(response.status).toBe(403);
       expect(errorResponseSchema.parse(response.body).message).toBe(
-        'Only Admins can do this.',
+        'Chỉ Admin làm được việc này.',
       );
     });
 
@@ -174,7 +174,7 @@ describe('Admin Users API', () => {
       ).toEqual([200, 409]);
       const refused = responses.find((response) => response.status === 409);
       expect(errorResponseSchema.parse(refused?.body).message).toBe(
-        "You can't demote the last unlocked Admin.",
+        'Phải còn ít nhất một Admin đang hoạt động.',
       );
       const rolesNow = await Promise.all(
         [admin, member].map(async ({ authToken }) => {
@@ -212,7 +212,7 @@ describe('Admin Users API', () => {
       ).toEqual([200, 409]);
       const refused = responses.find((response) => response.status === 409);
       expect(errorResponseSchema.parse(refused?.body).message).toBe(
-        "You can't demote the last unlocked Admin.",
+        'Phải còn ít nhất một Admin đang hoạt động.',
       );
     });
 
@@ -234,7 +234,7 @@ describe('Admin Users API', () => {
 
         expect(response.status).toBe(409);
         expect(errorResponseSchema.parse(response.body).message).toBe(
-          "You can't change your own Role.",
+          'Bạn không đổi được vai trò của chính mình.',
         );
         expect(await roleOf(admin.user.id)).toBe('admin');
       },

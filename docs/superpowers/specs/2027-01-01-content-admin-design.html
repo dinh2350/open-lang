@@ -271,7 +271,7 @@
   <body>
     <main>
       <header>
-        <p class="status">Chờ bạn duyệt · 2027-01-01</p>
+        <p class="status">Đã duyệt 2027-01-02 · làm một lần, không chia đợt</p>
         <h1>Nội dung học trong database và trang Admin</h1>
       </header>
 
@@ -281,11 +281,10 @@
           Lộ trình và bài học chuyển từ code sang database. Admin sửa chúng trên
           web, cạnh phần quản lý người dùng, không cần deploy. Khung mới theo bộ
           sách English for Everyone: 641 chủ đề, câu viết mới, nhập vào dạng
-          Nháp rồi mới xuất bản. Làm hai đợt: đợt 1 có database, trang Admin và
-          nhập bài, người học chưa thấy gì đổi; đợt 2 chuyển người học sang bài
-          mới và gỡ toàn bộ bài test. <strong>Điều cần để ý:</strong> đợt 2 gỡ
-          cả các bài ở mục "Bài khác" (nhập vai, IELTS, email…) và xóa tiến độ
-          gắn với bài cũ.
+          Nháp rồi mới xuất bản. Làm trong một lần: database, trang Admin, nhập
+          bài, chuyển người học sang bài mới và gỡ toàn bộ bài test.
+          <strong>Điều cần để ý:</strong> bản này gỡ cả các bài ở mục "Bài khác"
+          (nhập vai, IELTS, email…) và xóa tiến độ gắn với bài cũ.
         </p>
       </section>
 
@@ -468,7 +467,7 @@
 │   ├── <span class="add">catalog-admin.ts</span>      <span class="note">← yêu cầu của Admin và dạng file nhập</span>
 │   ├── <span class="mod">learner-brief.ts</span>      <span class="note">← bài gửi cho gia sư có thêm loại, mức, vai</span>
 │   ├── <span class="mod">lesson-progress.ts</span>    <span class="note">← tiến độ có sẵn số câu và chủ đề</span>
-│   └── <span class="del">*-lesson-texts.ts, *-stages.ts, lessons.ts, lesson-sources.ts…</span> <span class="note">← đợt 2: bài test</span>
+│   └── <span class="del">*-lesson-texts.ts, *-stages.ts, lessons.ts, lesson-sources.ts…</span> <span class="note">← bài test</span>
 ├── apps/backend/
 │   ├── prisma/<span class="mod">schema.prisma</span>   <span class="note">← 4 bảng mới</span>
 │   └── src/
@@ -480,7 +479,7 @@
 ├── apps/frontend/src/
 │   ├── admin/<span class="add">content/</span>        <span class="note">← trang Nội dung</span>
 │   ├── admin/<span class="mod">users-page.tsx</span>  <span class="note">← vào khu Admin chung, chữ tiếng Việt</span>
-│   └── <span class="mod">lessons/, conversation/, conversations/</span> <span class="note">← đợt 2: đọc bài qua API</span>
+│   └── <span class="mod">lessons/, conversation/, conversations/</span> <span class="note">← đọc bài qua API</span>
 └── e2e/tests/<span class="add">admin-content.spec.ts</span></pre>
         <p class="legend">
           <span class="add">mới</span> <span class="mod">sửa</span>
@@ -534,8 +533,12 @@
           <h3>Tôi chọn</h3>
           <ul>
             <li>
-              <strong>Hai đợt</strong>, để người học không gặp lộ trình trống
-              (<a href="#ev-deploy">quy trình deploy</a>).
+              <strong>Xuất bản ngay sau khi deploy:</strong> bài nhập vào là
+              Nháp, nên từ lúc deploy đến lúc bạn xuất bản, trang Lộ trình báo
+              "Nội dung đang được chuẩn bị"; buổi nói tự do vẫn dùng được (<a
+                href="#ev-deploy"
+                >quy trình deploy</a
+              >).
             </li>
             <li>
               <strong>Sáu lộ trình:</strong> hai lộ trình chính (Nền tảng, Công
@@ -581,6 +584,7 @@
             <li>Admin quản lý cả người dùng.</li>
             <li>Câu trong bài được viết mới theo khung sách.</li>
             <li>App không có định hướng thương mại.</li>
+            <li>Làm hết một lần, không chia đợt.</li>
           </ul>
         </div>
       </section>
@@ -604,10 +608,6 @@
         </ul>
         <h3>Ngoài phạm vi</h3>
         <ul>
-          <li>
-            Soạn câu cho 641 chủ đề. Việc này có bản thiết kế và cách kiểm tra
-            riêng, làm sau khi chốt dạng file nhập ở đây.
-          </li>
           <li>
             Thêm hoặc xóa người dùng từ trang Admin; vai trò "biên tập viên".
           </li>
@@ -766,6 +766,18 @@ Mục tiêu  [ Báo trễ và hẹn lại giờ xong           ]
           </li>
         </ul>
 
+        <h3>Soạn bài</h3>
+        <ul>
+          <li>
+            641 chủ đề, mỗi chủ đề 1–2 bài; hai lộ trình chính có thêm một buổi
+            nhập vai cho mỗi chủ đề. Câu viết mới theo khung sách.
+          </li>
+          <li>
+            Bộ kiểm tra tự động loại câu trùng nhau, câu quá dài so với mức và
+            câu có sẵn trong sách. Sau đó đọc lại theo mẫu. Chưa có giáo viên
+            duyệt.
+          </li>
+        </ul>
         <h3>Nhập bài</h3>
         <ul>
           <li>
@@ -784,7 +796,7 @@ Mục tiêu  [ Báo trễ và hẹn lại giờ xong           ]
           <li>Mọi bài nhập vào đều là Nháp và "chưa duyệt", dù file ghi gì.</li>
         </ul>
 
-        <h3>Phía người học (đợt 2)</h3>
+        <h3>Phía người học</h3>
         <ul>
           <li>
             Trang Lộ trình chỉ tải danh sách của lộ trình đang xem; câu của bài
@@ -850,20 +862,17 @@ Mục tiêu  [ Báo trễ và hẹn lại giờ xong           ]
           thứ tự trong sách. Admin đổi được tất cả.
         </p>
 
-        <h3>Hai đợt</h3>
+        <h3>Đưa lên bản đang chạy</h3>
         <ul>
           <li>
-            <strong>Đợt 1:</strong> bảng mới, trang Admin, nhập bài, học thử.
-            Người học vẫn dùng bài cũ.
+            Sao lưu database, deploy, nhập 6 file lộ trình, xem lại rồi xuất
+            bản.
           </li>
-          <li><strong>Giữa hai đợt:</strong> soạn và nhập bài; bạn học thử.</li>
           <li>
-            <strong>Đợt 2:</strong> chỉ bắt đầu khi chặng đầu của cả Nền tảng và
-            Công việc đã xuất bản và bạn đồng ý. Trước khi deploy, sao lưu
-            database. Sau đó chuyển người học sang bài mới, gỡ bài test, xóa mốc
-            "Đã học / Thành thạo" của bài cũ và bỏ mã bài cũ khỏi lịch sử. Buổi
-            nói, ghi chú, báo cáo, lỗi cần ôn và chuỗi ngày học vẫn còn. Ai đang
-            theo lộ trình cũ sẽ được hỏi lại hai câu đầu.
+            Việc đổi database xóa mốc "Đã học / Thành thạo" của bài cũ và bỏ mã
+            bài cũ khỏi lịch sử. Buổi nói, ghi chú, báo cáo, lỗi cần ôn và chuỗi
+            ngày học vẫn còn. Ai đang theo lộ trình cũ sẽ được hỏi lại hai câu
+            đầu.
           </li>
         </ul>
 
@@ -893,7 +902,7 @@ Mục tiêu  [ Báo trễ và hẹn lại giờ xong           ]
           và lời gửi gia sư. Integration test trên Postgres thật cho quyền,
           nhập, xuất bản, sắp xếp, lưu đụng nhau và việc dọn dữ liệu cũ. E2E cho
           các kịch bản trên, với gia sư giả của bộ test. Một buổi nói thật với
-          Gemini Live được thử tay trước đợt 2.
+          Gemini Live được thử tay trước khi deploy.
         </p>
         <h3>Người làm tự quyết</h3>
         <ul>

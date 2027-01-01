@@ -7,26 +7,24 @@ import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
-  CREDITS,
-  LEARNING_PATHS,
-  type LearningPath,
-  type Lesson,
-  LESSON_TOPICS,
-  lessonsOfPath,
-  lessonsOfTopics,
-  type PathStage,
-  type PathTopic,
-  TOPIC_TESTS,
+  type OutlineLesson,
+  type OutlineStage,
+  type OutlineTopic,
+  type PathSummary,
 } from '@open-lang/shared';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, type SyntheticEvent, useId, useState } from 'react';
+import { useParams } from 'react-router';
 import { DoneIcon } from '@/icons';
+import { NotFoundPage } from '@/layout/not-found-page';
 import { Page } from '@/layout/page';
-import { countLessons, countText } from './lesson-count';
+import { countLessons, countText, type LessonCount } from './lesson-count';
 import { LessonsBar } from './lessons-bar';
+import { IN_PREPARATION, LoadingState } from './loading-state';
 import { MyLessons } from './my-lessons';
 import { PathQuestions } from './path-questions';
 import { PracticeLeft } from './practice-left';
-import { useLearningPath } from './use-learning-path';
+import { useOutline } from './use-catalog';
+import { type ChosenPath, useLearningPath } from './use-learning-path';
 import { type LessonHistory, useLessonHistory } from './use-lesson-history';
 import { useNextLesson } from './use-next-lesson';
 import './path-page.css';
@@ -37,15 +35,17 @@ const WHEN_REACHED =
 
 /**
  * The paths to choose from, the stages of the one the Member follows, then the
- * lessons beside the paths. Any lesson can be opened; each says
- * whether the Member has learned or mastered it.
+ * lessons written for them and the paths to dip into. Any lesson can be
+ * opened; each says whether the Member has learned or mastered it.
  */
 export function PathPage() {
-  const { path, choose, hasSaveFailed } = useLearningPath();
+  const chosen = useLearningPath();
+  const { path, extraPaths } = chosen;
   // Without the history the lessons still open; none is marked.
-  const { history } = useLessonHistory();
-  const { next: found } = useNextLesson(path);
+  const { history } = useLessonHistory(path);
+  const { next: found } = useNextLesson(chosen);
   const next = found === 'all-done' ? undefined : found;
+  const isEmpty = !chosen.isLoading && !chosen.hasFailed && path === undefined;
 
   return (
     <Page
@@ -57,39 +57,53 @@ export function PathPage() {
           {`Học tiếp: ${next.title}`}
         </Link>
       )}
-      <Paths
-        chosen={path}
-        choose={choose}
-        hasSaveFailed={hasSaveFailed}
-        history={history}
-      />
-      {path.stages.map((stage) => (
-        <StageSection
-          key={stage.id}
-          stage={stage}
-          history={history}
-          nextId={next?.id}
-        />
-      ))}
+      <LoadingState {...chosen} />
+      {isEmpty && <Text as="p">{IN_PREPARATION}</Text>}
+      {path !== undefined && (
+        <>
+          <Paths chosen={chosen} shownSlug={path.slug} history={history} />
+          <Stages stages={path.stages} history={history} nextId={next?.id} />
+        </>
+      )}
       <MyLessons />
-      <Section title="Bài khác" intro="Thêm bài theo chủ đề và IELTS.">
-        <Topics topics={LESSON_TOPICS} history={history} nextId={next?.id} />
-      </Section>
-      <Section
-        title="Nguồn nội dung"
-        intro="Câu mẫu trong các lộ trình lấy hoặc dựa theo các nguồn sau."
-      >
-        <ul>
-          {CREDITS.map(({ name, url, note }) => (
-            <li key={name}>
-              <Link href={url}>{name}</Link>
-              <Text as="p" type="supporting" color="secondary">
-                {note}
-              </Text>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      {extraPaths.length > 0 && (
+        <Section
+          title="Học thêm"
+          intro="Mở chủ đề bạn cần, lúc nào cũng được. Không cần học theo thứ tự."
+        >
+          <ul className="card-grid path-grid">
+            {extraPaths.map((extra) => (
+              <PathCard key={extra.slug} path={extra} history={history}>
+                <Link href={`/lessons/${extra.slug}`}>Xem bài</Link>
+              </PathCard>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </Page>
+  );
+}
+
+/** The lessons of one path to dip into, whichever the Member follows. */
+export function ExtraPathPage() {
+  const { slug } = useParams();
+  const { data: path, isLoading, isError, refetch } = useOutline(slug);
+  const { history } = useLessonHistory(path ?? undefined);
+  if (!isLoading && !isError && !path) return <NotFoundPage />;
+  return (
+    <Page
+      title={path?.title ?? 'Lộ trình'}
+      intro={path?.audience}
+      back={{ href: '/lessons', label: 'Lộ trình' }}
+    >
+      <LoadingState
+        isLoading={isLoading}
+        hasFailed={isError}
+        retry={() => void refetch()}
+      />
+      {path && (
+        <Stages stages={path.stages} history={history} nextId={undefined} />
+      )}
     </Page>
   );
 }
@@ -122,14 +136,12 @@ function Section({
 
 /** Every path, with the one the Member follows marked, and how to change. */
 function Paths({
-  chosen,
-  choose,
-  hasSaveFailed,
+  chosen: { mainPaths, choose, hasSaveFailed },
+  shownSlug,
   history,
 }: {
-  readonly chosen: LearningPath;
-  readonly choose: ReturnType<typeof useLearningPath>['choose'];
-  readonly hasSaveFailed: boolean;
+  readonly chosen: ChosenPath;
+  readonly shownSlug: string;
   readonly history: LessonHistory;
 }) {
   const [isAsking, setIsAsking] = useState(false);
@@ -139,16 +151,23 @@ function Paths({
       intro="Đổi lúc nào cũng được. Bài đã học vẫn được tính."
     >
       <ul className="card-grid path-grid">
-        {LEARNING_PATHS.map((path) => (
+        {mainPaths.map((path) => (
           <PathCard
-            key={path.id}
+            key={path.slug}
             path={path}
-            isChosen={path.id === chosen.id}
-            onChoose={() => {
-              choose(path.id);
-            }}
+            isChosen={path.slug === shownSlug}
             history={history}
-          />
+          >
+            {path.slug !== shownSlug && (
+              <Button
+                label="Chuyển sang lộ trình này"
+                variant="secondary"
+                onClick={() => {
+                  choose(path.slug);
+                }}
+              />
+            )}
+          </PathCard>
         ))}
       </ul>
       {hasSaveFailed && (
@@ -159,8 +178,9 @@ function Paths({
       {isAsking ? (
         <Stack maxWidth="24rem">
           <PathQuestions
-            onChoose={(id, selfLevel) => {
-              choose(id, selfLevel);
+            paths={mainPaths}
+            onChoose={(slug, selfLevel) => {
+              choose(slug, selfLevel);
               setIsAsking(false);
             }}
             onSkip={() => {
@@ -185,14 +205,15 @@ function Paths({
 
 function PathCard({
   path,
-  isChosen,
-  onChoose,
+  isChosen = false,
   history,
+  children,
 }: {
-  readonly path: LearningPath;
-  readonly isChosen: boolean;
-  readonly onChoose: () => void;
+  readonly path: PathSummary;
+  readonly isChosen?: boolean;
   readonly history: LessonHistory;
+  /** What can be done with the path. */
+  readonly children: ReactNode;
 }) {
   const titleId = useId();
   return (
@@ -208,77 +229,120 @@ function PathCard({
       </Text>
       <DoneCount
         title={`lộ trình ${path.title}`}
-        lessons={lessonsOfPath(path)}
-        history={history}
+        count={{
+          ...history.inPath(path.slug),
+          skipped: 0,
+          of: path.lessonCount,
+        }}
       />
-      {!isChosen && (
-        <Button
-          label="Chuyển sang lộ trình này"
-          variant="secondary"
-          onClick={onChoose}
-        />
-      )}
+      {children}
     </li>
   );
 }
 
-/** One stage: how much of it is done, then its topics. */
-function StageSection({
-  stage: { id, title, intro, topics },
+/**
+ * The stages of a path. The one with the next lesson is open from the start,
+ * or the first; the others hold too many lessons to show at once.
+ */
+function Stages({
+  stages,
   history,
   nextId,
 }: {
-  readonly stage: PathStage;
+  readonly stages: readonly OutlineStage[];
   readonly history: LessonHistory;
   readonly nextId: string | undefined;
 }) {
-  const lessons = lessonsOfTopics(topics);
+  const withNext = stages.findIndex(({ topics }) =>
+    topics.some(({ lessons }) => lessons.some(({ id }) => id === nextId)),
+  );
   return (
-    <Section title={`Chặng ${String(id)}: ${title}`} intro={intro}>
-      <DoneCount
-        title={`chặng ${String(id)}`}
-        lessons={lessons}
-        history={history}
-      />
-      <Topics topics={topics} history={history} nextId={nextId} />
-    </Section>
+    <div className="stages">
+      {stages.map((stage, index) => (
+        <Stage
+          key={stage.id}
+          stage={stage}
+          number={index + 1}
+          isOpenAtFirst={index === Math.max(0, withNext)}
+          history={history}
+          nextId={nextId}
+        />
+      ))}
+    </div>
   );
 }
 
-function Topics({
-  topics,
+/** Whether a part is unfolded: as it is at first, until the Member says. */
+function useFold(isOpenAtFirst: boolean) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const isOpen = chosen ?? isOpenAtFirst;
+  return {
+    isOpen,
+    onSummaryClick: (event: SyntheticEvent) => {
+      // React holds the state; the browser would switch it once more.
+      event.preventDefault();
+      setChosen(!isOpen);
+    },
+  };
+}
+
+/** One stage, folded to its name and how far it is. */
+function Stage({
+  stage: { title, intro, topics },
+  number,
+  isOpenAtFirst,
   history,
   nextId,
 }: {
-  readonly topics: readonly PathTopic[];
+  readonly stage: OutlineStage;
+  readonly number: number;
+  readonly isOpenAtFirst: boolean;
   readonly history: LessonHistory;
   readonly nextId: string | undefined;
 }) {
-  const list = topics.map((topic) => (
-    <Topic
-      key={topic.id}
-      title={topic.title}
-      book={topic.book}
-      lessons={lessonsOfTopics([topic])}
-      topicTest={TOPIC_TESTS.find((test) => test.topic === topic.id)}
-      history={history}
-      nextId={nextId}
-    />
-  ));
-  return <div className="topics">{list}</div>;
+  const headingId = useId();
+  const { isOpen, onSummaryClick } = useFold(isOpenAtFirst);
+  const lessons = topics.flatMap((topic) => topic.lessons);
+  return (
+    <section aria-labelledby={headingId}>
+      <details className="topic stage" open={isOpen}>
+        <summary onClick={onSummaryClick}>
+          <Heading level={2} id={headingId}>
+            {`Chặng ${String(number)}: ${title}`}
+          </Heading>
+          <DoneCount
+            title={`chặng ${String(number)}`}
+            count={countLessons(lessons, history)}
+          />
+        </summary>
+        {isOpen && (
+          <div className="topics">
+            <Text as="p" color="secondary">
+              {intro}
+            </Text>
+            {topics.map((topic) => (
+              <Topic
+                key={topic.id}
+                topic={topic}
+                history={history}
+                nextId={nextId}
+              />
+            ))}
+          </div>
+        )}
+      </details>
+    </section>
+  );
 }
 
 /** How many of the lessons are learned, as a bar and in words. */
 function DoneCount({
   title,
-  lessons,
-  history,
+  count,
 }: {
   readonly title: string;
-  readonly lessons: readonly Lesson[];
-  readonly history: LessonHistory;
+  readonly count: LessonCount;
 }) {
-  const count = countLessons(lessons, history);
   return (
     <Stack gap={1} width="100%" maxWidth="18rem">
       <LessonsBar title={title} count={count} />
@@ -294,38 +358,26 @@ function DoneCount({
  * is open from the start; the Member opens and folds any of them.
  */
 function Topic({
-  title,
-  book,
-  lessons,
-  topicTest,
+  topic: { title, lessons, test },
   history,
   nextId,
 }: {
-  readonly title: string;
-  readonly book: string | undefined;
-  readonly topicTest: Lesson | undefined;
-  readonly lessons: readonly Lesson[];
+  readonly topic: OutlineTopic;
   readonly history: LessonHistory;
   readonly nextId: string | undefined;
 }) {
   const headingId = useId();
-  // What the Member chose, once they did.
-  const [chosen, setChosen] = useState<boolean | null>(null);
-  const isOpen = chosen ?? lessons.some(({ id }) => id === nextId);
+  const { isOpen, onSummaryClick } = useFold(
+    lessons.some(({ id }) => id === nextId),
+  );
   return (
     <section aria-labelledby={headingId}>
       <details className="topic" open={isOpen}>
-        <summary
-          onClick={(event) => {
-            // React holds the state; the browser would switch it once more.
-            event.preventDefault();
-            setChosen(!isOpen);
-          }}
-        >
+        <summary onClick={onSummaryClick}>
           <Heading level={3} id={headingId}>
             {title}
           </Heading>
-          <DoneCount title={title} lessons={lessons} history={history} />
+          <DoneCount title={title} count={countLessons(lessons, history)} />
         </summary>
         <ol className="rail">
           {lessons.map((lesson) => (
@@ -337,10 +389,10 @@ function Topic({
             />
           ))}
         </ol>
-        {topicTest !== undefined && (
+        {test !== undefined && (
           <HStack gap={2} align="center" wrap="wrap" className="topic-test">
-            <Link href={`/?lesson=${topicTest.id}`}>Kiểm tra chủ đề</Link>
-            {history.mastered.has(topicTest.id) ? (
+            <Link href={`/?lesson=${test.id}`}>Kiểm tra chủ đề</Link>
+            {history.mastered.has(test.id) ? (
               <Badge variant="success" label="Đã kiểm tra" />
             ) : (
               <Text as="p" type="supporting" color="secondary">
@@ -349,9 +401,9 @@ function Topic({
             )}
           </HStack>
         )}
-        {book !== undefined && (
+        {lessons.some(({ isReviewed }) => !isReviewed) && (
           <Text as="p" type="supporting" color="secondary">
-            {`Học kèm sách English for Everyone ${book}, nếu bạn có sách.`}
+            Có bài mới viết, chưa có giáo viên duyệt.
           </Text>
         )}
       </details>
@@ -393,7 +445,7 @@ function LessonRow({
   history,
   isNext,
 }: {
-  readonly lesson: Lesson;
+  readonly lesson: OutlineLesson;
   readonly history: LessonHistory;
   readonly isNext: boolean;
 }) {

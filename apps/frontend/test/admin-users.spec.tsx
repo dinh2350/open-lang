@@ -32,7 +32,7 @@ describe('Admin Users page', () => {
 
     await signInAs(GRACE);
 
-    expect(screen.getByRole('link', { name: 'Manage Users' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Người dùng' })).toBeVisible();
   });
 
   it('hides the link from a Member', async () => {
@@ -42,7 +42,7 @@ describe('Admin Users page', () => {
     await signInAs(ADA);
 
     expect(
-      screen.queryByRole('link', { name: 'Manage Users' }),
+      screen.queryByRole('link', { name: 'Người dùng' }),
     ).not.toBeInTheDocument();
   });
 
@@ -61,13 +61,14 @@ describe('Admin Users page', () => {
       '/meetings',
       '/conversations',
       '/progress',
+      '/admin/content',
       '/admin/users',
     ]);
   });
 
   it('marks the nav link to the page you are on as the current page', async () => {
     await openUsersPageAsAdmin();
-    const users = screen.getByRole('link', { name: 'Manage Users' });
+    const users = screen.getByRole('link', { name: 'Người dùng' });
     const learn = screen.getByRole('link', { name: 'Học' });
 
     expect(users).toHaveAttribute('aria-current', 'page');
@@ -97,30 +98,32 @@ describe('Admin Users page', () => {
     const rows = within(await screen.findByRole('table')).getAllByRole('row');
 
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringMatching(/Email.*Role.*Status.*Created.*Password/),
-      expect.stringMatching(new RegExp(`^${GRACE}.*Active.*Nov 1, 2026`)),
-      expect.stringMatching(new RegExp(`^${ADA}.*Active.*Nov 2, 2026`)),
+      expect.stringMatching(/Email.*Vai trò.*Trạng thái.*Ngày tạo.*Mật khẩu/),
+      expect.stringMatching(new RegExp(`^${GRACE}.*Đang hoạt động.*1/11/2026`)),
+      expect.stringMatching(new RegExp(`^${ADA}.*Đang hoạt động.*2/11/2026`)),
     ]);
     expect(
       within(await rowOf(GRACE)).getByRole('combobox', {
-        name: `Role of ${GRACE}`,
+        name: `Vai trò của ${GRACE}`,
       }),
     ).toHaveTextContent(/^Admin$/);
     expect(
       within(await rowOf(ADA)).getByRole('combobox', {
-        name: `Role of ${ADA}`,
+        name: `Vai trò của ${ADA}`,
       }),
-    ).toHaveTextContent(/^Member$/);
+    ).toHaveTextContent(/^Người học$/);
   });
 
   it('names the Users table, and the region it scrolls in, by its caption', async () => {
     await openUsersPageAsAdmin();
 
     expect(
-      await screen.findByRole('table', { name: 'Every User, oldest first.' }),
+      await screen.findByRole('table', {
+        name: 'Mọi người dùng, cũ nhất trước.',
+      }),
     ).toBeVisible();
     expect(
-      screen.getByRole('group', { name: 'Every User, oldest first.' }),
+      screen.getByRole('group', { name: 'Mọi người dùng, cũ nhất trước.' }),
     ).toBeVisible();
   });
 
@@ -137,7 +140,7 @@ describe('Admin Users page', () => {
   it("changes another User's Role", async () => {
     await openUsersPageAsAdmin();
     const roleOfAda = within(await rowOf(ADA)).getByRole('combobox', {
-      name: `Role of ${ADA}`,
+      name: `Vai trò của ${ADA}`,
     });
 
     await chooseRole(roleOfAda, 'Admin');
@@ -153,13 +156,13 @@ describe('Admin Users page', () => {
     await openUsersPageAsAdmin();
 
     const ownRole = within(await rowOf(GRACE)).getByRole('combobox', {
-      name: `Role of ${GRACE}`,
+      name: `Vai trò của ${GRACE}`,
     });
 
     // Astryx keeps a disabled Selector focusable, so it is aria-disabled.
     expect(ownRole).toHaveAttribute('aria-disabled', 'true');
     expect(ownRole).toHaveAccessibleDescription(
-      "You can't change your own Role.",
+      'Bạn không đổi được vai trò của chính mình.',
     );
     await userEvent.click(ownRole);
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
@@ -169,7 +172,10 @@ describe('Admin Users page', () => {
     backend.use(
       http.put('/api/admin/users/:id/role', () =>
         HttpResponse.json(
-          { statusCode: 409, message: "You can't demote the last Admin." },
+          {
+            statusCode: 409,
+            message: 'Phải còn ít nhất một Admin đang hoạt động.',
+          },
           { status: 409 },
         ),
       ),
@@ -178,19 +184,19 @@ describe('Admin Users page', () => {
     backendHasUser(ADA, PASSWORD, 'admin');
     renderApp('/sign-in');
     await signInAs(GRACE);
-    await userEvent.click(screen.getByRole('link', { name: 'Manage Users' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Người dùng' }));
     const adaRow = await rowOf(ADA);
 
     await chooseRole(
-      within(adaRow).getByRole('combobox', { name: `Role of ${ADA}` }),
-      'Member',
+      within(adaRow).getByRole('combobox', { name: `Vai trò của ${ADA}` }),
+      'Người học',
     );
 
     expect(await within(adaRow).findByRole('alert')).toHaveTextContent(
-      "You can't demote the last Admin.",
+      'Phải còn ít nhất một Admin đang hoạt động.',
     );
     expect(
-      within(adaRow).getByRole('combobox', { name: `Role of ${ADA}` }),
+      within(adaRow).getByRole('combobox', { name: `Vai trò của ${ADA}` }),
     ).toHaveTextContent(/^Admin$/);
     expect(within(await rowOf(GRACE)).queryByRole('alert')).toBeNull();
   });
@@ -206,12 +212,12 @@ describe('Admin Users page', () => {
     const adaRow = await rowOf(ADA);
 
     await chooseRole(
-      within(adaRow).getByRole('combobox', { name: `Role of ${ADA}` }),
+      within(adaRow).getByRole('combobox', { name: `Vai trò của ${ADA}` }),
       'Admin',
     );
 
     expect(await within(adaRow).findByRole('alert')).toHaveTextContent(
-      'Something went wrong. Try again.',
+      'Có lỗi. Hãy thử lại.',
     );
   });
 
@@ -219,7 +225,7 @@ describe('Admin Users page', () => {
     backend.use(
       http.get('/api/admin/users', () =>
         HttpResponse.json(
-          { statusCode: 403, message: 'Only Admins can do this.' },
+          { statusCode: 403, message: 'Chỉ Admin làm được việc này.' },
           { status: 403 },
         ),
       ),
@@ -228,10 +234,10 @@ describe('Admin Users page', () => {
     renderApp('/sign-in');
     await signInAs(GRACE);
 
-    await userEvent.click(screen.getByRole('link', { name: 'Manage Users' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Người dùng' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Only Admins can do this.',
+      'Chỉ Admin làm được việc này.',
     );
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

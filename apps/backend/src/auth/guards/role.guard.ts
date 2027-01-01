@@ -20,7 +20,7 @@ export class RoleGuard implements CanActivate {
       .switchToHttp()
       .getRequest<Partial<AuthenticatedRequest>>();
     if (user?.role !== 'admin') {
-      throw new ForbiddenException('Only Admins can do this.');
+      throw new ForbiddenException('Chỉ Admin làm được việc này.');
     }
     return true;
   }

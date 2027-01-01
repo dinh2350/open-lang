@@ -31,7 +31,7 @@ async function expectNoScroll(page: Page): Promise<void> {
   expect(size.height).toBeLessThanOrEqual(667);
 }
 
-test('a beginner is led to the first lesson, and what they did counts in every path', async ({
+test('a beginner is led to the first lesson, and what they did still counts after a change of path', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -44,12 +44,12 @@ test('a beginner is led to the first lesson, and what they did counts in every p
   await saveScreen(page, 'question-level');
   await button(page, 'Gần như chưa nói được').click();
   await expect(
-    page.getByRole('heading', { name: 'Hợp với bạn: Bắt đầu lại từ đầu' }),
+    page.getByRole('heading', { name: 'Hợp với bạn: Nền tảng' }),
   ).toBeVisible();
   await expectNoScroll(page);
   await saveScreen(page, 'suggestion');
   await button(page, 'Học lộ trình này').click();
-  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Chào hàng xóm');
   await expect(button(page, 'Bắt đầu')).toBeInViewport({ ratio: 1 });
   await expectNoSidewaysScroll(page);
 
@@ -61,12 +61,12 @@ test('a beginner is led to the first lesson, and what they did counts in every p
   ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });
   expect(
     JSON.parse(dispatchMetadataOfToken(token) ?? 'null') as unknown,
-  ).toMatchObject({ lessonId: 'greetings-first-meeting' });
+  ).toMatchObject({ lesson: { title: 'Chào hàng xóm', support: 1 } });
   const roomName = roomNameOfToken(token);
   await postTurn(roomName, {
     role: 'user',
     // Three of the four sentences of the first lesson, on their own.
-    text: "Hi there! I'm Anna. Nice to meet you! Where are you from?",
+    text: 'Hello, I live next door. Do you live here too? It is a quiet street.',
     startedAt: secondsAgo(200),
     endedAt: secondsAgo(1),
   });
@@ -76,26 +76,26 @@ test('a beginner is led to the first lesson, and what they did counts in every p
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/lessons');
-  await expect(path(page, 'Bắt đầu lại từ đầu')).toContainText('Đang học');
-  await expect(path(page, 'Bắt đầu lại từ đầu')).toContainText(
-    '1/60 bài đã học · 1 thành thạo',
+  await expect(path(page, 'Nền tảng')).toContainText('Đang học');
+  await expect(path(page, 'Nền tảng')).toContainText(
+    '1/3 bài đã học · 1 thành thạo',
   );
-  const card = path(page, 'Bắt đầu lại từ đầu');
+  const card = path(page, 'Nền tảng');
   expect(await showsAllItsText(card.getByText('Đang học'))).toBe(true);
   // A short bar would say little of a path this long.
   const bar = await card.getByRole('progressbar').boundingBox();
   expect(bar?.width).toBeGreaterThanOrEqual(240);
   await saveScreen(page, 'beginner-path');
-  await path(page, 'Tiếng Anh văn phòng')
+  await path(page, 'Công việc')
     .getByRole('button', { name: 'Chuyển sang lộ trình này' })
     .click();
-  await expect(path(page, 'Tiếng Anh văn phòng')).toContainText('Đang học');
-  await expect(path(page, 'Tiếng Anh văn phòng')).toContainText(
-    '1/72 bài đã học · 1 thành thạo',
+  await expect(path(page, 'Công việc')).toContainText('Đang học');
+  await expect(path(page, 'Nền tảng')).toContainText(
+    '1/3 bài đã học · 1 thành thạo',
   );
 
   await page.reload();
-  await expect(path(page, 'Tiếng Anh văn phòng')).toContainText('Đang học');
+  await expect(path(page, 'Công việc')).toContainText('Đang học');
   await page.setViewportSize({ width: 375, height: 667 });
   await saveScreen(page, 'paths-375');
   expect(
@@ -103,25 +103,25 @@ test('a beginner is led to the first lesson, and what they did counts in every p
   ).toBeLessThanOrEqual(375);
 });
 
-test('someone who learns for work is suggested the office path, and keeps it', async ({
+test('someone who learns for work is suggested the path for work, and keeps it', async ({
   page,
 }) => {
   await registerAndOpenQuestions(page);
   await button(page, 'Dùng trong công việc').click();
   await button(page, 'Nói được vài câu đơn giản').click();
   await expect(
-    page.getByRole('heading', { name: 'Hợp với bạn: Tiếng Anh văn phòng' }),
+    page.getByRole('heading', { name: 'Hợp với bạn: Công việc' }),
   ).toBeVisible();
   await button(page, 'Học lộ trình này').click();
-  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Nhắn hỏi nhanh');
 
   await page.reload();
 
-  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Gặp lần đầu');
+  await expect(nextTitle(page)).toHaveText('Bài tiếp theo: Nhắn hỏi nhanh');
   await expect(page.getByText('Bạn học tiếng Anh để làm gì?')).toHaveCount(0);
 });
 
-test('someone who speaks a little starts further on, with a lesson for beginners', async ({
+test('someone who speaks a little starts further on, with a lesson of that level', async ({
   page,
 }) => {
   await registerAndOpenQuestions(page);
@@ -135,7 +135,7 @@ test('someone who speaks a little starts further on, with a lesson for beginners
 
   expect(
     JSON.parse(dispatchMetadataOfToken(await asked) ?? 'null') as unknown,
-  ).toMatchObject({ lessonId: 'routine-morning' });
+  ).toMatchObject({ lesson: { title: 'Buổi sáng', support: 2 } });
   await expect(
     statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
   ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });
@@ -143,15 +143,13 @@ test('someone who speaks a little starts further on, with a lesson for beginners
   await saveScreen(page, 'beginner-lesson');
 });
 
-test('someone who can chat is led to the path to talk with confidence', async ({
-  page,
-}) => {
+test('someone who can chat starts at the stage for that', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await registerAndOpenQuestions(page);
   await button(page, 'Giao tiếp hằng ngày').click();
   await button(page, 'Trò chuyện được, còn lúng túng').click();
   await expect(
-    page.getByRole('heading', { name: 'Hợp với bạn: Giao tiếp tự tin' }),
+    page.getByRole('heading', { name: 'Hợp với bạn: Nền tảng' }),
   ).toBeVisible();
   await expectNoScroll(page);
   await saveScreen(page, 'suggestion-confident');
@@ -162,7 +160,7 @@ test('someone who can chat is led to the path to talk with confidence', async ({
   await button(page, 'Bắt đầu').click();
   expect(
     JSON.parse(dispatchMetadataOfToken(await asked) ?? 'null') as unknown,
-  ).toMatchObject({ lessonId: 'keep-ask' });
+  ).toMatchObject({ lesson: { title: 'Hỏi thêm một câu', support: 3 } });
   await expect(
     statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
   ).toBeVisible({ timeout: AGENT_JOIN_TIMEOUT });
@@ -171,7 +169,7 @@ test('someone who can chat is led to the path to talk with confidence', async ({
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/lessons');
-  await expect(path(page, 'Giao tiếp tự tin')).toContainText('Đang học');
-  await expect(path(page, 'Giao tiếp tự tin')).toContainText('0/48 bài đã học');
+  await expect(path(page, 'Nền tảng')).toContainText('Đang học');
+  await expect(path(page, 'Nền tảng')).toContainText('0/3 bài đã học');
   await saveScreen(page, 'confident-path');
 });

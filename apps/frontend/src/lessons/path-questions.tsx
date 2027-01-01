@@ -3,10 +3,8 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
-  LEARNING_PATHS,
   type LearningGoal,
-  learningPath,
-  type LearningPathId,
+  type PathSummary,
   recommendedPath,
   type SelfLevel,
 } from '@open-lang/shared';
@@ -24,30 +22,31 @@ const LEVELS: readonly { readonly id: SelfLevel; readonly label: string }[] = [
   { id: 'chat', label: 'Trò chuyện được, còn lúng túng' },
 ];
 
-const REASONS: Readonly<Record<LearningPathId, string>> = {
-  beginner:
-    'Lộ trình này dạy những chuyện hằng ngày, và bỏ qua phần bạn đã biết.',
-  office: 'Lộ trình này dạy những tình huống bạn gặp ở chỗ làm mỗi ngày.',
-  confident:
-    'Bạn đã nói chuyện được, nên mình tập kể chuyện, nêu ý kiến và nói những chuyện khó.',
-};
-
 /** Why this path suits someone who speaks this well. */
-function reasonFor(id: LearningPathId, selfLevel: SelfLevel): string {
+function reasonFor({ slug, audience }: PathSummary, selfLevel: SelfLevel) {
   if (selfLevel === 'none') {
     return 'Bạn đang làm quen lại với tiếng Anh, nên mình đi từ những câu đầu tiên.';
   }
-  return REASONS[id];
+  switch (slug) {
+    case 'foundation':
+      return 'Lộ trình này dạy những chuyện hằng ngày, và bỏ qua phần bạn đã biết.';
+    case 'work':
+      return 'Lộ trình này dạy những tình huống bạn gặp ở chỗ làm mỗi ngày.';
+    default:
+      return audience;
+  }
 }
 
 interface PathQuestionsProps {
-  readonly onChoose: (id: LearningPathId, selfLevel: SelfLevel) => void;
+  /** The paths to choose from: one at least. */
+  readonly paths: readonly PathSummary[];
+  readonly onChoose: (slug: string, selfLevel: SelfLevel) => void;
   /** Leaves the questions without an answer. */
   readonly onSkip: () => void;
 }
 
 /** Two questions, one at a time, then the path that suits the answers. */
-export function PathQuestions({ onChoose, onSkip }: PathQuestionsProps) {
+export function PathQuestions({ paths, onChoose, onSkip }: PathQuestionsProps) {
   const [goal, setGoal] = useState<LearningGoal | null>(null);
   const [selfLevel, setSelfLevel] = useState<SelfLevel | null>(null);
   const [isChoosing, setIsChoosing] = useState(false);
@@ -100,41 +99,44 @@ export function PathQuestions({ onChoose, onSkip }: PathQuestionsProps) {
   if (isChoosing) {
     return (
       <Step key="all" title="Chọn một lộ trình" isLater>
-        {LEARNING_PATHS.map(({ id, title }) => (
+        {paths.map(({ slug, title }) => (
           <Button
-            key={id}
+            key={slug}
             label={title}
             variant="secondary"
             onClick={() => {
-              onChoose(id, selfLevel);
+              onChoose(slug, selfLevel);
             }}
           />
         ))}
       </Step>
     );
   }
-  const suggested = learningPath(recommendedPath(goal, selfLevel));
+  const slug = recommendedPath(goal, selfLevel);
+  const suggested = paths.find((path) => path.slug === slug) ?? paths[0];
   return (
     <Step
       key="suggestion"
       title={`Hợp với bạn: ${suggested.title}`}
-      note={reasonFor(suggested.id, selfLevel)}
+      note={reasonFor(suggested, selfLevel)}
       isLater
     >
       <Button
         label="Học lộ trình này"
         variant="primary"
         onClick={() => {
-          onChoose(suggested.id, selfLevel);
+          onChoose(suggested.slug, selfLevel);
         }}
       />
-      <Button
-        label="Chọn lộ trình khác"
-        variant="secondary"
-        onClick={() => {
-          setIsChoosing(true);
-        }}
-      />
+      {paths.length > 1 && (
+        <Button
+          label="Chọn lộ trình khác"
+          variant="secondary"
+          onClick={() => {
+            setIsChoosing(true);
+          }}
+        />
+      )}
     </Step>
   );
 }

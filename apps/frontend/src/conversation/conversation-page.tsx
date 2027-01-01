@@ -1,10 +1,6 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Stack } from '@astryxdesign/core/Stack';
-import {
-  DEFAULT_PATH,
-  type LessonMode,
-  lessonsOfPath,
-} from '@open-lang/shared';
+import { type LessonMode, lessonsOf } from '@open-lang/shared';
 import type { Room } from 'livekit-client';
 import { useRef, useState } from 'react';
 import { type Tutor, useTutor } from '@/avatar/use-tutor';
@@ -153,9 +149,10 @@ function StartScreen({
   readonly isLessonLoading: boolean;
   readonly onStart: (mode: LessonMode, lesson?: ChosenLesson) => void;
 }) {
-  const { path, isUnchosen, choose, hasSaveFailed } = useLearningPath();
-  const { next, isLoading } = useNextLesson(path);
-  const { history, isLoading: isHistoryLoading } = useLessonHistory();
+  const chosen = useLearningPath();
+  const { path, isUnchosen, choose, hasSaveFailed } = chosen;
+  const { next, isLoading } = useNextLesson(chosen);
+  const { history, isLoading: isHistoryLoading } = useLessonHistory(path);
   const left = opened === undefined ? 0 : history.leftOf(opened.id);
   // With no sentence left, the Member has the whole lesson again.
   const lesson = opened && {
@@ -164,16 +161,20 @@ function StartScreen({
   };
   const isLeftLoading = opened?.onlyMissing === true && isHistoryLoading;
   const toStart = lesson ?? (next === 'all-done' ? undefined : next);
-  const lessons = lessonsOfPath(path);
-  const isAsking = isUnchosen && lesson === undefined && !isLessonLoading;
+  const isAsking =
+    isUnchosen &&
+    path !== undefined &&
+    lesson === undefined &&
+    !isLessonLoading;
   return (
     <StartPanel
       questions={
         isAsking && (
           <PathQuestions
+            paths={chosen.mainPaths}
             onChoose={choose}
             onSkip={() => {
-              choose(DEFAULT_PATH);
+              choose(path.slug);
             }}
           />
         )
@@ -197,10 +198,12 @@ function StartScreen({
           />
         )
       }
-      pathProgress={{
-        title: path.title,
-        ...countLessons(lessons, history),
-      }}
+      pathProgress={
+        path && {
+          title: path.title,
+          ...countLessons(lessonsOf(path), history),
+        }
+      }
       {...useHabit()}
     />
   );

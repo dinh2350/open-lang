@@ -25,13 +25,13 @@ describe('Admin Users page: locking Users', () => {
     renderApp('/sign-in');
     await signInAs(GRACE);
 
-    await userEvent.click(screen.getByRole('link', { name: 'Manage Users' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Người dùng' }));
 
     expect(
-      within(await rowOf(GRACE)).getByRole('cell', { name: /^Active/ }),
+      within(await rowOf(GRACE)).getByRole('cell', { name: /^Đang hoạt động/ }),
     ).toBeVisible();
     expect(
-      within(await rowOf(ADA)).getByRole('cell', { name: /^Locked/ }),
+      within(await rowOf(ADA)).getByRole('cell', { name: /^Đang khoá/ }),
     ).toBeVisible();
   });
 
@@ -40,34 +40,36 @@ describe('Admin Users page: locking Users', () => {
     const adaRow = await rowOf(ADA);
 
     await userEvent.click(
-      within(adaRow).getByRole('button', { name: `Lock ${ADA}` }),
+      within(adaRow).getByRole('button', { name: `Khoá ${ADA}` }),
     );
 
     await vi.waitFor(() => {
       expect(isLockedOnBackend(ADA)).toBe(true);
     });
     expect(
-      await within(adaRow).findByRole('button', { name: `Unlock ${ADA}` }),
+      await within(adaRow).findByRole('button', { name: `Mở khoá ${ADA}` }),
     ).toBeVisible();
-    expect(within(adaRow).getByRole('cell', { name: /^Locked/ })).toBeVisible();
+    expect(
+      within(adaRow).getByRole('cell', { name: /^Đang khoá/ }),
+    ).toBeVisible();
   });
 
   it('unlocks a Locked User', async () => {
     await openUsersPageAsAdmin();
     const adaRow = await rowOf(ADA);
     await userEvent.click(
-      within(adaRow).getByRole('button', { name: `Lock ${ADA}` }),
+      within(adaRow).getByRole('button', { name: `Khoá ${ADA}` }),
     );
 
     await userEvent.click(
-      await within(adaRow).findByRole('button', { name: `Unlock ${ADA}` }),
+      await within(adaRow).findByRole('button', { name: `Mở khoá ${ADA}` }),
     );
 
     await vi.waitFor(() => {
       expect(isLockedOnBackend(ADA)).toBe(false);
     });
     expect(
-      await within(adaRow).findByRole('button', { name: `Lock ${ADA}` }),
+      await within(adaRow).findByRole('button', { name: `Khoá ${ADA}` }),
     ).toBeVisible();
   });
 
@@ -75,12 +77,14 @@ describe('Admin Users page: locking Users', () => {
     await openUsersPageAsAdmin();
 
     const lockSelf = within(await rowOf(GRACE)).getByRole('button', {
-      name: `Lock ${GRACE}`,
+      name: `Khoá ${GRACE}`,
     });
 
     // Astryx keeps a disabled Button focusable, so it is aria-disabled.
     expect(lockSelf).toHaveAttribute('aria-disabled', 'true');
-    expect(lockSelf).toHaveAccessibleDescription("You can't lock yourself.");
+    expect(lockSelf).toHaveAccessibleDescription(
+      'Bạn không tự khoá mình được.',
+    );
     let lockRequests = 0;
     const countLockRequests = ({ request }: { request: Request }): void => {
       if (new URL(request.url).pathname.endsWith('/locked')) {
@@ -101,7 +105,7 @@ describe('Admin Users page: locking Users', () => {
         HttpResponse.json(
           {
             statusCode: 409,
-            message: "You can't lock the last unlocked Admin.",
+            message: 'Phải còn ít nhất một Admin đang hoạt động.',
           },
           { status: 409 },
         ),
@@ -109,17 +113,19 @@ describe('Admin Users page: locking Users', () => {
     );
     await openUsersPageAsAdmin();
     const adaRow = await rowOf(ADA);
-    const lockAda = within(adaRow).getByRole('button', { name: `Lock ${ADA}` });
+    const lockAda = within(adaRow).getByRole('button', { name: `Khoá ${ADA}` });
 
     await userEvent.click(lockAda);
 
     expect(await within(adaRow).findByRole('alert')).toHaveTextContent(
-      "You can't lock the last unlocked Admin.",
+      'Phải còn ít nhất một Admin đang hoạt động.',
     );
     expect(lockAda).toHaveAccessibleDescription(
-      "You can't lock the last unlocked Admin.",
+      'Phải còn ít nhất một Admin đang hoạt động.',
     );
-    expect(within(adaRow).getByRole('cell', { name: /^Active/ })).toBeVisible();
+    expect(
+      within(adaRow).getByRole('cell', { name: /^Đang hoạt động/ }),
+    ).toBeVisible();
     expect(within(await rowOf(GRACE)).queryByRole('alert')).toBeNull();
   });
 });

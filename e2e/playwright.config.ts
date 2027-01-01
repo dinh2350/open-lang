@@ -6,12 +6,21 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Expects the Docker Compose stack to be up; the root `test:e2e` script starts it.
 const LIVEKIT_URL = 'ws://localhost:7880';
-const BACKEND_URL = 'http://localhost:3000';
-const FRONTEND_URL = 'http://localhost:5173';
+// A developer's own servers may have the usual ports. E2E_PORT_OFFSET moves
+// these away from them; Playwright workers inherit it and the backend's address.
+const portOffset = Number(process.env.E2E_PORT_OFFSET ?? 0);
+const portFrom = (usual: number) => String(usual + portOffset);
+const BACKEND_PORT = portFrom(3000);
+const FRONTEND_PORT = portFrom(5173);
+const INVITED_BACKEND_PORT = portFrom(3001);
+const INVITED_FRONTEND_PORT = portFrom(5174);
+const BACKEND_URL = `http://localhost:${BACKEND_PORT}`;
+const FRONTEND_URL = `http://localhost:${FRONTEND_PORT}`;
+process.env.E2E_BACKEND_URL = BACKEND_URL;
 // The app as it is deployed: a production build, whose backend takes an invite
 // code. Everything else is tested without one.
-const INVITED_BACKEND_URL = 'http://localhost:3001';
-const INVITED_FRONTEND_URL = 'http://localhost:5174';
+const INVITED_BACKEND_URL = `http://localhost:${INVITED_BACKEND_PORT}`;
+const INVITED_FRONTEND_URL = `http://localhost:${INVITED_FRONTEND_PORT}`;
 const AGENT_HEALTH_URL = 'http://localhost:8081';
 
 // Compose publishes Postgres on POSTGRES_PORT, from the shell or else the
@@ -88,6 +97,8 @@ const evidenceDirectory =
 
 export default defineConfig({
   testDir: './tests',
+  // Runs once the servers below are up.
+  globalSetup: './global-setup.ts',
   forbidOnly: Boolean(process.env.CI),
   workers: 1,
   timeout: 60_000,
@@ -133,7 +144,7 @@ export default defineConfig({
       command:
         'pnpm --filter @open-lang/backend db:migrate:deploy && pnpm --filter @open-lang/backend start',
       url: `${BACKEND_URL}/api/health`,
-      env: { ...backendEnv, PORT: '3000' },
+      env: { ...backendEnv, PORT: BACKEND_PORT },
       reuseExistingServer: false,
       timeout: 60_000,
     },
@@ -160,7 +171,7 @@ export default defineConfig({
     },
     {
       name: 'frontend',
-      command: 'pnpm --filter @open-lang/frontend dev',
+      command: `pnpm --filter @open-lang/frontend dev --port ${FRONTEND_PORT}`,
       url: FRONTEND_URL,
       env: { BACKEND_URL },
       reuseExistingServer: false,
@@ -174,7 +185,7 @@ export default defineConfig({
       url: `${INVITED_BACKEND_URL}/api/health`,
       env: {
         ...backendEnv,
-        PORT: '3001',
+        PORT: INVITED_BACKEND_PORT,
         INGEST_QUEUE_PREFIX: `${INGEST_QUEUE_PREFIX}-invited`,
         INVITE_CODE: process.env.E2E_INVITE_CODE,
       },
@@ -183,8 +194,7 @@ export default defineConfig({
     },
     {
       name: 'frontend with an invite code',
-      command:
-        'pnpm --filter @open-lang/frontend build && pnpm --filter @open-lang/frontend exec vite preview --port 5174',
+      command: `pnpm --filter @open-lang/frontend build && pnpm --filter @open-lang/frontend exec vite preview --port ${INVITED_FRONTEND_PORT}`,
       url: INVITED_FRONTEND_URL,
       env: { BACKEND_URL: INVITED_BACKEND_URL, VITE_INVITE_REQUIRED: 'true' },
       reuseExistingServer: false,

@@ -29,10 +29,10 @@ describe('A Locked User', () => {
     renderApp('/sign-in');
     await submitCredentials('grace@example.test', PASSWORD, 'Đăng nhập');
     await userEvent.click(
-      await screen.findByRole('link', { name: 'Manage Users' }),
+      await screen.findByRole('link', { name: 'Người dùng' }),
     );
     const roleOfAda = await screen.findByRole('combobox', {
-      name: 'Role of ada@example.test',
+      name: 'Vai trò của ada@example.test',
     });
 
     // Another Admin locks Grace while her Users page is open.

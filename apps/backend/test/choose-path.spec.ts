@@ -4,6 +4,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { CatalogImporter } from '../src/catalog/catalog-importer.js';
+import { addWorkPath, workFile } from './support/catalog.js';
 import { startTestApp, stopTestApp } from './support/test-app.js';
 import { registerUser } from './support/users.js';
 
@@ -12,6 +14,15 @@ describe('PATCH /api/auth/me (the learning path)', () => {
 
   beforeEach(async () => {
     app = await startTestApp();
+    const other = workFile();
+    for (const [slug, kind] of [
+      ['beginner', 'main'],
+      ['idioms', 'extra'],
+    ] as const) {
+      const path = { ...other.path, slug, kind };
+      await app.get(CatalogImporter).import({ ...other, path }, false);
+    }
+    await addWorkPath(app);
   });
 
   afterEach(async () => {
@@ -52,22 +63,24 @@ describe('PATCH /api/auth/me (the learning path)', () => {
     const { authToken, user } = await registerUser(app);
     await change(authToken, { learningPath: 'beginner', selfLevel: 'none' });
 
-    await change(authToken, { learningPath: 'office' });
+    await change(authToken, { learningPath: 'work' });
     await change(authToken, { character: 'kenji' });
 
     expect(await me(authToken)).toEqual({
       ...user,
       character: 'kenji',
-      learningPath: 'office',
+      learningPath: 'work',
       selfLevel: 'none',
     });
   });
 
   it.each([
     { learningPath: 'pirate' },
+    // Only a main path is followed.
+    { learningPath: 'idioms' },
     { learningPath: null },
     { selfLevel: 'fluent' },
-    { learningPath: 'office', selfLevel: 'fluent' },
+    { learningPath: 'work', selfLevel: 'fluent' },
   ])('rejects %j and keeps the choice', async (body) => {
     const { authToken } = await registerUser(app);
 
@@ -78,10 +91,21 @@ describe('PATCH /api/auth/me (the learning path)', () => {
     });
   });
 
-  it('asks again when the app no longer has the path', async () => {
+  it('refuses a path with nothing published', async () => {
+    const { authToken } = await registerUser(app);
+    await app
+      .get(PrismaService)
+      .catalogLesson.updateMany({ data: { status: 'draft' } });
+
+    expect((await change(authToken, { learningPath: 'work' })).status).toBe(
+      400,
+    );
+  });
+
+  it('drops a choice the app can no longer read', async () => {
     const { authToken } = await registerUser(app);
     await app.get(PrismaService).user.updateMany({
-      data: { learningPath: 'retired', selfLevel: 'retired' },
+      data: { learningPath: 'Not A Slug', selfLevel: 'retired' },
     });
 
     expect(await me(authToken)).toMatchObject({

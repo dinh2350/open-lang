@@ -45,7 +45,7 @@ export function createdAtOfNthUser(n: number): string {
   return `2026-11-${String(n).padStart(2, '0')}T12:00:00.000Z`;
 }
 
-const NO_SUCH_USER = { statusCode: 404, message: 'No User has this id.' };
+const NO_SUCH_USER = { statusCode: 404, message: 'Không có người dùng này.' };
 
 function withDetails(user: User): UserDetails {
   const n = backendUsers().findIndex((other) => other.id === user.id) + 1;

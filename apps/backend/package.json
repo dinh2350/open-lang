@@ -27,6 +27,7 @@
     "argon2": "^0.45.2",
     "bullmq": "^6.7.12",
     "cookie": "^2.0.2",
+    "express": "^5.3.0",
     "ioredis": "^6.1.1",
     "livekit-server-sdk": "catalog:",
     "openai": "^7.62.0",

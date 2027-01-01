@@ -1,11 +1,12 @@
-import { lessonsOfPath, learningPath } from '@open-lang/shared';
+import { lessonsOf } from '@open-lang/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { PASSWORD, reloadApp, renderApp } from './app';
 import { browserIsSignedInAs, hasNoPath, settingsSaved } from './auth-backend';
-import { backend, roomTokenLessons } from './backend';
+import { backend, roomTokenLessons, roomTokenModes } from './backend';
+import { lessonTitled, outlineTitled } from './catalog-backend';
 import { didLessons } from './lessons-backend';
 import { startButton } from './start-button';
 
@@ -32,12 +33,12 @@ describe('The questions that lead to a path', () => {
     await press('Giao tiếp hằng ngày');
     await heading('Hiện bạn nói được tới đâu?');
     await press('Gần như chưa nói được');
-    expect(await heading('Hợp với bạn: Bắt đầu lại từ đầu')).toHaveFocus();
+    expect(await heading('Hợp với bạn: Nền tảng')).toHaveFocus();
     await press('Học lộ trình này');
 
-    expect(await nextTitle()).toHaveTextContent('Gặp lần đầu');
+    expect(await nextTitle()).toHaveTextContent('Chào hàng xóm');
     expect(settingsSaved()).toEqual([
-      { learningPath: 'beginner', selfLevel: 'none' },
+      { learningPath: 'foundation', selfLevel: 'none' },
     ]);
   });
 
@@ -51,38 +52,19 @@ describe('The questions that lead to a path', () => {
     expect(await nextTitle()).toHaveTextContent('Buổi sáng');
     await userEvent.click(await startButton());
     await vi.waitFor(() => {
-      expect(roomTokenLessons()).toEqual(['routine-morning']);
+      expect(roomTokenLessons()).toEqual([lessonTitled('Buổi sáng').id]);
     });
   });
 
-  it('suggest the path to talk with confidence to who can chat', async () => {
-    openAsNewUser();
-
-    await press('Giao tiếp hằng ngày');
-    await press('Trò chuyện được, còn lúng túng');
-    await heading('Hợp với bạn: Giao tiếp tự tin');
-    expect(
-      screen.getByText(
-        'Bạn đã nói chuyện được, nên mình tập kể chuyện, nêu ý kiến và nói những chuyện khó.',
-      ),
-    ).toBeVisible();
-    await press('Học lộ trình này');
-
-    expect(await nextTitle()).toHaveTextContent('Hỏi thêm một câu');
-    expect(settingsSaved()).toEqual([
-      { learningPath: 'confident', selfLevel: 'chat' },
-    ]);
-  });
-
-  it('suggest the office path for work', async () => {
+  it('suggest the path for work, from further on for who can chat', async () => {
     openAsNewUser();
 
     await press('Dùng trong công việc');
     await press('Trò chuyện được, còn lúng túng');
-    await heading('Hợp với bạn: Tiếng Anh văn phòng');
+    await heading('Hợp với bạn: Công việc');
     await press('Học lộ trình này');
 
-    expect(await nextTitle()).toHaveTextContent('Nhắn hỏi nhanh');
+    expect(await nextTitle()).toHaveTextContent('Xin nói trong cuộc họp');
   });
 
   it('let the User take another path than the one suggested', async () => {
@@ -91,11 +73,11 @@ describe('The questions that lead to a path', () => {
     await press('Dùng trong công việc');
     await press('Nói được vài câu đơn giản');
     await press('Chọn lộ trình khác');
-    await press('Bắt đầu lại từ đầu');
+    await press('Nền tảng');
 
     expect(await nextTitle()).toHaveTextContent('Buổi sáng');
     expect(settingsSaved()).toEqual([
-      { learningPath: 'beginner', selfLevel: 'some' },
+      { learningPath: 'foundation', selfLevel: 'some' },
     ]);
   });
 
@@ -108,22 +90,66 @@ describe('The questions that lead to a path', () => {
     expect(await heading('Bạn học tiếng Anh để làm gì?')).toBeVisible();
   });
 
-  it('are not asked again after Để sau, which keeps the office path', async () => {
+  it('are not asked again after Để sau, which keeps the path for work', async () => {
     openAsNewUser();
 
     await press('Để sau');
     expect(await nextTitle()).toHaveTextContent('Gặp lần đầu');
-    expect(settingsSaved()).toEqual([{ learningPath: 'office' }]);
+    expect(settingsSaved()).toEqual([{ learningPath: 'work' }]);
 
     reloadApp('/');
     expect(await nextTitle()).toBeVisible();
     expect(screen.queryByText('Bạn học tiếng Anh để làm gì?')).toBeNull();
   });
 
-  it('wait when a lesson was opened by its address', async () => {
-    openAsNewUser('/?lesson=weather-ask');
+  it('suggest the path there is while the one that suits is not out', async () => {
+    const work = outlineTitled('Công việc');
+    backend.use(
+      http.get('/api/catalog/paths', () =>
+        HttpResponse.json({ paths: [work] }),
+      ),
+    );
+    openAsNewUser();
 
-    expect(await screen.findByText('Bài: Hỏi thời tiết')).toBeVisible();
+    await press('Giao tiếp hằng ngày');
+    await press('Nói được vài câu đơn giản');
+
+    await heading('Hợp với bạn: Công việc');
+    expect(
+      screen.queryByRole('button', { name: 'Chọn lộ trình khác' }),
+    ).toBeNull();
+  });
+
+  it('come again when the path the User followed was hidden', async () => {
+    browserIsSignedInAs(ADA, PASSWORD);
+    backend.use(
+      http.get('/api/catalog/paths', () =>
+        HttpResponse.json({ paths: [outlineTitled('Nền tảng')] }),
+      ),
+    );
+    renderApp('/');
+
+    expect(await heading('Bạn học tiếng Anh để làm gì?')).toBeVisible();
+  });
+
+  it('are not asked while nothing is published: the User can talk freely', async () => {
+    backend.use(
+      http.get('/api/catalog/paths', () => HttpResponse.json({ paths: [] })),
+    );
+    openAsNewUser();
+
+    await userEvent.click(await startButton());
+
+    await vi.waitFor(() => {
+      expect(roomTokenModes()).toEqual(['lesson']);
+    });
+    expect(roomTokenLessons()).toEqual([]);
+  });
+
+  it('wait when a lesson was opened by its address', async () => {
+    openAsNewUser(`/?lesson=${lessonTitled('Buổi sáng').id}`);
+
+    expect(await screen.findByText('Bài: Buổi sáng')).toBeVisible();
     expect(await startButton()).toBeVisible();
     expect(screen.queryByText('Bạn học tiếng Anh để làm gì?')).toBeNull();
   });
@@ -150,52 +176,29 @@ describe('Changing the path', () => {
   const path = (name: string) => screen.findByRole('listitem', { name });
 
   it('shows the stages of the new path and keeps what was done', async () => {
-    didLessons(['greetings-first-meeting']);
+    didLessons([lessonTitled('Buổi sáng').id]);
     browserIsSignedInAs(ADA, PASSWORD);
     renderApp('/lessons');
-    const office = await path('Tiếng Anh văn phòng');
-    expect(within(office).getByText('Đang học')).toBeVisible();
-    expect(within(office).queryByRole('button')).toBeNull();
-    const beginner = await path('Bắt đầu lại từ đầu');
+    const work = await path('Công việc');
+    expect(within(work).getByText('Đang học')).toBeVisible();
+    expect(within(work).queryByRole('button')).toBeNull();
+    const foundation = await path('Nền tảng');
     expect(
-      await within(beginner).findByText('1/60 bài đã học · 1 thành thạo'),
+      await within(foundation).findByText('1/3 bài đã học · 1 thành thạo'),
     ).toBeVisible();
 
     await userEvent.click(
-      within(beginner).getByRole('button', { name: switchTo }),
+      within(foundation).getByRole('button', { name: switchTo }),
     );
 
     const stage = await screen.findByRole('region', {
-      name: 'Chặng 1: Những câu đầu tiên',
+      name: 'Chặng 2: Chuyện hằng ngày',
     });
     expect(
-      within(stage).getByText('1/15 bài đã học · 1 thành thạo'),
+      within(stage).getByText('1/1 bài đã học · 1 thành thạo'),
     ).toBeVisible();
-    expect(within(beginner).getByText('Đang học')).toBeVisible();
-    expect(settingsSaved()).toEqual([{ learningPath: 'beginner' }]);
-  });
-
-  it('names where the book treats a topic, and nothing where it does not', async () => {
-    browserIsSignedInAs(ADA, PASSWORD);
-    renderApp('/lessons');
-    await userEvent.click(
-      within(await path('Bắt đầu lại từ đầu')).getByRole('button', {
-        name: switchTo,
-      }),
-    );
-
-    const topic = (name: string) => screen.findByRole('region', { name });
-    await userEvent.click(
-      within(await topic('Thời tiết')).getByRole('heading', { level: 3 }),
-    );
-    expect(
-      within(await topic('Thời tiết')).getByText(
-        'Học kèm sách English for Everyone cấp 2, bài 12 và 13, nếu bạn có sách.',
-      ),
-    ).toBeVisible();
-    expect(
-      within(await topic('Nghe không kịp, hỏi lại')).queryByText(/Học kèm/),
-    ).toBeNull();
+    expect(within(await path('Nền tảng')).getByText('Đang học')).toBeVisible();
+    expect(settingsSaved()).toEqual([{ learningPath: 'foundation' }]);
   });
 
   it('can start from the questions again', async () => {
@@ -216,7 +219,7 @@ describe('Changing the path', () => {
   });
 
   it('offers to choose another path once this one is done', async () => {
-    didLessons(lessonsOfPath(learningPath('beginner')).map(({ id }) => id));
+    didLessons(lessonsOf(outlineTitled('Nền tảng')).map(({ id }) => id));
     openAsNewUser();
     await press('Giao tiếp hằng ngày');
     await press('Gần như chưa nói được');

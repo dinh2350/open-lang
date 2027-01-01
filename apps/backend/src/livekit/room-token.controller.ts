@@ -3,8 +3,7 @@ import {
   characterIdSchema,
   type LessonMode,
   lessonModeSchema,
-  LESSONS,
-  TOPIC_TESTS,
+  lessonIdSchema,
   USER_LESSON_ID,
   roomTokenRequestSchema,
   type RoomTokenRequest,
@@ -24,11 +23,11 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { RoomTokenService } from './room-token.service.js';
 
 /**
- * A lesson of the catalog or the id of one written for the User, so no text of
- * the client's reaches the Agent.
+ * The id of a lesson of the catalog or of one written for the User: never a
+ * text of the client's for the Agent.
  */
-const lessonIdSchema = z.union([
-  z.enum([...LESSONS, ...TOPIC_TESTS].map(({ id }) => id)),
+const anyLessonIdSchema = z.union([
+  lessonIdSchema,
   z.string().regex(USER_LESSON_ID),
 ]);
 
@@ -44,7 +43,8 @@ export class RoomTokenController {
    * with the Auth Token of a signed-in User. The body must have the standard
    * request shape, but no field of it is read: the backend chooses them all.
    * The `mode`, `lessonId`, `only` and `character` queries are the User's choices,
-   * each of a fixed set of values. Without a `character`, it is the one saved.
+   * each of a fixed set of values or an id. Without a `character`, it is the one
+   * saved. `404` for a lesson the User may not have.
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -52,7 +52,8 @@ export class RoomTokenController {
     @Body({ schema: roomTokenRequestSchema }) request: RoomTokenRequest,
     @CurrentUser() user: User,
     @Query('mode', { schema: lessonModeSchema.optional() }) mode?: LessonMode,
-    @Query('lessonId', { schema: lessonIdSchema.optional() }) lessonId?: string,
+    @Query('lessonId', { schema: anyLessonIdSchema.optional() })
+    lessonId?: string,
     @Query('character', { schema: characterIdSchema.optional() })
     character?: CharacterId,
     @Query('only', { schema: onlySchema.optional() }) only?: 'missing',

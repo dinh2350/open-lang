@@ -1,10 +1,13 @@
-import { LESSONS } from '@open-lang/shared';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { lessonsOf } from '@open-lang/shared';
 import { StartPanel } from '@/conversation/start-panel';
+import { outlineTitled } from './catalog-backend';
+
+const LESSONS = lessonsOf(outlineTitled('Công việc'));
 
 function renderStartPanel(
   props: Partial<ComponentProps<typeof StartPanel>> = {},

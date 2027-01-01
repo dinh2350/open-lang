@@ -1,4 +1,5 @@
 import type { Scorer, WordScore } from 'pronunciada';
+import { sentenceTarget, type WordSounds } from './sentence-target';
 
 /** Pinned to one commit, so the files are the ones that were measured. */
 const FILES =
@@ -83,11 +84,8 @@ function loadScorer(): Promise<Scorer> {
 }
 
 async function targetOf(english: string): Promise<object> {
-  const { default: json } =
-    await import('@/generated/pronunciation-targets.json?raw');
-  const target = (JSON.parse(json) as Record<string, object | undefined>)[
-    english
-  ];
+  const { default: json } = await import('@/generated/word-sounds.json?raw');
+  const target = sentenceTarget(english, JSON.parse(json) as WordSounds);
   if (target === undefined) {
     throw new Error(`No pronunciation target for: ${english}`);
   }

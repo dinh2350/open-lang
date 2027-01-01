@@ -3,6 +3,7 @@ import type { Room } from 'livekit-client';
 import { useState } from 'react';
 import { Route, Routes, useNavigate, useSearchParams } from 'react-router';
 import { AdminNav } from './admin/admin-nav';
+import { ContentPage } from './admin/content/content-page';
 import { RequireAdmin } from './admin/require-admin';
 import { UsersPage } from './admin/users-page';
 import { AppHeader } from './app-header';
@@ -17,7 +18,7 @@ import { HistoryPage } from './conversations/history-page';
 import { ReportPage } from './conversations/report-page';
 import { NotFoundPage } from './layout/not-found-page';
 import { DictationPage } from './lessons/dictation-page';
-import { PathPage } from './lessons/path-page';
+import { ExtraPathPage, PathPage } from './lessons/path-page';
 import { QuizPage } from './lessons/quiz-page';
 import { useChosenLesson } from './lessons/use-chosen-lesson';
 import { MeetingPage } from './meetings/meeting-page';
@@ -100,6 +101,7 @@ export function App({
                   <Route path="/conversations" element={<HistoryPage />} />
                   <Route path="/progress" element={<ProgressPage />} />
                   <Route path="/lessons" element={<PathPage />} />
+                  <Route path="/lessons/:slug" element={<ExtraPathPage />} />
                   <Route path="/quiz" element={<QuizPage />} />
                   <Route path="/listening" element={<DictationPage />} />
                   <Route path="/words" element={<WordsPage />} />
@@ -119,6 +121,11 @@ export function App({
                     element={<ReportPage />}
                   />
                   <Route element={<RequireAdmin />}>
+                    <Route path="/admin/content" element={<ContentPage />} />
+                    <Route
+                      path="/admin/content/:topicId"
+                      element={<ContentPage />}
+                    />
                     <Route path="/admin/users" element={<UsersPage />} />
                   </Route>
                 </Route>

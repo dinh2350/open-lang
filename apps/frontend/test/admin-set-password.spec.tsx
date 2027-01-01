@@ -16,7 +16,7 @@ async function openAdasPasswordForm(): Promise<HTMLElement> {
   await openUsersPageAsAdmin();
   const adaRow = await rowOf(ADA);
   await userEvent.click(
-    within(adaRow).getByRole('button', { name: `Set new password for ${ADA}` }),
+    within(adaRow).getByRole('button', { name: `Đặt mật khẩu mới cho ${ADA}` }),
   );
   return adaRow;
 }
@@ -26,11 +26,11 @@ async function submitNewPassword(
   password: string,
 ): Promise<void> {
   await userEvent.type(
-    within(row).getByLabelText(`New password for ${ADA}`),
+    within(row).getByLabelText(`Mật khẩu mới cho ${ADA}`),
     password,
   );
   await userEvent.click(
-    within(row).getByRole('button', { name: 'Save password' }),
+    within(row).getByRole('button', { name: 'Lưu mật khẩu' }),
   );
 }
 
@@ -41,11 +41,11 @@ describe('Admin Users page: setting a new password', () => {
     await submitNewPassword(adaRow, NEW_PASSWORD);
 
     expect(await findStatusMessage(adaRow)).toHaveTextContent(
-      `New password set. ${ADA} is signed out everywhere.`,
+      `Đã đặt mật khẩu mới. ${ADA} bị đăng xuất ở mọi nơi.`,
     );
     expect(passwordOnBackend(ADA)).toBe(NEW_PASSWORD);
     expect(
-      within(adaRow).queryByLabelText(`New password for ${ADA}`),
+      within(adaRow).queryByLabelText(`Mật khẩu mới cho ${ADA}`),
     ).not.toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe('Admin Users page: setting a new password', () => {
     await submitNewPassword(adaRow, 'too short');
 
     expect(within(adaRow).getByRole('alert')).toHaveTextContent(
-      'Use at least 12 characters for the new password.',
+      'Mật khẩu mới cần ít nhất 12 ký tự.',
     );
     expect(adminRequestAuthorizations()).toHaveLength(adminRequestsBefore);
     expect(passwordOnBackend(ADA)).toBe(PASSWORD);
@@ -66,7 +66,7 @@ describe('Admin Users page: setting a new password', () => {
     backend.use(
       http.put('/api/admin/users/:id/password', () =>
         HttpResponse.json(
-          { statusCode: 404, message: 'No User has this id.' },
+          { statusCode: 404, message: 'Không có người dùng này.' },
           { status: 404 },
         ),
       ),
@@ -76,22 +76,20 @@ describe('Admin Users page: setting a new password', () => {
     await submitNewPassword(adaRow, NEW_PASSWORD);
 
     expect(await within(adaRow).findByRole('alert')).toHaveTextContent(
-      'No User has this id.',
+      'Không có người dùng này.',
     );
     expect(
-      within(adaRow).getByLabelText(`New password for ${ADA}`),
+      within(adaRow).getByLabelText(`Mật khẩu mới cho ${ADA}`),
     ).toBeVisible();
   });
 
   it('closes the form without sending anything on Cancel', async () => {
     const adaRow = await openAdasPasswordForm();
 
-    await userEvent.click(
-      within(adaRow).getByRole('button', { name: 'Cancel' }),
-    );
+    await userEvent.click(within(adaRow).getByRole('button', { name: 'Thôi' }));
 
     expect(
-      within(adaRow).queryByLabelText(`New password for ${ADA}`),
+      within(adaRow).queryByLabelText(`Mật khẩu mới cho ${ADA}`),
     ).not.toBeInTheDocument();
     expect(passwordOnBackend(ADA)).toBe(PASSWORD);
   });

@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FIRST_LESSON } from './catalog-backend';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
 import {
@@ -57,8 +58,8 @@ describe('The sentences of the lesson', () => {
     screen.findByRole('region', { name: 'Câu mẫu của bài' });
 
   it('show which ones the Member said alone, and how many are needed', async () => {
-    saidAloneOf({ 'greetings-first-meeting': 2 });
-    openReport({ lessonId: 'greetings-first-meeting', reportStatus: 'ready' });
+    saidAloneOf({ [FIRST_LESSON.id]: 2 });
+    openReport({ lessonId: FIRST_LESSON.id, reportStatus: 'ready' });
 
     const region = await sentences();
     expect(
@@ -68,14 +69,14 @@ describe('The sentences of the lesson', () => {
     ).toBeVisible();
     expect(
       within(region).getByRole('link', { name: 'Học nốt 2 câu còn thiếu' }),
-    ).toHaveAttribute('href', '/?lesson=greetings-first-meeting&only=missing');
+    ).toHaveAttribute('href', `/?lesson=${FIRST_LESSON.id}&only=missing`);
     expect(within(region).getAllByRole('listitem')).toHaveLength(4);
     expect(within(region).getAllByText('Đã tự nói')).toHaveLength(2);
   });
 
   it('say that the lesson is mastered, and offer no practice', async () => {
-    didLessons(['greetings-first-meeting']);
-    openReport({ lessonId: 'greetings-first-meeting', reportStatus: 'ready' });
+    didLessons([FIRST_LESSON.id]);
+    openReport({ lessonId: FIRST_LESSON.id, reportStatus: 'ready' });
 
     expect(
       await within(await sentences()).findByText(

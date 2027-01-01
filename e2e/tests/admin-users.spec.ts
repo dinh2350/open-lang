@@ -25,15 +25,15 @@ async function openUsersAsAdmin(page: Page): Promise<void> {
   await makeAdmin(email);
   // The reload signs the User in again, with their new Role.
   await page.reload();
-  await page.getByRole('link', { name: 'Manage Users' }).click();
-  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+  await page.getByRole('link', { name: 'Người dùng' }).click();
+  await expect(page.getByRole('heading', { name: 'Người dùng' })).toBeVisible();
 }
 
 test('a Member sees no admin link, and the Users page sends them to Start', async ({
   page,
 }) => {
   await registerAndOpenStart(page);
-  await expect(page.getByRole('link', { name: 'Manage Users' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Người dùng' })).toHaveCount(0);
 
   await page.goto('/admin/users');
 
@@ -45,7 +45,9 @@ test('an Admin makes a Member an Admin', async ({ page, browser }) => {
   const member = await openAsMember(browser);
   await openUsersAsAdmin(page);
 
-  const role = page.getByRole('combobox', { name: `Role of ${member.email}` });
+  const role = page.getByRole('combobox', {
+    name: `Vai trò của ${member.email}`,
+  });
   await role.click();
   await page.getByRole('option', { name: 'Admin' }).click();
   await expect(role).toContainText('Admin');
@@ -53,7 +55,7 @@ test('an Admin makes a Member an Admin', async ({ page, browser }) => {
 
   await member.page.reload();
   await expect(
-    member.page.getByRole('link', { name: 'Manage Users' }),
+    member.page.getByRole('link', { name: 'Người dùng' }),
   ).toBeVisible();
   await member.close();
 });
@@ -65,11 +67,11 @@ test('a User an Admin locks is kept out until they are unlocked', async ({
   const member = await openAsMember(browser);
   await openUsersAsAdmin(page);
   const lock = page.getByRole('button', {
-    name: `Lock ${member.email}`,
+    name: `Khoá ${member.email}`,
     exact: true,
   });
   const unlock = page.getByRole('button', {
-    name: `Unlock ${member.email}`,
+    name: `Mở khoá ${member.email}`,
     exact: true,
   });
 
@@ -99,14 +101,14 @@ test('a new password from an Admin signs the User out, and replaces the old one'
   await openUsersAsAdmin(page);
 
   await page
-    .getByRole('button', { name: `Set new password for ${member.email}` })
+    .getByRole('button', { name: `Đặt mật khẩu mới cho ${member.email}` })
     .click();
   await page
-    .getByRole('textbox', { name: `New password for ${member.email}` })
+    .getByRole('textbox', { name: `Mật khẩu mới cho ${member.email}` })
     .fill(newPassword);
-  await page.getByRole('button', { name: 'Save password' }).click();
+  await page.getByRole('button', { name: 'Lưu mật khẩu' }).click();
   await expect(
-    page.getByText(`${member.email} is signed out everywhere.`),
+    page.getByText(`${member.email} bị đăng xuất ở mọi nơi.`),
   ).toBeVisible();
 
   await member.page.reload();

@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import { pathSlugSchema, selfLevelSchema } from './catalog.ts';
 import { characterIdSchema } from './characters.ts';
-import { learningPathIdSchema, selfLevelSchema } from './learning-paths.ts';
 
 export const MINIMUM_PASSWORD_LENGTH = 12;
 
@@ -23,8 +23,8 @@ export const userSchema = z.object({
   role: roleSchema,
   /** Who teaches them. */
   character: characterIdSchema,
-  /** The path they follow; null until they choose. */
-  learningPath: learningPathIdSchema.nullable(),
+  /** The path they follow, by its slug; null until they choose. */
+  learningPath: pathSlugSchema.nullable(),
   /** How well they say they speak; null until they say. */
   selfLevel: selfLevelSchema.nullable(),
 });
@@ -35,7 +35,7 @@ export type User = z.infer<typeof userSchema>;
 export const changeSettingsRequestSchema = z
   .object({
     character: characterIdSchema,
-    learningPath: learningPathIdSchema,
+    learningPath: pathSlugSchema,
     selfLevel: selfLevelSchema,
   })
   .partial()

@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { isTopicTest, type Lesson } from './lessons.ts';
+import {
+  type CatalogLesson,
+  type LessonKind,
+  lessonKindSchema,
+  pathSlugSchema,
+} from './catalog.ts';
 import { saysSentence } from './sentence-match.ts';
 
 /** A shorter Conversation is a try: no day of study, and no lesson learned. */
@@ -8,6 +13,12 @@ export const LESSON_SECONDS = 180;
 /** How far the User is with one lesson, over all its sittings. */
 export const lessonProgressSchema = z.object({
   lessonId: z.string().min(1),
+  kind: lessonKindSchema,
+  title: z.string().min(1),
+  /** Where the lesson is: its path, and its topic there. */
+  pathSlug: pathSlugSchema,
+  topicId: z.string().min(1),
+  sentenceCount: z.number().int().min(1),
   /** The English of the sentences, in the order of the lesson. */
   said: z.array(z.string().min(1)),
   /** When the User first spent long enough on it; never of a topic test. */
@@ -68,27 +79,29 @@ const MOST_TO_SAY = 6;
  * How many of its sentences the User has to say alone to master the
  * lesson; null for a role play, whose sentences are only there to help.
  */
-export function sentencesToSay(lesson: Lesson): number | null {
-  if (lesson.role !== undefined) return null;
-  const share = Math.ceil(lesson.sentences.length * SHARE_TO_SAY);
-  return isTopicTest(lesson) ? Math.min(MOST_TO_SAY, share) : share;
+export function sentencesToSay({
+  kind,
+  sentenceCount,
+}: {
+  readonly kind: LessonKind;
+  readonly sentenceCount: number;
+}): number | null {
+  if (kind === 'role_play') return null;
+  const share = Math.ceil(sentenceCount * SHARE_TO_SAY);
+  return kind === 'test' ? Math.min(MOST_TO_SAY, share) : share;
 }
-
-const countSaid = (lesson: Lesson, said: readonly string[]): number => {
-  const own = new Set(lesson.sentences.map(({ english }) => english));
-  return said.filter((sentence) => own.has(sentence)).length;
-};
 
 /**
  * Whether the lesson is mastered: the User said enough of its sentences alone.
  * Never so for a role play, which can only be learned.
  */
 export function isLessonMastered(
-  lesson: Lesson,
+  { kind, sentences }: Pick<CatalogLesson, 'kind' | 'sentences'>,
   said: readonly string[],
 ): boolean {
-  const enough = sentencesToSay(lesson);
-  return enough !== null && countSaid(lesson, said) >= enough;
+  const enough = sentencesToSay({ kind, sentenceCount: sentences.length });
+  const own = sentences.filter(({ english }) => said.includes(english));
+  return enough !== null && own.length >= enough;
 }
 
 /**
@@ -96,9 +109,20 @@ export function isLessonMastered(
  * play or a topic test, which are had whole.
  */
 export function sentencesLeft(
-  lesson: Lesson,
+  { kind, sentences }: Pick<CatalogLesson, 'kind' | 'sentences'>,
   said: readonly string[],
-): Lesson['sentences'] {
-  if (lesson.role !== undefined || isTopicTest(lesson)) return [];
-  return lesson.sentences.filter(({ english }) => !said.includes(english));
+): CatalogLesson['sentences'] {
+  if (kind !== 'lesson') return [];
+  return sentences.filter(({ english }) => !said.includes(english));
+}
+
+/** How many sentences are left to say of a lesson begun; none once mastered. */
+export function countLeft({
+  kind,
+  sentenceCount,
+  said,
+  masteredAt,
+}: LessonProgress): number {
+  if (kind !== 'lesson' || masteredAt !== undefined) return 0;
+  return sentenceCount - said.length;
 }

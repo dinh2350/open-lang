@@ -1,8 +1,8 @@
 import { useAuth } from '@/auth/auth-context';
-import { UsersIcon } from '@/icons';
+import { ContentIcon, UsersIcon } from '@/icons';
 import { NavLink } from '@/nav-link';
 
-/** The link to the admin Users page, for Admins only. */
+/** The links to the admin pages, for Admins only. */
 export function AdminNav() {
   const { user } = useAuth();
   if (user?.role !== 'admin') {
@@ -10,8 +10,11 @@ export function AdminNav() {
   }
   return (
     <nav aria-label="Admin" className="admin-nav">
+      <NavLink href="/admin/content" end={false} icon={ContentIcon}>
+        Nội dung
+      </NavLink>
       <NavLink href="/admin/users" end={false} icon={UsersIcon}>
-        Manage Users
+        Người dùng
       </NavLink>
     </nav>
   );

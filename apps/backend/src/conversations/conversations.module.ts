@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { CatalogModule } from '../catalog/catalog.module.js';
 import { LearnerModule } from '../learner/learner.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
@@ -15,6 +16,7 @@ import { IngestProcessor } from './ingest.processor.js';
  */
 @Module({
   imports: [
+    CatalogModule,
     PrismaModule,
     ReportsModule,
     LearnerModule,

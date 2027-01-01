@@ -1,4 +1,4 @@
-import type { Lesson } from '@open-lang/shared';
+import type { OutlineLesson } from '@open-lang/shared';
 import type { LessonHistory } from './use-lesson-history';
 
 /** How far the Member is with a list of lessons. */
@@ -12,7 +12,7 @@ export interface LessonCount {
 }
 
 export function countLessons(
-  lessons: readonly Lesson[],
+  lessons: readonly OutlineLesson[],
   { learned, mastered, skipped }: LessonHistory,
 ): LessonCount {
   const countIn = (ids: ReadonlySet<string | undefined>) =>

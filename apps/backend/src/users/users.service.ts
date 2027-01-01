@@ -5,11 +5,13 @@ import type {
   UserDetails,
 } from '@open-lang/shared';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import argon2 from 'argon2';
+import { CatalogService } from '../catalog/catalog.service.js';
 import { Prisma, type User as UserRecord } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RefreshTokenService } from '../refresh-tokens/refresh-token.service.js';
@@ -47,7 +49,7 @@ async function findUser(
 ): Promise<UserRecord> {
   const user = await transaction.user.findUnique({ where: { id: userId } });
   if (user === null) {
-    throw new NotFoundException('No User has this id.');
+    throw new NotFoundException('Không có người dùng này.');
   }
   return user;
 }
@@ -58,6 +60,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly refreshTokens: RefreshTokenService,
+    private readonly catalog: CatalogService,
   ) {}
 
   /** The User with this id, or null when nobody has it. */
@@ -84,18 +87,27 @@ export class UsersService {
     return this.prisma.user.create({ data });
   }
 
-  /** Keeps what the User chose, and leaves the settings that are not named. */
-  changeSettings(
+  /**
+   * Keeps what the User chose, and leaves the settings that are not named.
+   * `400` for a path that is no main one or has nothing published.
+   */
+  async changeSettings(
     id: string,
     { character, learningPath, selfLevel }: ChangeSettingsRequest,
   ): Promise<UserRecord> {
+    if (
+      learningPath !== undefined &&
+      !(await this.catalog.isMainPath(learningPath))
+    ) {
+      throw new BadRequestException('There is no such path to follow.');
+    }
     return this.prisma.user.update({
       where: { id },
       data: { character, learningPath, selfLevel },
     });
   }
 
-  /** Every User, oldest first. */
+  /** Mọi người dùng, cũ nhất trước. */
   async listUsers(): Promise<UserDetails[]> {
     const records = await this.prisma.user.findMany({
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -110,14 +122,14 @@ export class UsersService {
     role: Role,
   ): Promise<UserDetails> {
     if (userId === admin.id) {
-      throw new ConflictException("You can't change your own Role.");
+      throw new ConflictException('Bạn không đổi được vai trò của chính mình.');
     }
     return this.prisma.$transaction(async (transaction) => {
       const adminIds = await lockUnlockedAdmins(transaction);
       await findUser(transaction, userId);
       if (role === 'member' && isTheOnlyAdmin(userId, adminIds)) {
         throw new ConflictException(
-          "You can't demote the last unlocked Admin.",
+          'Phải còn ít nhất một Admin đang hoạt động.',
         );
       }
       return toUserDetails(
@@ -140,13 +152,15 @@ export class UsersService {
     locked: boolean,
   ): Promise<UserDetails> {
     if (locked && userId === admin.id) {
-      throw new ConflictException("You can't lock yourself.");
+      throw new ConflictException('Bạn không tự khoá mình được.');
     }
     return this.prisma.$transaction(async (transaction) => {
       const adminIds = await lockUnlockedAdmins(transaction);
       await findUser(transaction, userId);
       if (locked && isTheOnlyAdmin(userId, adminIds)) {
-        throw new ConflictException("You can't lock the last unlocked Admin.");
+        throw new ConflictException(
+          'Phải còn ít nhất một Admin đang hoạt động.',
+        );
       }
       // Changing the User's row first makes a concurrent refresh wait for
       // this transaction, so the revocation below sees its new refresh token.

@@ -2,22 +2,30 @@ import { expect, test } from '@playwright/test';
 import { dispatchMetadataOfToken, nextRoomToken } from './agent-ingest.ts';
 import { registerAndOpenStart, saveScreen, shownLesson } from './lesson.ts';
 
-test('a role play is named to the tutor', async ({ page }) => {
+const ROLE_PLAY = 'Nhập vai: Cà phê với người mới';
+
+test('a role play is given to the tutor', async ({ page }) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
   await (
-    await shownLesson(page, 'Phỏng vấn thử')
+    await shownLesson(page, 'Chào hỏi, giới thiệu', ROLE_PLAY)
   )
     .getByRole('link', { name: 'Học bài này' })
     .click();
-  await expect(page.getByText('Bài: Phỏng vấn thử')).toBeVisible();
+  await expect(page.getByText(`Bài: ${ROLE_PLAY}`)).toBeVisible();
 
   const token = nextRoomToken(page);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
   expect(
     JSON.parse(dispatchMetadataOfToken(await token) ?? 'null') as unknown,
-  ).toMatchObject({ lessonId: 'role-interview' });
+  ).toMatchObject({
+    lesson: {
+      kind: 'role_play',
+      title: ROLE_PLAY,
+      role: { character: 'a friendly new colleague' },
+    },
+  });
 });
 
 test("a pack's quiz marks a right answer", async ({ page }) => {

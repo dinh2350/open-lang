@@ -17,6 +17,7 @@ import {
   startConversation,
   statusLine,
   transcriptButton,
+  unfolded,
 } from './lesson.ts';
 import { joinAsStandInTutor } from './stand-in-tutor.ts';
 
@@ -28,7 +29,7 @@ const LESSON = 'Báo tiến độ';
 async function startLessonOfPath(page: Page): Promise<string> {
   await page.getByRole('link', { name: 'Lộ trình' }).click();
   await (
-    await shownLesson(page, LESSON)
+    await shownLesson(page, 'Họp', LESSON)
   )
     .getByRole('link', { name: 'Học bài này' })
     .click();
@@ -40,7 +41,7 @@ async function startLessonOfPath(page: Page): Promise<string> {
   return token;
 }
 
-test('a lesson of the path is named to the tutor and ticked after it', async ({
+test('a lesson of the path is given to the tutor and ticked after it', async ({
   page,
 }) => {
   await registerAndOpenStart(page);
@@ -49,7 +50,7 @@ test('a lesson of the path is named to the tutor and ticked after it', async ({
 
   expect(
     JSON.parse(dispatchMetadataOfToken(token) ?? 'null') as unknown,
-  ).toMatchObject({ lessonId: 'meetings-progress' });
+  ).toMatchObject({ lesson: { title: LESSON } });
   await expect(
     page.getByRole('checkbox', { name: 'Nói bạn đang vướng gì' }),
   ).toBeVisible();
@@ -71,7 +72,9 @@ test('a lesson of the path is named to the tutor and ticked after it', async ({
   await page.getByRole('link', { name: 'Lộ trình' }).click();
 
   await expect(
-    (await shownLesson(page, LESSON)).getByText('Thành thạo', { exact: true }),
+    (await shownLesson(page, 'Họp', LESSON)).getByText('Thành thạo', {
+      exact: true,
+    }),
   ).toBeVisible();
   await saveScreen(page, 'path');
 });
@@ -129,11 +132,10 @@ test('a right answer of the quiz is marked right', async ({ page }) => {
   await saveScreen(page, 'quiz');
 });
 
-test('the test that ends a topic is named to the tutor', async ({ page }) => {
+test('the test that ends a topic is given to the tutor', async ({ page }) => {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Lộ trình' }).click();
-  const topic = page.getByRole('region', { name: 'Họp', exact: true });
-  await topic.getByRole('heading', { name: 'Họp' }).click();
+  const topic = await unfolded(page, 'Họp');
   await topic.getByRole('link', { name: 'Kiểm tra chủ đề' }).click();
   await expect(page.getByText('Bài: Kiểm tra: Họp')).toBeVisible();
 
@@ -142,5 +144,5 @@ test('the test that ends a topic is named to the tutor', async ({ page }) => {
 
   expect(
     JSON.parse(dispatchMetadataOfToken(await token) ?? 'null') as unknown,
-  ).toMatchObject({ lessonId: 'test-meetings' });
+  ).toMatchObject({ lesson: { kind: 'test', title: 'Kiểm tra: Họp' } });
 });

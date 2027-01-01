@@ -77,6 +77,8 @@ export const conversationSummarySchema = z.object({
   noteCount: z.number().int().min(0),
   /** The lesson of the path the Conversation was, when it was one. */
   lessonId: z.string().min(1).optional(),
+  /** Its title, while the lesson is there to open. */
+  lessonTitle: z.string().min(1).optional(),
 });
 
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;

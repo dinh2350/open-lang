@@ -3,7 +3,8 @@ import type { NoteChanges, NoteKey } from '@open-lang/shared';
 import type { Page } from '@playwright/test';
 
 /** Where the backend that playwright.config.ts starts listens. */
-export const BACKEND_URL = 'http://localhost:3000';
+export const BACKEND_URL =
+  process.env.E2E_BACKEND_URL ?? 'http://localhost:3000';
 
 /** One finished turn, as the Agent reports it. */
 export interface PostedTurn {

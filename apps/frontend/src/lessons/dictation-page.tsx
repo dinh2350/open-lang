@@ -4,54 +4,67 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type { HeardWord } from '@open-lang/shared';
+import type { HeardWord, PathOutline, Sentence } from '@open-lang/shared';
 import { Fragment, type SyntheticEvent, useEffect, useState } from 'react';
 import { Page } from '@/layout/page';
 import { canSpeak, speak } from '@/speech/speak';
-import {
-  checkDictation,
-  dictationOf,
-  type DictationSentence,
-} from './dictation';
+import { checkDictation, dictationOf } from './dictation';
+import { IN_PREPARATION, LoadingState } from './loading-state';
 import { random } from './random';
 import { SayItBack } from './say-it-back';
+import { useStageSentences } from './use-catalog';
 import { useLearningPath } from './use-learning-path';
-import { useNextLesson } from './use-next-lesson';
+import { type NextLesson, useNextLesson } from './use-next-lesson';
 import './dictation-page.css';
 
 /** How fast Nghe chậm reads, where 1 is normal. */
 const SLOW = 0.7;
+
+/** The stage of the next lesson, or the first when there is none. */
+function stageOf(
+  path: PathOutline | undefined,
+  next: NextLesson | undefined,
+): string | undefined {
+  const stages = path?.stages ?? [];
+  const isHere = ({ topics }: PathOutline['stages'][number]) =>
+    next !== 'all-done' &&
+    topics.some(({ lessons }) => lessons.some(({ id }) => id === next?.id));
+  return (stages.find(isHere) ?? stages.at(0))?.id;
+}
 
 /**
  * Nghe và chép lại: the browser reads sentences of the stage the Member is
  * learning, and they write down what they hear. Nothing of it is kept.
  */
 export function DictationPage() {
-  const { path } = useLearningPath();
-  const { next, isLoading } = useNextLesson(path);
+  const chosen = useLearningPath();
+  const { next, isLoading } = useNextLesson(chosen);
+  const sentences = useStageSentences(
+    isLoading ? undefined : stageOf(chosen.path, next),
+  );
   return (
     <Page
       title="Nghe và chép lại"
       intro="Nghe một câu, gõ lại điều bạn nghe được, rồi xem mình sót từ nào. Muốn nói lại thay vì gõ? Vào một buổi học và bảo gia sư: “Mình muốn tập nghe.”"
       width="narrow"
     >
-      <Dictation
-        isLoading={isLoading}
-        draw={() =>
-          dictationOf(path, next === 'all-done' ? undefined : next, random)
-        }
+      <LoadingState
+        isLoading={isLoading || sentences.isLoading}
+        hasFailed={chosen.hasFailed || sentences.isError}
+        retry={() => {
+          chosen.retry();
+          if (sentences.isError) void sentences.refetch();
+        }}
       />
+      {sentences.data !== undefined && <Dictation sentences={sentences.data} />}
+      {!isLoading && !chosen.hasFailed && chosen.path === undefined && (
+        <Text as="p">{IN_PREPARATION}</Text>
+      )}
     </Page>
   );
 }
 
-function Dictation({
-  isLoading,
-  draw,
-}: {
-  readonly isLoading: boolean;
-  readonly draw: () => DictationSentence[];
-}) {
+function Dictation({ sentences }: { readonly sentences: readonly Sentence[] }) {
   // A new number is a new dictation, with other sentences.
   const [run, setRun] = useState(1);
   if (!canSpeak()) {
@@ -63,19 +76,13 @@ function Dictation({
       />
     );
   }
-  if (isLoading) {
-    return (
-      <div role="status">
-        <Text as="p" color="secondary">
-          Đang tải…
-        </Text>
-      </div>
-    );
+  if (dictationOf(sentences, random).length === 0) {
+    return <Text as="p">{IN_PREPARATION}</Text>;
   }
   return (
     <DictationRun
       key={run}
-      draw={draw}
+      draw={() => dictationOf(sentences, random)}
       onAgain={() => {
         setRun(run + 1);
       }}
@@ -88,12 +95,12 @@ function DictationRun({
   draw,
   onAgain,
 }: {
-  readonly draw: () => DictationSentence[];
+  readonly draw: () => Sentence[];
   readonly onAgain: () => void;
 }) {
   // Drawn once, so loading the path again does not change the sentences.
   const [sentences] = useState(draw);
-  const [missed, setMissed] = useState<readonly DictationSentence[]>([]);
+  const [missed, setMissed] = useState<readonly Sentence[]>([]);
   const [index, setIndex] = useState(0);
 
   // Chrome loads its voices the first time they are asked for.
@@ -151,7 +158,7 @@ function Exercise({
   onMissed,
   onNext,
 }: {
-  readonly sentence: DictationSentence;
+  readonly sentence: Sentence;
   /** Which sentence it is, for the voice that reads it. */
   readonly turn: number;
   readonly isLast: boolean;
