@@ -30,3 +30,6 @@ docs/superpowers/evidence/
 
 # Scratch workspace of the executing-plans / subagent-driven-development skills
 .superpowers/
+
+# Reference books (all rights reserved): local only, never commit them
+/open-lang-content/

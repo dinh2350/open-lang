@@ -16,3 +16,5 @@ apps/frontend/src
 apps/frontend/public
 docs
 e2e
+# Reference books (all rights reserved): large, and must never leave this machine
+open-lang-content
