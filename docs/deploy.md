@@ -68,7 +68,7 @@ Meetings stay off until Render has `MEETING_PROVIDER=google`. Before setting it:
 1. Make a Google API key in a project with billing, and set a budget alert on it. On the free tier Google may use what customers say to improve its products.
 2. Set that key as `MEETING_GOOGLE_API_KEY` on Render, next to `MEETING_PROVIDER=google`.
 
-An hour of Meeting costs about $2.50 at most, by Google's list price on 2027-01-01: two sessions, one each way. The app does not cap how many Meetings a Member holds.
+An hour of Phiên dịch costs about $2.50 at most, by Google's list price on 2027-01-01: two sessions, one each way. An hour of Ghi chép costs about $0.40 to listen. The app does not cap how many Meetings a Member holds.
 
 ## Limits to know
 

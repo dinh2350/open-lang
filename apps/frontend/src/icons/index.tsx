@@ -305,6 +305,15 @@ export function MicrophoneIcon(props: IconProps): ReactElement {
   );
 }
 
+/** A star: a moment worth coming back to. */
+export function StarIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z" />
+    </LineIcon>
+  );
+}
+
 /** An envelope: a message to send. */
 export function MailIcon(props: IconProps): ReactElement {
   return (

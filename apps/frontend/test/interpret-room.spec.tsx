@@ -14,12 +14,12 @@ import {
 
 const talk = (overrides = {}) =>
   backendHasMeeting({
-    meeting: meetingOf({ kind: 'interpret', ...overrides }),
+    meeting: meetingOf({ kind: 'interpret', language: 'en', ...overrides }),
   });
 
 function openRoom(): void {
   browserIsSignedInAs('ada@example.test', PASSWORD);
-  renderApp(`/meetings/${MEETING_ID}`);
+  renderApp(`/interpret/${MEETING_ID}`);
 }
 
 const press = async (name: string) => {
@@ -120,9 +120,7 @@ describe('The screen between two sides', () => {
     expect(server.calls).not.toContain('POST /minutes');
 
     await press('Viết biên bản');
-    expect(
-      await screen.findByRole('heading', { name: 'Tóm tắt' }),
-    ).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Giá' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Viết biên bản' })).toBeNull();
   });
 

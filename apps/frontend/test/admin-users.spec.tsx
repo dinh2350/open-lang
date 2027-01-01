@@ -57,6 +57,7 @@ describe('Admin Users page', () => {
     expect(targets).toEqual([
       '/',
       '/lessons',
+      '/interpret',
       '/meetings',
       '/conversations',
       '/progress',

@@ -1,0 +1,54 @@
+.minutes-editor {
+  display: grid;
+  gap: var(--spacing-5);
+}
+
+.task-editors {
+  display: grid;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.task-editors legend {
+  margin-block-end: var(--spacing-3);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.task-editor {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.task-duty {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  align-items: end;
+  gap: var(--spacing-2);
+}
+
+/* To save is at hand, however long the minutes are. */
+.minutes-editor-foot {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-3);
+  border-block-start: 1px solid var(--color-border);
+  background-color: var(--color-background-body);
+}
+
+.minutes-editor-foot > :first-child {
+  flex: 1;
+}
+
+@media (max-width: 639px) {
+  .minutes-editor-foot {
+    inset-block-end: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}

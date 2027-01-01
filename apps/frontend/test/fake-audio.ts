@@ -9,8 +9,8 @@ export interface FakeAudio {
   cut: number;
   /** Moves the audio clock. */
   currentTime: number;
-  /** The mic hears a tenth of a second of sound. */
-  readonly hear: () => void;
+  /** The mic hears a tenth of a second of sound, this loud. */
+  readonly hear: (loudness?: number) => void;
   readonly openMicrophones: () => number;
   closed: number;
 }
@@ -24,9 +24,9 @@ export function browserHasAudio({ isMicRefused = false } = {}): FakeAudio {
     cut: 0,
     currentTime: 0,
     closed: 0,
-    hear: () => {
+    hear: (loudness = 0.5) => {
       for (const port of ports) {
-        port.onmessage?.({ data: new Float32Array(4800).fill(0.5) });
+        port.onmessage?.({ data: new Float32Array(4800).fill(loudness) });
       }
     },
     openMicrophones: open,
@@ -52,6 +52,9 @@ export function browserHasAudio({ isMicRefused = false } = {}): FakeAudio {
           audio.cut += 1;
         },
       };
+    }
+    resume() {
+      return Promise.resolve();
     }
     close() {
       audio.closed += 1;

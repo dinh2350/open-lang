@@ -1,6 +1,7 @@
 import {
   type CreateAuthTokenParameters,
   GoogleGenAI,
+  type LiveConnectConstraints,
   Modality,
 } from '@google/genai';
 import {
@@ -8,6 +9,7 @@ import {
   type InterpreterAccess,
   type InterpreterKind,
   meetingLanguage,
+  type MeetingLanguage,
 } from '@open-lang/shared';
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { BackendEnv } from '../config/env.schema.js';
@@ -16,18 +18,24 @@ import type { BackendEnv } from '../config/env.schema.js';
 export const INTERPRETER = Symbol('INTERPRETER');
 
 /** What the interpreter is told of a Meeting before it starts. */
-export type MeetingBrief = Pick<
+export interface MeetingBrief extends Pick<
   CreateMeetingRequest,
-  'language' | 'context' | 'terms'
->;
+  'context' | 'terms'
+> {
+  readonly language: MeetingLanguage;
+}
 
 /** Lets a browser open the interpreter. */
 export interface Interpreter {
   readonly kind: InterpreterKind;
   access(brief: MeetingBrief): Promise<InterpreterAccess>;
+  /** To only write down what is said, in any language. */
+  listen(): Promise<InterpreterAccess>;
 }
 
 const MODEL = 'gemini-4-live-translate';
+
+const LISTENING_MODEL = 'gemini-transcribe-live-1';
 
 /**
  * One calm voice for every speaker. Left unset, the model copies the voice of
@@ -71,13 +79,50 @@ export class GoogleInterpreter implements Interpreter {
   /** A session translates one way, so each Meeting takes two. */
   async access(brief: MeetingBrief): Promise<InterpreterAccess> {
     const [toThem, toMe] = await Promise.all([
-      this.token(brief, meetingLanguage(brief.language).code),
-      this.token(brief, 'vi'),
+      this.translationToken(brief, meetingLanguage(brief.language).code),
+      this.translationToken(brief, 'vi'),
     ]);
     return { kind: 'google', model: MODEL, toThem, toMe };
   }
 
-  private async token(brief: MeetingBrief, target: string): Promise<string> {
+  async listen(): Promise<InterpreterAccess> {
+    const token = await this.token({
+      model: LISTENING_MODEL,
+      config: {
+        responseModalities: [Modality.TEXT],
+        // No language named: Vietnamese with English words in it stays so.
+        inputAudioTranscription: { languageCodes: [] },
+      },
+    });
+    return { kind: 'transcribe', model: LISTENING_MODEL, token };
+  }
+
+  private translationToken(
+    brief: MeetingBrief,
+    target: string,
+  ): Promise<string> {
+    return this.token({
+      model: MODEL,
+      config: {
+        responseModalities: [Modality.AUDIO],
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+        systemInstruction: interpreterInstruction(brief, target),
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } },
+        },
+        translationConfig: {
+          targetLanguageCode: target,
+          echoTargetLanguage: false,
+        },
+      },
+    });
+  }
+
+  /** A token that opens one session, once, with these settings only. */
+  private async token(
+    liveConnectConstraints: LiveConnectConstraints,
+  ): Promise<string> {
     const now = Date.now();
     const { name } = await this.client.authTokens.create({
       config: {
@@ -85,22 +130,7 @@ export class GoogleInterpreter implements Interpreter {
         newSessionExpireTime: new Date(now + OPEN_WITHIN_MS).toISOString(),
         expireTime: new Date(now + SESSION_MS).toISOString(),
         // Given here, the browser can change none of it.
-        liveConnectConstraints: {
-          model: MODEL,
-          config: {
-            responseModalities: [Modality.AUDIO],
-            inputAudioTranscription: {},
-            outputAudioTranscription: {},
-            systemInstruction: interpreterInstruction(brief, target),
-            speechConfig: {
-              voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } },
-            },
-            translationConfig: {
-              targetLanguageCode: target,
-              echoTargetLanguage: false,
-            },
-          },
-        },
+        liveConnectConstraints,
       },
     });
     if (!name) throw new Error('Google returned a token without a name.');
@@ -115,6 +145,10 @@ export class FakeInterpreter implements Interpreter {
   access(): Promise<InterpreterAccess> {
     return Promise.resolve({ kind: 'fake' });
   }
+
+  listen(): Promise<InterpreterAccess> {
+    return Promise.resolve({ kind: 'fake' });
+  }
 }
 
 /** Stands in while Meetings are turned off on this server. */
@@ -125,6 +159,10 @@ export class NoInterpreter implements Interpreter {
     return Promise.reject(
       new ServiceUnavailableException('Meetings are turned off.'),
     );
+  }
+
+  listen(): Promise<InterpreterAccess> {
+    return this.access();
   }
 }
 

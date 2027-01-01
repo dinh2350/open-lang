@@ -47,6 +47,35 @@ describe('GoogleInterpreter', () => {
     ]);
   });
 
+  it('makes one token to only listen, in whatever language is spoken', async () => {
+    const asked: CreateAuthTokenParameters[] = [];
+    const interpreter = new GoogleInterpreter({
+      authTokens: {
+        create(params) {
+          asked.push(params);
+          return Promise.resolve({ name: 'token' });
+        },
+      },
+    });
+
+    expect(await interpreter.listen()).toEqual({
+      kind: 'transcribe',
+      model: 'gemini-transcribe-live-1',
+      token: 'token',
+    });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.config).toMatchObject({
+      uses: 1,
+      liveConnectConstraints: {
+        model: 'gemini-transcribe-live-1',
+        config: {
+          responseModalities: ['TEXT'],
+          inputAudioTranscription: { languageCodes: [] },
+        },
+      },
+    });
+  });
+
   it('fails when Google gives a token without a name', async () => {
     const interpreter = new GoogleInterpreter({
       authTokens: { create: () => Promise.resolve({}) },

@@ -22,12 +22,14 @@ import {
   VoiceIcon,
   VoiceOffIcon,
 } from '@/icons';
+import { MEETING_PAGES } from './meeting-kinds';
 import { inSentence } from './in-sentence';
 import type { Hearing } from './interpreter';
 import type { MicLevel } from './mic-level';
 import { type RoomStatus, useInterpreter } from './use-interpreter';
 import { useMeetingsApi } from './use-meetings-api';
 import { useSavedTranscript } from './use-saved-transcript';
+import { Transcript } from './transcript';
 import { Waveform } from './waveform';
 import './meeting-lines.css';
 import './interpret-room.css';
@@ -59,6 +61,9 @@ const MY_WORDS: HalfWords = {
   listening: 'Đang nghe…',
 };
 
+const newTranscript = (before: readonly MeetingLine[]) =>
+  new Transcript(before);
+
 /**
  * Interprets between the two sides of a table. Each has a half of the screen
  * in their own language, with a button to press when they speak.
@@ -72,14 +77,17 @@ export function InterpretRoom({
   const { api, listKey, keyOf } = useMeetingsApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { transcript, lines, savedLines, hasSaveFailed } =
-    useSavedTranscript(meeting);
+  const { transcript, lines, savedLines, hasSaveFailed } = useSavedTranscript(
+    meeting,
+    newTranscript,
+  );
+  // A talk to interpret always has one.
+  const customer = meeting.language ?? 'en';
   const requestAccess = useCallback(() => api.openInterpreter(id), [api, id]);
   const { status, hearing, level, isVoiceOn, hear, pause, turnVoice } =
     useInterpreter({
       transcript,
-      language: meeting.language,
-      speaksFirst: true,
+      language: customer,
       requestAccess,
     });
   const [isFacing, setIsFacing] = useState(true);
@@ -100,14 +108,13 @@ export function InterpretRoom({
     },
     onSuccess: async (outcome) => {
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
-      if (outcome === 'removed') await navigate('/meetings');
+      if (outcome === 'removed') await navigate(MEETING_PAGES.interpret.href);
       else await queryClient.invalidateQueries({ queryKey: keyOf(id) });
     },
   });
 
-  const { code, name, consent, talk, done, listening } = meetingLanguage(
-    meeting.language,
-  );
+  const { code, name, consent, talk, done, listening } =
+    meetingLanguage(customer);
   const isAuto = hearing === 'both';
   const problem = PROBLEMS[status];
   const halfOf = (

@@ -72,7 +72,12 @@
 
   .app-nav .nav-link {
     padding: var(--spacing-1);
+  }
+
+  /* On the name itself: the link sets a size of its own. */
+  .app-nav .nav-link-name {
     font-size: 0.75rem;
+    line-height: 1.3;
   }
 
   .app-nav .nav-link-in {
@@ -85,6 +90,7 @@
   .app-nav {
     inset-inline: 0;
     inset-block-end: 0;
+    gap: 0;
     padding: var(--spacing-1) var(--spacing-2)
       calc(var(--spacing-1) + env(safe-area-inset-bottom));
     border-block-start: 1px solid var(--color-border);
@@ -93,6 +99,15 @@
   .app-nav .nav-link {
     flex: 1;
     max-inline-size: 9rem;
+    padding-inline: 2px;
+    white-space: nowrap;
+  }
+}
+
+/* Six names side by side on the narrowest phones. */
+@media (max-width: 359px) {
+  .app-nav .nav-link-name {
+    font-size: 0.6875rem;
   }
 }
 
@@ -106,10 +121,6 @@
     padding: var(--spacing-2);
     border-inline-end: 1px solid var(--color-border);
     overflow-y: auto;
-  }
-
-  .app-nav .nav-link {
-    padding-block: var(--spacing-2);
   }
 
   /* Over the rail as well as the page. */

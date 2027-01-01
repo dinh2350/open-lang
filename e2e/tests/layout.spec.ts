@@ -15,7 +15,7 @@ test('the Gửi button of Hỏi gia sư shows its whole label', async ({ page })
   expect(await showsAllItsText(send)).toBe(true);
 });
 
-test('on a phone the five pages of the nav share one row at the foot of the screen', async ({
+test('on a phone the six pages of the nav share one row at the foot of the screen', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -28,7 +28,7 @@ test('on a phone the five pages of the nav share one row at the foot of the scre
   const links = page
     .getByRole('navigation', { name: 'Chính' })
     .getByRole('link');
-  await expect(links).toHaveCount(5);
+  await expect(links).toHaveCount(6);
   const tops = await links.evaluateAll((all) =>
     all.map((link) => link.getBoundingClientRect().top),
   );
@@ -43,7 +43,16 @@ test('on a phone the five pages of the nav share one row at the foot of the scre
     .getByRole('navigation', { name: 'Chính' })
     .boundingBox();
   expect(header?.width).toBeGreaterThanOrEqual(340);
-  expect(boxes.every((width) => width >= 60)).toBe(true);
+  expect(boxes.every((width) => width >= 56)).toBe(true);
+
+  // Even the narrowest phone shows each name whole, on one line.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(links.last()).toBeInViewport({ ratio: 1 });
+  await expect(links.first()).toBeInViewport({ ratio: 1 });
+  const heights = await links.evaluateAll((all) =>
+    all.map((link) => link.getBoundingClientRect().height),
+  );
+  expect(new Set(heights).size).toBe(1);
 });
 
 test('on a phone Sign out shares the first row with the logo', async ({

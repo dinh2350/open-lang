@@ -277,9 +277,11 @@ model Meeting {
   userId           String        @db.Uuid
   user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   kind             MeetingKind   @default(notes)
+  /// Empty until the User or the minutes name it.
   title            String
-  /// The customer's language, by its code in `@open-lang/shared`.
-  language         String
+  /// The customer's language, by its code in `@open-lang/shared`; null when
+  /// nothing is interpreted.
+  language         String?
   /// Who they meet and what about, for the interpreter.
   context          String
   /// Names and terms, for the interpreter.
@@ -314,7 +316,8 @@ model MeetingLine {
   meeting    Meeting        @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   /// Made by the browser, so a line that grows is saved over itself.
   id         String         @db.Uuid
-  speaker    MeetingSpeaker
+  /// Null when one microphone heard the whole room, so nobody knows.
+  speaker    MeetingSpeaker?
   original   String
   translated String
   startedAt  DateTime

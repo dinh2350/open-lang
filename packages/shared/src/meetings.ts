@@ -110,7 +110,7 @@ export const MEETING_LIMITS = {
   /** Names and terms the interpreter must keep or translate one way. */
   terms: 1000,
   /** What the Member writes down during the Meeting. */
-  notes: 5000,
+  notes: 20_000,
   /** One side of a line: the original or the translation. */
   line: 4000,
   /** How many lines one request saves. */
@@ -118,6 +118,11 @@ export const MEETING_LIMITS = {
   /** How many lines one Meeting keeps. */
   lines: 3000,
   question: 300,
+  /** One point, task or heading of the minutes, as the Member edits it. */
+  point: 1000,
+  /** How many sections the minutes have, and how many points each. */
+  sections: 30,
+  points: 100,
 } as const;
 
 /** Who spoke: the Member's side, in Vietnamese, or the customer's. */
@@ -125,30 +130,43 @@ export const meetingSpeakerSchema = z.enum(['me', 'them']);
 
 export type MeetingSpeaker = z.infer<typeof meetingSpeakerSchema>;
 
-/** One thing said in a Meeting, with its translation. */
+/** One thing said in a Meeting. */
 export const meetingLineSchema = z.object({
   /** Made by the browser, so a line that grows is saved over itself. */
   id: z.uuid(),
-  speaker: meetingSpeakerSchema,
+  /** Null when one microphone heard the whole room, so nobody knows. */
+  speaker: meetingSpeakerSchema.nullable(),
   original: z.string().max(MEETING_LIMITS.line),
+  /** Empty when the Meeting was not interpreted. */
   translated: z.string().max(MEETING_LIMITS.line),
   startedAt: z.iso.datetime(),
 });
 
 export type MeetingLine = z.infer<typeof meetingLineSchema>;
 
-/** Something the minutes say, and the line of the Meeting it comes from. */
+/** Something the minutes say. */
 const minutesPointSchema = z.object({
-  text: z.string().min(1),
-  lineId: z.string().nullable(),
+  text: z.string().trim().min(1).max(MEETING_LIMITS.point),
+  /** Whether the Member wrote it, and not the model. */
+  isMine: z.boolean(),
+  /** The lines of the Meeting it comes from. */
+  lineIds: z.array(z.string()),
 });
 
 export type MinutesPoint = z.infer<typeof minutesPointSchema>;
 
+/** What was said about one subject. */
+const minutesSectionSchema = z.object({
+  heading: z.string().trim().min(1).max(MEETING_LIMITS.point),
+  points: z.array(minutesPointSchema).max(MEETING_LIMITS.points),
+});
+
+export type MinutesSection = z.infer<typeof minutesSectionSchema>;
+
 /** Something to do after the Meeting. */
 export const meetingTaskSchema = minutesPointSchema.extend({
   id: z.string().min(1),
-  /** Who does it; null when nobody said. */
+  /** Who does it; null when nobody was named. */
   owner: z.string().min(1).nullable(),
   /** By when, as it was said; null when nobody said. */
   due: z.string().min(1).nullable(),
@@ -156,13 +174,15 @@ export const meetingTaskSchema = minutesPointSchema.extend({
 
 export type MeetingTask = z.infer<typeof meetingTaskSchema>;
 
-/** What a model wrote of a Meeting: in Vietnamese, but for the email. */
-export const minutesSchema = z.object({
+/** The parts of the minutes the Member may edit. */
+const minutesBodySchema = z.object({
+  sections: z.array(minutesSectionSchema).max(MEETING_LIMITS.sections),
+  tasks: z.array(meetingTaskSchema).max(MEETING_LIMITS.points),
+});
+
+/** The Member's notes as a model completed them: in Vietnamese, but for the email. */
+export const minutesSchema = minutesBodySchema.extend({
   summary: z.string(),
-  keyPoints: z.array(minutesPointSchema),
-  decisions: z.array(minutesPointSchema),
-  tasks: z.array(meetingTaskSchema),
-  openQuestions: z.array(minutesPointSchema),
   /** A follow-up to the customer, in their language; null when there is nothing to send. */
   email: z.object({ subject: z.string(), body: z.string() }).nullable(),
 });
@@ -172,8 +192,10 @@ export type Minutes = z.infer<typeof minutesSchema>;
 export const meetingSummarySchema = z.object({
   id: z.uuid(),
   kind: meetingKindSchema,
-  title: z.string().min(1),
-  language: meetingLanguageSchema,
+  /** Empty until the Member or the minutes name it. */
+  title: z.string(),
+  /** The customer's language; null when nothing is interpreted. */
+  language: meetingLanguageSchema.nullable(),
   createdAt: z.iso.datetime(),
   /** Null while the Meeting goes on. */
   endedAt: z.iso.datetime().nullable(),
@@ -215,13 +237,18 @@ export const meetingDetailSchema = meetingSummarySchema.extend({
 export type MeetingDetail = z.infer<typeof meetingDetailSchema>;
 
 /** Body of a request to prepare a Meeting. */
-export const createMeetingRequestSchema = z.object({
-  kind: meetingKindSchema.default('notes'),
-  title: z.string().trim().min(1).max(MEETING_LIMITS.title),
-  language: meetingLanguageSchema,
-  context: z.string().trim().max(MEETING_LIMITS.context).default(''),
-  terms: z.string().trim().max(MEETING_LIMITS.terms).default(''),
-});
+export const createMeetingRequestSchema = z
+  .object({
+    kind: meetingKindSchema.default('notes'),
+    title: z.string().trim().max(MEETING_LIMITS.title).default(''),
+    language: meetingLanguageSchema.nullable().default(null),
+    context: z.string().trim().max(MEETING_LIMITS.context).default(''),
+    terms: z.string().trim().max(MEETING_LIMITS.terms).default(''),
+  })
+  .refine(({ kind, language }) => kind === 'notes' || language !== null, {
+    path: ['language'],
+    message: 'Interpreting needs the language of the customer.',
+  });
 
 export type CreateMeetingRequest = z.infer<typeof createMeetingRequestSchema>;
 
@@ -232,12 +259,18 @@ export const saveLinesRequestSchema = z.object({
 
 export type SaveLinesRequest = z.infer<typeof saveLinesRequestSchema>;
 
-/** Body of a request to save what the Member wrote down. */
-export const saveNotesRequestSchema = z.object({
-  notes: z.string().max(MEETING_LIMITS.notes),
+/** Body of a request to save the name of a Meeting or what the Member wrote down. */
+export const updateMeetingRequestSchema = z.object({
+  title: z.string().trim().max(MEETING_LIMITS.title).optional(),
+  notes: z.string().max(MEETING_LIMITS.notes).optional(),
 });
 
-export type SaveNotesRequest = z.infer<typeof saveNotesRequestSchema>;
+export type UpdateMeetingRequest = z.infer<typeof updateMeetingRequestSchema>;
+
+/** Body of a request to save the minutes as the Member edited them. */
+export const saveMinutesRequestSchema = minutesBodySchema;
+
+export type SaveMinutesRequest = z.infer<typeof saveMinutesRequestSchema>;
 
 export const tickTaskRequestSchema = z.object({ done: z.boolean() });
 
@@ -268,6 +301,12 @@ export const interpreterAccessSchema = z.discriminatedUnion('kind', [
     toThem: z.string().min(1),
     /** Translates into Vietnamese. */
     toMe: z.string().min(1),
+  }),
+  /** Only writes down what it hears. */
+  z.object({
+    kind: z.literal('transcribe'),
+    model: z.string().min(1),
+    token: z.string().min(1),
   }),
 ]);
 

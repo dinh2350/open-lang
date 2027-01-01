@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ghi chép theo cách của Granola</title>
+    <style>
+      body {
+        max-width: 52rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      pre {
+        padding: 1rem;
+        border: 1px solid #bbb;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ghi chép theo cách của Granola</h1>
+    <h2>Tóm tắt</h2>
+    <p>
+      Một AI ngồi nghe cuộc họp và không nói gì. Người dùng bấm một nút, gạch
+      vài chữ vào trang ghi chú, hỏi AI bất cứ lúc nào. Họp xong, AI viết đầy đủ
+      quanh ghi chú đó: chữ của người dùng màu đậm, chữ AI thêm màu xám, mỗi ý
+      mở ra được câu gốc. Điều cần để ý: gói Gemini miễn phí cho Google dùng dữ
+      liệu, nên họp thật phải dùng khóa trả phí.
+    </p>
+    <pre>
+Đang họp                          Họp xong
+‹  Họp báo giá ABC                ‹  Họp báo giá ABC       [Ghi tiếp]
+[Ghi chú] [Lời đã nói]            [Của tôi] [Bản AI] [Lời đã nói]
+
+giá 50k, khách chê cao            # Giá
+★ 12:31 “Gửi trước thứ sáu”       • Khách chê 50.000 đô là cao   (đậm) ❞
+                                  • Muốn giảm 10%                (xám) ❞
+(Tôi vừa lỡ gì?) (Đã chốt gì?)    # Việc cần làm
+[ Hỏi AI về cuộc họp…       ↑ ]   ☐ Gửi báo giá mới · Nam · thứ sáu
+[ ❚❚   ılılı 12:40   ★   Xong ]   [ Hỏi AI về cuộc họp…        ↑ ]
+    </pre>
+    <h2>Người dùng đã quyết</h2>
+    <ul>
+      <li>Bám sát Granola; menu có hai mục riêng, Phiên dịch và Ghi chép.</li>
+      <li>
+        Không phân biệt người nói, vì cả cuộc họp chỉ có một máy ghi. Việc cần
+        làm chỉ có tên người khi tên đó được nói ra; còn lại để trống cho người
+        dùng tự điền.
+      </li>
+      <li>Không giữ bản ghi âm, chỉ lưu chữ.</li>
+    </ul>
+    <h2>Các cách nghe đã cân nhắc</h2>
+    <ul>
+      <li>
+        <strong><code>gemini-transcribe-live-1</code></strong> (đã chọn): một
+        phiên, tự nhận ngôn ngữ, chép tiếng Việt lẫn tiếng Anh. Trình duyệt nối
+        thẳng bằng token dùng một lần.
+      </li>
+      <li>
+        Hai phiên dịch như trước: bắt chọn ngôn ngữ của khách, đôi khi dừng
+        trước khi hết câu.
+      </li>
+      <li>
+        Ghi âm rồi chép sau khi họp: không hỏi được AI trong lúc họp, và phải
+        giữ bản ghi âm.
+      </li>
+    </ul>
+    <h2>Đã thử với Gemini thật</h2>
+    <ul>
+      <li>
+        Chép đúng tiếng Việt xen từ tiếng Anh; gửi
+        <code>audioStreamEnd</code> giữa câu thì đoạn đó được chốt ngay và không
+        mất từ nào.
+      </li>
+      <li>
+        Bản nháp (<code>interimInputTranscription</code>) từng chứa chữ không ai
+        nói. Vì vậy bản nháp chỉ hiện mờ; chỉ bản chốt được lưu và đưa cho AI.
+      </li>
+      <li>
+        Một đoạn dài lặp lại nguyên văn bị rút gọn khi chốt. App chốt ở chỗ lặng
+        đầu tiên sau 20 giây, chậm nhất là 45 giây.
+      </li>
+      <li>
+        Một phiên dài nhất 10 phút, và gần cuối phiên Gemini có thể bỏ sót lời.
+        Vì vậy cứ 5 phút app mở sẵn phiên mới và chuyển sang ở chỗ ngắt câu.
+        Tiếng nào chưa có bản chốt thì được gửi lại cho phiên sau.
+      </li>
+    </ul>
+    <h2>Thiết kế</h2>
+    <ul>
+      <li>
+        <strong>Dữ liệu:</strong> <code>MeetingLine.speaker</code> và
+        <code>Meeting.language</code> có thể trống. Biên bản là
+        <code>sections</code> (tiêu đề và các ý), <code>tasks</code> và
+        <code>email</code>; mỗi ý có <code>isMine</code> và
+        <code>lineIds</code>. Biên bản cũ được đổi sang dạng này khi đọc.
+      </li>
+      <li>
+        <strong>Ghi tiếp:</strong> mở lại cuộc họp đã kết thúc; kết thúc lần nữa
+        thì viết lại biên bản. Vì vậy nút Xong không cần hỏi lại.
+      </li>
+      <li>
+        <strong>Sửa:</strong> sửa được bản AI và ghi chú của mình. Ý đã sửa
+        thành chữ đậm. Viết lại biên bản sẽ thay các chỗ đã sửa, nên app hỏi
+        trước.
+      </li>
+      <li>
+        <strong>Mất mạng:</strong> app giữ tối đa 2 phút tiếng nói trong bộ nhớ,
+        kể cả phần chưa chốt, rồi gửi khi nối lại.
+      </li>
+      <li>
+        <strong>Tên cuộc họp:</strong> trống lúc đầu; AI đặt khi viết biên bản
+        nếu người dùng chưa đặt.
+      </li>
+    </ul>
+    <h2>Không làm đợt này</h2>
+    <p>
+      Nghe cuộc họp online trong tab, hỏi trên nhiều cuộc họp, mẫu biên bản,
+      lịch, và dịch lời đã nói (việc đó là của Phiên dịch).
+    </p>
+    <h2>Kiểm chứng</h2>
+    <p>
+      Test đơn vị và tích hợp cho từng phần, e2e cho cả luồng với bộ nghe giả,
+      và một lần chạy thật với Gemini quá 10 phút.
+    </p>
+  </body>
+</html>

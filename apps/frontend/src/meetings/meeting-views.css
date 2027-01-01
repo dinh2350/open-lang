@@ -18,12 +18,10 @@
   font-size: 0.9375rem;
   font-weight: 600;
   text-align: center;
-  text-decoration: none;
   cursor: pointer;
 }
 
-.meeting-views > [aria-pressed='true'],
-.meeting-views > [aria-current='page'] {
+.meeting-views > [aria-pressed='true'] {
   background-color: var(--color-background-card);
   color: var(--color-text-primary);
 }

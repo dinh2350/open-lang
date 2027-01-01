@@ -1,16 +1,24 @@
-import type { MeetingDetail } from '@open-lang/shared';
+import type { MeetingDetail, MeetingLine } from '@open-lang/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SavedLines } from './saved-lines';
-import { Transcript } from './transcript';
 import { useMeetingsApi } from './use-meetings-api';
 
 /** How often what is new is saved. */
 const SAVE_MILLISECONDS = 3000;
 
+/** What keeps the lines of a Meeting while they come in. */
+interface LineStore {
+  readonly current: () => readonly MeetingLine[];
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
 /** What is said in a Meeting that goes on, saved as it grows. */
-export function useSavedTranscript({ id, lines: before }: MeetingDetail) {
+export function useSavedTranscript<Store extends LineStore>(
+  { id, lines: before }: MeetingDetail,
+  makeStore: (before: readonly MeetingLine[]) => Store,
+) {
   const { api } = useMeetingsApi();
-  const [transcript] = useState(() => new Transcript(before));
+  const [transcript] = useState(() => makeStore(before));
   const [savedLines] = useState(
     () =>
       new SavedLines(before, transcript.current, (lines) =>

@@ -1,4 +1,4 @@
-import type { MeetingLine } from '@open-lang/shared';
+import type { MeetingLanguage, MeetingLine } from '@open-lang/shared';
 import './meeting-lines.css';
 
 const timeFormat = new Intl.DateTimeFormat('vi', {
@@ -6,41 +6,58 @@ const timeFormat = new Intl.DateTimeFormat('vi', {
   minute: '2-digit',
 });
 
+/** The time of day, as 09:05. */
+export const timeOf = (moment: Date | string): string =>
+  timeFormat.format(new Date(moment));
+
 /**
- * What was said, each with its translation: the customer at the left, the
- * Member at the right, each side in its own color.
+ * What was said. Of an interpreted talk each line stands on its side, with its
+ * translation: the customer at the left, the Member at the right. Of any other
+ * Meeting nobody knows who spoke, so it reads as one text with times.
  */
 export function MeetingLines({
   lines,
   language,
-  isLive = false,
 }: {
   readonly lines: readonly MeetingLine[];
-  /** The customer's language. */
-  readonly language: string;
-  /** Whether the Meeting goes on, so the newest line is what matters. */
-  readonly isLive?: boolean;
+  /** The customer's language, if they have one of their own. */
+  readonly language: MeetingLanguage | null;
 }) {
   return (
-    <ol className="meeting-lines" aria-label="Lời đã nói" data-live={isLive}>
-      {lines.map(({ id, speaker, original, translated, startedAt }) => {
-        const isMine = speaker === 'me';
-        return (
-          // The minutes link to the line by this id.
-          <li key={id} id={`line-${id}`} data-side={speaker}>
-            <span className="meeting-speaker">
-              {isMine ? 'Bạn' : 'Khách'}
-              <time dateTime={startedAt}>
-                {timeFormat.format(new Date(startedAt))}
-              </time>
-            </span>
-            <p lang={isMine ? 'vi' : language}>{original}</p>
-            <p className="meeting-translation" lang={isMine ? language : 'vi'}>
-              {translated}
-            </p>
+    <ol className="meeting-lines" aria-label="Lời đã nói">
+      {lines.map((line) =>
+        line.speaker === null ? (
+          <li key={line.id}>
+            <time dateTime={line.startedAt}>{timeOf(line.startedAt)}</time>
+            <p>{line.original}</p>
           </li>
-        );
-      })}
+        ) : (
+          <SidedLine key={line.id} line={line} language={language} />
+        ),
+      )}
     </ol>
+  );
+}
+
+function SidedLine({
+  line: { speaker, original, translated, startedAt },
+  language,
+}: {
+  readonly line: MeetingLine;
+  readonly language: MeetingLanguage | null;
+}) {
+  const isMine = speaker === 'me';
+  const theirs = language ?? undefined;
+  return (
+    <li data-side={speaker}>
+      <span className="meeting-speaker">
+        {isMine ? 'Bạn' : 'Khách'}
+        <time dateTime={startedAt}>{timeOf(startedAt)}</time>
+      </span>
+      <p lang={isMine ? 'vi' : theirs}>{original}</p>
+      <p className="meeting-translation" lang={isMine ? theirs : 'vi'}>
+        {translated}
+      </p>
+    </li>
   );
 }

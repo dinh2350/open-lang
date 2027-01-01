@@ -45,6 +45,36 @@ export class LiveSocket {
     this.say({ serverContent: { inputTranscription: { text, languageCode } } });
   }
 
+  /** Someone began to speak, so many seconds into the sound it got. */
+  notices(at = this.got.sound / 10): void {
+    this.activity('ACTIVITY_START', at);
+  }
+
+  /** They ceased to. */
+  rests(at = this.got.sound / 10): void {
+    this.activity('ACTIVITY_END', at);
+  }
+
+  private activity(type: string, at: number): void {
+    this.say({ voiceActivity: { type, audioOffset: `${String(at)}s` } });
+  }
+
+  /** What it takes the words being said for, until it is certain. */
+  drafts(text: string): void {
+    this.say({ serverContent: { interimInputTranscription: { text } } });
+  }
+
+  /** How many pieces of sound it got, and how often it was asked for certainty. */
+  get got(): { sound: number; cuts: number } {
+    const inputs = this.received.flatMap(({ realtimeInput }) =>
+      realtimeInput === undefined ? [] : [realtimeInput as object],
+    );
+    return {
+      sound: inputs.filter((input) => 'audio' in input).length,
+      cuts: inputs.filter((input) => 'audioStreamEnd' in input).length,
+    };
+  }
+
   translates(text: string, languageCode: string): void {
     this.say({
       serverContent: { outputTranscription: { text, languageCode } },
