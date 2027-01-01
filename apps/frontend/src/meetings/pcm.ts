@@ -33,6 +33,11 @@ export function toHeardPcm(
   return new Uint8Array(view.buffer);
 }
 
+/** Silence, as the translation model hears it. */
+export function silentPcm(seconds: number): Uint8Array {
+  return new Uint8Array(seconds * HEARD_RATE * BYTES_PER_SAMPLE);
+}
+
 /** Reads the 16-bit samples the model speaks. */
 export function fromSpokenPcm(base64: string): Float32Array<ArrayBuffer> {
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));

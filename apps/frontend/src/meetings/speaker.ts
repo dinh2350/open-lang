@@ -14,12 +14,18 @@ const CATCH_UP_SECONDS = 0.3;
 export class Speaker {
   isOn = true;
   private endsAt = 0;
+  /** What waits to be played, while someone must not be talked over. */
+  private held: string[] | undefined;
   private readonly playing = new Set<AudioBufferSourceNode>();
 
   constructor(private readonly audio: AudioContext) {}
 
   play(base64: string): void {
     if (!this.isOn) return;
+    if (this.held !== undefined) {
+      this.held.push(base64);
+      return;
+    }
     const samples = fromSpokenPcm(base64);
     const now = this.audio.currentTime;
     const waiting = this.endsAt - now;
@@ -47,7 +53,24 @@ export class Speaker {
   /** Turns the voice on or off; off also cuts what is being said. */
   turn(isOn: boolean): void {
     this.isOn = isOn;
-    if (isOn) return;
+    if (!isOn) this.hush();
+  }
+
+  /** Cuts what is being said, and keeps what comes for `release`. */
+  hold(): void {
+    this.hush();
+    this.held = [];
+  }
+
+  /** Plays what came since `hold`, and goes on as before it. */
+  release(): void {
+    const held = this.held ?? [];
+    this.held = undefined;
+    for (const base64 of held) this.play(base64);
+  }
+
+  private hush(): void {
+    if (this.held !== undefined) this.held = [];
     for (const source of this.playing) source.stop();
     this.playing.clear();
     this.endsAt = 0;

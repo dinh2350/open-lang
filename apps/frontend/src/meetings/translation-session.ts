@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HEARD_RATE, toBase64 } from './pcm';
+import { HEARD_RATE, silentPcm, toBase64 } from './pcm';
 import { isSameLanguage, StrayWords, type Verdict } from './stray-words';
 
 /** Gemini's Live API, for a session whose settings a token fixes. */
@@ -8,6 +8,13 @@ const ENDPOINT =
 
 /** A session that is not ready by then is not coming. */
 const READY_WITHIN_MS = 15_000;
+
+/**
+ * The model hears about two seconds behind, and translates the last words only
+ * once it hears on. This much silence, sent at once, brings them out; its own
+ * sign for the end of the audio does not.
+ */
+const SILENCE_SECONDS = 3;
 
 const transcriptionSchema = z
   .object({ text: z.string().default(''), languageCode: z.string().optional() })
@@ -37,6 +44,11 @@ const messageSchema = z.object({
 });
 
 export interface TranslationEvents {
+  /**
+   * Whether the session hears only who it translates, so nothing it says can
+   * be a stray word.
+   */
+  readonly isTurn: () => boolean;
   /** A piece of what was said, and the language it was in. */
   readonly onHeard: (text: string, language: string) => void;
   readonly onTranslated: (text: string) => void;
@@ -124,10 +136,12 @@ export function openTranslation(
       });
     },
     finish: () => {
-      sendInput({ audioStreamEnd: true });
+      session.send(silentPcm(SILENCE_SECONDS));
     },
     close: end,
   };
+
+  const verdictOf = (): Verdict => (events.isTurn() ? 'owed' : stray.verdict);
 
   return new Promise((resolve, reject) => {
     let isReady = false;
@@ -168,13 +182,14 @@ export function openTranslation(
       }
       const translated = content?.outputTranscription?.text ?? '';
       if (translated !== '') {
-        early.pass(stray.judge(translated), () => {
+        stray.judge(translated);
+        early.pass(verdictOf(), () => {
           events.onTranslated(translated);
         });
       }
       for (const { inlineData } of content?.modelTurn?.parts ?? []) {
         if (inlineData === undefined) continue;
-        early.pass(stray.verdict, () => {
+        early.pass(verdictOf(), () => {
           events.onVoice(inlineData.data);
         });
       }

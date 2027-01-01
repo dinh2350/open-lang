@@ -5,9 +5,17 @@ import {
   saveScreen,
 } from './lesson.ts';
 
+const SCREENS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1280, height: 800 },
+];
+
 async function enterRoom(page: Page): Promise<void> {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Họp', exact: true }).click();
+  await page.getByRole('link', { name: 'Ghi chép', exact: true }).click();
   await page.getByLabel('Họp về việc gì?').fill('Báo giá');
   await page.getByRole('button', { name: 'Vào phòng họp' }).click();
   await page.getByRole('button', { name: 'Khách đã đồng ý, bắt đầu' }).click();
@@ -16,7 +24,7 @@ async function enterRoom(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-test('a Meeting is interpreted, kept over a reload, and ends in minutes', async ({
+test('a Meeting is written down, kept over a reload, and ends in minutes', async ({
   page,
 }) => {
   await enterRoom(page);
@@ -50,17 +58,43 @@ test('a Meeting is interpreted, kept over a reload, and ends in minutes', async 
   ).toBeInViewport();
 });
 
+test('two sides take turns, and the talk becomes minutes when asked', async ({
+  page,
+}) => {
+  await registerAndOpenStart(page);
+  await page.getByRole('link', { name: 'Họp', exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu phiên dịch' }).click();
+
+  await page.getByRole('button', { name: 'Bấm để nói' }).click();
+  await expect(
+    page.getByText('The price is fifty thousand dollars.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Tap to speak' }).click();
+  await expect(
+    page.getByText('Xin chào, cảm ơn đã gặp chúng tôi.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Tap when you finish' }).click();
+  await saveScreen(page, 'interpret-room');
+
+  for (const size of SCREENS) {
+    await page.setViewportSize(size);
+    await expectNoSidewaysScroll(page);
+    for (const button of await page.getByRole('button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+  }
+
+  await page.getByRole('button', { name: 'Xong' }).click();
+  await page.getByRole('button', { name: 'Kết thúc' }).click();
+  await page.getByRole('button', { name: 'Viết biên bản' }).click();
+  await expect(page.getByText('Tóm tắt thử nghiệm.')).toBeVisible();
+});
+
 test('the room fits every screen, with all its controls in sight', async ({
   page,
 }) => {
   await enterRoom(page);
-  await page.getByRole('button', { name: 'Đối diện' }).click();
-  for (const size of [
-    { width: 320, height: 568 },
-    { width: 390, height: 844 },
-    { width: 844, height: 390 },
-    { width: 1280, height: 800 },
-  ]) {
+  for (const size of SCREENS) {
     await page.setViewportSize(size);
     await expectNoSidewaysScroll(page);
     for (const button of await page

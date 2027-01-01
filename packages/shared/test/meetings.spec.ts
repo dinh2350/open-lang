@@ -26,7 +26,13 @@ describe('The Meeting contracts', () => {
   it('prepares a Meeting from a title and a language alone', () => {
     expect(
       createMeetingRequestSchema.parse({ title: ' Báo giá ', language: 'en' }),
-    ).toEqual({ title: 'Báo giá', language: 'en', context: '', terms: '' });
+    ).toEqual({
+      kind: 'notes',
+      title: 'Báo giá',
+      language: 'en',
+      context: '',
+      terms: '',
+    });
   });
 
   it('refuses a blank title and a language it does not know', () => {

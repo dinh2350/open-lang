@@ -276,6 +276,7 @@ model Meeting {
   id               String        @id @default(uuid(7)) @db.Uuid
   userId           String        @db.Uuid
   user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind             MeetingKind   @default(notes)
   title            String
   /// The customer's language, by its code in `@open-lang/shared`.
   language         String
@@ -299,6 +300,12 @@ model Meeting {
   lines            MeetingLine[]
 
   @@index([userId, createdAt])
+}
+
+/// What a Meeting is for, as `meetingKindSchema` describes it.
+enum MeetingKind {
+  interpret
+  notes
 }
 
 /// One thing said in a Meeting, with its translation. No sound is kept.

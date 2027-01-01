@@ -43,6 +43,7 @@ const IN_ORDER = {
 
 const SUMMARY = {
   id: true,
+  kind: true,
   title: true,
   language: true,
   createdAt: true,
@@ -67,6 +68,7 @@ function summaryOf(
 ): MeetingSummary {
   return {
     id: meeting.id,
+    kind: meeting.kind,
     title: meeting.title,
     language: meetingLanguageSchema.parse(meeting.language),
     createdAt: meeting.createdAt.toISOString(),
@@ -102,10 +104,13 @@ export class MeetingsService {
     @Inject(MINUTES_WRITER) private readonly writer: MinutesWriter,
   ) {}
 
-  /** The User's Meetings, newest first, and what interprets them here. */
+  /**
+   * The User's Meetings, newest first, and what interprets them here. A talk
+   * to interpret is made before anyone speaks, so an empty one is left out.
+   */
   async list(userId: string): Promise<MeetingList> {
     const meetings = await this.prisma.meeting.findMany({
-      where: { userId },
+      where: { userId, OR: [{ kind: 'notes' }, { lines: { some: {} } }] },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: SUMMARY,
     });
@@ -212,15 +217,16 @@ export class MeetingsService {
 
   /**
    * Ends the Meeting and starts its minutes, which are written in the
-   * background. Ending it again changes nothing.
+   * background; those of an interpreted talk wait until they are asked for.
+   * Ending it again changes nothing.
    */
   async end(userId: string, id: string): Promise<void> {
-    await this.requireOwned(userId, id);
+    const { kind } = await this.requireOwned(userId, id);
     await this.prisma.meeting.updateMany({
       where: { id, userId, endedAt: null },
       data: { endedAt: new Date() },
     });
-    await this.startMinutes(userId, id);
+    if (kind === 'notes') await this.startMinutes(userId, id);
   }
 
   /**

@@ -173,6 +173,40 @@
         dùng đang đọc lại phía trên thì không bị kéo xuống.
       </li>
     </ul>
+    <h2>Tách làm hai phần</h2>
+    <p>
+      Sau khi dùng thử, người dùng thấy một màn hình làm cả hai việc là khó
+      dùng, và chọn tách ra, Phiên dịch trước. Cột <code>kind</code> của
+      <code>Meeting</code> phân biệt hai phần; cuộc họp cũ là
+      <code>notes</code>.
+    </p>
+    <ul>
+      <li>
+        <strong>Phiên dịch</strong> (<code>/meetings</code>): mỗi bên một nửa
+        màn hình và một nút bấm để nói. Chỉ phiên dịch của bên đang nói nghe
+        mic, nên app không phải đoán ai nói. Bản dịch hiện ngay nhưng chỉ đọc to
+        khi bên đó nói xong, và im khi bên kia bắt đầu. “Tự nghe” là tùy chọn.
+      </li>
+      <li>
+        <strong>Ghi chép</strong> (<code>/meetings/notes</code>): app nghe, ghi
+        và viết biên bản, không phát tiếng. Đợt này vẫn phân biệt người nói bằng
+        ngôn ngữ; tách giọng khi cùng một thứ tiếng là việc của đợt sau.
+      </li>
+      <li>
+        Phiên dịch xong thì có nút “Viết biên bản”; app không tự viết. Lần nào
+        chưa có lời thì không giữ lại.
+      </li>
+      <li>
+        Model nghe chậm hơn thực tế khoảng 2 giây, và tín hiệu
+        <code>audioStreamEnd</code> không làm nó dịch nốt phần cuối (thử với
+        Gemini thật ngày 01/01/2027). App gửi liền 3 giây im lặng khi hết lượt;
+        câu được dịch trọn sau khoảng 1,5 giây.
+      </li>
+      <li>
+        Lời nói trong lúc đang kết nối được giữ lại rồi gửi sau, nên bấm là nói
+        được ngay.
+      </li>
+    </ul>
     <h2>Không làm đợt này</h2>
     <ul>
       <li>Họp online qua Meet, Zoom, Teams; tách nhiều người cùng ngôn ngữ.</li>

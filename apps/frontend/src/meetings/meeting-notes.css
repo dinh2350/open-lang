@@ -6,39 +6,12 @@
   align-content: start;
 }
 
-/* On a phone, one of the two at a time. */
-.meeting-views {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  padding: var(--spacing-1);
-  border-radius: 999px;
-  background-color: light-dark(#e6ecf7, #1e2838);
-}
-
-.meeting-views button {
-  padding: var(--spacing-2) var(--spacing-3);
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.meeting-views button[aria-pressed='true'] {
-  background-color: var(--color-background-card);
-  color: var(--color-text-primary);
-}
-
-.meeting-views button:focus-visible,
 .meeting-suggestions button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
+/* On a phone, one of the two at a time. */
 @media (max-width: 1023px) {
   .meeting-result[data-view='minutes'] .meeting-said,
   .meeting-result[data-view='said'] .meeting-minutes {
@@ -47,7 +20,7 @@
 }
 
 @media (min-width: 1024px) {
-  .meeting-views {
+  .meeting-views[role='group'] {
     display: none;
   }
 
@@ -284,4 +257,15 @@
       opacity: 0.35;
     }
   }
+}
+
+.meeting-ask-minutes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.meeting-ask-minutes > p {
+  flex: 1 1 16rem;
 }

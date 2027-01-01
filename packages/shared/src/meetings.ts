@@ -4,7 +4,8 @@ import { reportStatusSchema } from './conversation-report.ts';
 /**
  * The languages a customer may speak: the code the translation model takes,
  * the name the Member reads, and in the language itself its own name, what the
- * screen says while it listens, and how to ask for the customer's consent.
+ * screen says while it listens, what the button to begin and to end a turn
+ * says, and how to ask for the customer's consent.
  */
 export const MEETING_LANGUAGES = [
   {
@@ -12,6 +13,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Anh',
     native: 'English',
     listening: 'Listening…',
+    talk: 'Tap to speak',
+    done: 'Tap when you finish',
     consent:
       'May I use an AI interpreter for our meeting? It sends our voices to Google to translate them, and keeps a written record.',
   },
@@ -20,6 +23,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Nhật',
     native: '日本語',
     listening: '聞いています…',
+    talk: 'タップして話す',
+    done: '話し終わったらタップ',
     consent:
       'この打ち合わせでAI通訳を使ってもよろしいでしょうか。音声は翻訳のためGoogleに送られ、文字の記録が残ります。',
   },
@@ -28,6 +33,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Hàn',
     native: '한국어',
     listening: '듣고 있어요…',
+    talk: '눌러서 말하기',
+    done: '말이 끝나면 누르세요',
     consent:
       '이 회의에서 AI 통역을 사용해도 될까요? 음성은 번역을 위해 Google로 전송되고, 글로 된 기록이 남습니다.',
   },
@@ -36,6 +43,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Trung (giản thể)',
     native: '中文',
     listening: '正在聆听…',
+    talk: '点击说话',
+    done: '说完请点击',
     consent:
       '这次会议可以使用AI翻译吗？语音会发送给谷歌进行翻译，并保留文字记录。',
   },
@@ -44,6 +53,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Pháp',
     native: 'Français',
     listening: 'Je vous écoute…',
+    talk: 'Touchez pour parler',
+    done: 'Touchez quand vous avez fini',
     consent:
       'Puis-je utiliser un interprète IA pour notre réunion ? Il envoie nos voix à Google pour les traduire et garde une trace écrite.',
   },
@@ -52,6 +63,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Đức',
     native: 'Deutsch',
     listening: 'Ich höre zu…',
+    talk: 'Zum Sprechen tippen',
+    done: 'Tippen, wenn Sie fertig sind',
     consent:
       'Darf ich für unser Gespräch einen KI-Dolmetscher verwenden? Er sendet unsere Stimmen zur Übersetzung an Google und speichert ein schriftliches Protokoll.',
   },
@@ -60,6 +73,8 @@ export const MEETING_LANGUAGES = [
     name: 'Tiếng Tây Ban Nha',
     native: 'Español',
     listening: 'Escuchando…',
+    talk: 'Toque para hablar',
+    done: 'Toque al terminar',
     consent:
       '¿Puedo usar un intérprete de IA en nuestra reunión? Envía nuestras voces a Google para traducirlas y guarda un registro escrito.',
   },
@@ -78,6 +93,14 @@ export function meetingLanguage(code: MeetingLanguage) {
     MEETING_LANGUAGES[0]
   );
 }
+
+/**
+ * What a Meeting is for: to understand each other now, turn by turn, or to
+ * keep what was said and what to do about it.
+ */
+export const meetingKindSchema = z.enum(['interpret', 'notes']);
+
+export type MeetingKind = z.infer<typeof meetingKindSchema>;
 
 /** How much a Meeting may hold, in characters unless it says otherwise. */
 export const MEETING_LIMITS = {
@@ -148,6 +171,7 @@ export type Minutes = z.infer<typeof minutesSchema>;
 
 export const meetingSummarySchema = z.object({
   id: z.uuid(),
+  kind: meetingKindSchema,
   title: z.string().min(1),
   language: meetingLanguageSchema,
   createdAt: z.iso.datetime(),
@@ -192,6 +216,7 @@ export type MeetingDetail = z.infer<typeof meetingDetailSchema>;
 
 /** Body of a request to prepare a Meeting. */
 export const createMeetingRequestSchema = z.object({
+  kind: meetingKindSchema.default('notes'),
   title: z.string().trim().min(1).max(MEETING_LIMITS.title),
   language: meetingLanguageSchema,
   context: z.string().trim().max(MEETING_LIMITS.context).default(''),

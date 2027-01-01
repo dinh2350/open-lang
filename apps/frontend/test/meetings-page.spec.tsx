@@ -11,9 +11,56 @@ function openMeetings(path = '/meetings'): void {
 }
 
 describe('Phiên dịch page', () => {
-  it('prepares a Meeting and opens its room', async () => {
+  it('opens the screen between the two sides with one press', async () => {
     const server = backendHasMeeting();
     openMeetings();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Bắt đầu phiên dịch' }),
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Bấm để nói' }),
+    ).toBeVisible();
+    expect(server.state.created).toEqual([
+      {
+        kind: 'interpret',
+        title: 'Phiên dịch tiếng Anh',
+        language: 'en',
+        context: '',
+        terms: '',
+      },
+    ]);
+  });
+
+  it('leads to Ghi chép, and lists only its own kind', async () => {
+    backendHasMeeting({ meeting: meetingOf() });
+    openMeetings();
+    await screen.findByRole('list', { name: 'Cách dùng' });
+    expect(screen.queryByRole('link', { name: 'Báo giá' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Ghi chép' }));
+
+    expect(await screen.findByRole('link', { name: 'Báo giá' })).toBeVisible();
+  });
+
+  it.each([
+    [{}, 'Đang dịch'],
+    [{ endedAt: '2027-01-01T03:00:00.000Z' }, undefined],
+  ])('lists a talk with where it is: %o', async (state, badge) => {
+    backendHasMeeting({ meeting: meetingOf({ kind: 'interpret', ...state }) });
+    openMeetings();
+
+    const row = (await screen.findByRole('link', { name: 'Báo giá' })).closest(
+      'li',
+    );
+    expect(row?.querySelector('.astryx-badge')?.textContent).toBe(badge);
+  });
+});
+
+describe('Ghi chép page', () => {
+  it('prepares a Meeting and opens its room', async () => {
+    const server = backendHasMeeting();
+    openMeetings('/meetings/notes');
     const enter = await screen.findByRole('button', { name: 'Vào phòng họp' });
     await userEvent.click(screen.getByRole('radio', { name: 'Tiếng Nhật' }));
     await userEvent.type(screen.getByLabelText(/^Họp về việc gì/), 'Báo giá');
@@ -25,13 +72,19 @@ describe('Phiên dịch page', () => {
       await screen.findByRole('heading', { name: 'Xin phép khách trước' }),
     ).toBeVisible();
     expect(server.state.created).toEqual([
-      { title: 'Báo giá', language: 'ja', context: 'Khách Mỹ', terms: 'Linh' },
+      {
+        kind: 'notes',
+        title: 'Báo giá',
+        language: 'ja',
+        context: 'Khách Mỹ',
+        terms: 'Linh',
+      },
     ]);
   });
 
   it('opens a room with one press, named after the customer', async () => {
     const server = backendHasMeeting();
-    openMeetings();
+    openMeetings('/meetings/notes');
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Vào phòng họp' }),
@@ -40,6 +93,7 @@ describe('Phiên dịch page', () => {
     await screen.findByRole('heading', { name: 'Xin phép khách trước' });
     expect(server.state.created).toEqual([
       {
+        kind: 'notes',
         title: 'Họp với khách nói tiếng Anh',
         language: 'en',
         context: '',
@@ -50,7 +104,7 @@ describe('Phiên dịch page', () => {
 
   it('starts with the language of the last Meeting', async () => {
     backendHasMeeting({ meeting: meetingOf({ language: 'ko' }) });
-    openMeetings();
+    openMeetings('/meetings/notes');
 
     await screen.findByRole('link', { name: 'Báo giá' });
 
@@ -59,7 +113,7 @@ describe('Phiên dịch page', () => {
 
   it('shows how it works until there is a Meeting', async () => {
     backendHasMeeting();
-    openMeetings();
+    openMeetings('/meetings/notes');
 
     expect(
       await screen.findByRole('list', { name: 'Cách dùng' }),
@@ -68,13 +122,13 @@ describe('Phiên dịch page', () => {
 
   it('keeps what was typed when the Meeting cannot be made', async () => {
     backendHasMeeting().broken.add('POST /');
-    openMeetings();
+    openMeetings('/meetings/notes');
     const title = await screen.findByLabelText(/^Họp về việc gì/);
 
     await userEvent.type(title, 'Báo giá{Enter}');
 
     expect(
-      await screen.findByText('Chưa tạo được cuộc họp. Hãy thử lại.'),
+      await screen.findByText('Chưa bắt đầu được. Hãy thử lại.'),
     ).toBeVisible();
     expect(title).toHaveValue('Báo giá');
   });
@@ -99,7 +153,7 @@ describe('Phiên dịch page', () => {
     ],
   ] as const)('lists a Meeting with where it is: %o', async (state, badge) => {
     backendHasMeeting({ meeting: meetingOf(state) });
-    openMeetings();
+    openMeetings('/meetings/notes');
 
     expect(await screen.findByText(badge)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Báo giá' })).toHaveAttribute(
@@ -110,13 +164,13 @@ describe('Phiên dịch page', () => {
 
   it('says when the interpreter is the fake one, or off', async () => {
     backendHasMeeting();
-    openMeetings();
+    openMeetings('/meetings/notes');
     expect(await screen.findByText(/^Chế độ thử/)).toBeVisible();
   });
 
   it('offers no new Meeting while the interpreter is off', async () => {
     backendHasMeeting({ interpreter: 'off' });
-    openMeetings();
+    openMeetings('/meetings/notes');
 
     expect(
       await screen.findByText('Phiên dịch chưa được bật trên máy chủ này.'),
@@ -128,7 +182,7 @@ describe('Phiên dịch page', () => {
 
   it('says when the Meetings cannot be loaded', async () => {
     backendHasMeeting().broken.add('GET /');
-    openMeetings();
+    openMeetings('/meetings/notes');
 
     expect(
       await screen.findByText('Không tải được các cuộc họp. Hãy thử lại sau.'),
