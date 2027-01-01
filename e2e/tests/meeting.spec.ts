@@ -15,29 +15,36 @@ const SCREENS = [
 async function enterRoom(page: Page): Promise<void> {
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Ghi chép', exact: true }).click();
-  await page.getByLabel('Họp về việc gì?').fill('Báo giá');
-  await page.getByRole('button', { name: 'Vào phòng họp' }).click();
-  await page.getByRole('button', { name: 'Khách đã đồng ý, bắt đầu' }).click();
-  await expect(
-    page.getByText('Vui lòng gửi báo giá trước thứ sáu.'),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Bắt đầu ghi' }).click();
+  await expect(page.getByText('Đang nghe', { exact: true })).toBeVisible();
 }
 
-test('a Meeting is written down, kept over a reload, and ends in minutes', async ({
+test('a Meeting is listened to, kept over a reload, and ends in notes', async ({
   page,
 }) => {
   await enterRoom(page);
-  await saveScreen(page, 'meeting-room');
+  await page
+    .getByRole('textbox', { name: 'Ghi chú của bạn' })
+    .fill('khách chê giá cao');
+  await page.getByRole('button', { name: 'Tôi vừa lỡ gì?' }).click();
+  await expect(page.getByText('Trả lời thử: Tôi vừa lỡ gì?')).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng' }).click();
+  await saveScreen(page, 'notes-room');
+  await page.getByRole('button', { name: 'Lời đã nói' }).click();
+  await expect(page.getByText(/^Anh Nam gửi lại báo giá/)).toBeVisible();
   await page.waitForResponse(
     (response) => response.url().endsWith('/lines') && response.ok(),
   );
 
   await page.reload();
-  await expect(page.getByText('Giá là năm mươi nghìn đô.')).toBeVisible();
-  await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
-  await page.getByRole('button', { name: 'Kết thúc và viết biên bản' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Ghi chú của bạn' }),
+  ).toHaveValue('khách chê giá cao');
+  await page.getByRole('button', { name: 'Xong', exact: true }).click();
 
-  await expect(page.getByText('Tóm tắt thử nghiệm.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Cuộc họp thử nghiệm' }),
+  ).toBeVisible();
   const ticked = page.waitForResponse(
     (response) => response.url().includes('/tasks/') && response.ok(),
   );
@@ -50,11 +57,9 @@ test('a Meeting is written down, kept over a reload, and ends in minutes', async
   await saveScreen(page, 'meeting-notes');
 
   await page
-    .getByRole('link', { name: 'Xem câu gốc của: Quyết định thử nghiệm.' })
+    .getByRole('button', { name: 'Câu gốc của: Khách muốn giảm 10%' })
     .click();
-  await expect(
-    page.getByText('Hello, thank you for meeting us.'),
-  ).toBeInViewport();
+  await expect(page.getByText(/Chào mọi người, hôm nay/)).toBeVisible();
 });
 
 test('two sides take turns, and the talk becomes minutes when asked', async ({
@@ -97,7 +102,7 @@ test('the room fits every screen, with all its controls in sight', async ({
     await page.setViewportSize(size);
     await expectNoSidewaysScroll(page);
     for (const button of await page
-      .getByRole('group', { name: 'Điều khiển cuộc họp' })
+      .getByRole('group', { name: 'Điều khiển việc nghe' })
       .getByRole('button')
       .all()) {
       await expect(button).toBeInViewport({ ratio: 1 });

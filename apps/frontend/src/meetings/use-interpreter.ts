@@ -18,19 +18,16 @@ const hasGivenUp = (status: InterpreterStatus) =>
 export function useInterpreter({
   transcript,
   language,
-  speaksFirst,
   requestAccess,
 }: {
   readonly transcript: Transcript;
   readonly language: MeetingLanguage;
-  /** Whether translations are read aloud until the Member says otherwise. */
-  readonly speaksFirst: boolean;
   readonly requestAccess: () => Promise<InterpreterAccess>;
 }) {
   const [status, setStatus] = useState<RoomStatus>('idle');
   const [hearing, setHearing] = useState<Hearing>('nobody');
   const [level] = useState(() => new MicLevel());
-  const [isVoiceOn, setIsVoiceOn] = useState(speaksFirst);
+  const [isVoiceOn, setIsVoiceOn] = useState(true);
   const interpreter = useRef<Interpreter | undefined>(undefined);
 
   // Leaving the page closes the microphone.

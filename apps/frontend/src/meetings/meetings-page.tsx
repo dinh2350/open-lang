@@ -6,7 +6,6 @@ import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import {
   type InterpreterKind,
   MEETING_LANGUAGES,
@@ -26,7 +25,7 @@ import {
 import { useNavigate } from 'react-router';
 import { Icon } from '@astryxdesign/core/Icon';
 import {
-  InterpretIcon,
+  DoneIcon,
   MicrophoneIcon,
   NotebookIcon,
   PhoneOnTableIcon,
@@ -34,19 +33,17 @@ import {
 } from '@/icons';
 import { Page } from '@/layout/page';
 import { inSentence } from './in-sentence';
-import { MEETING_PAGES } from './meeting-kinds';
+import { MEETING_PAGES, titleOf } from './meeting-kinds';
+import { timeOf } from './meeting-lines';
+import type { NewMeeting } from './meetings-api';
+import { START_LISTENING } from './start-listening';
 import { useMeetingsApi } from './use-meetings-api';
 import './meetings-page.css';
 
-const timeFormat = new Intl.DateTimeFormat('vi', {
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
 /** What to know when no real interpreter is behind the page. */
 const INTERPRETER_NOTICES: Record<InterpreterKind, string | undefined> = {
-  off: 'Phiên dịch chưa được bật trên máy chủ này.',
-  fake: 'Chế độ thử: app chỉ hiện vài câu mẫu, không dịch lời bạn nói.',
+  off: 'Tính năng này chưa được bật trên máy chủ này.',
+  fake: 'Chế độ thử: app chỉ hiện vài câu mẫu, không nghe lời bạn nói.',
   google: undefined,
 };
 
@@ -59,7 +56,7 @@ const KINDS = {
   },
   notes: {
     intro:
-      'Đặt máy trên bàn rồi cứ họp. App lặng lẽ ghi lời, rồi viết tóm tắt và việc cần làm.',
+      'AI ngồi nghe cuộc họp cùng bạn và không nói gì. Bạn gạch vài chữ, hỏi nó khi cần, họp xong nó viết đầy đủ.',
     past: 'Các cuộc họp',
   },
 } as const satisfies Record<MeetingKind, object>;
@@ -74,6 +71,10 @@ export function MeetingsPage({ kind }: { readonly kind: MeetingKind }) {
   });
   const past =
     meetings.data?.meetings.filter((meeting) => meeting.kind === kind) ?? [];
+  /** The language of the newest talk, most likely the next one's too. */
+  const lastLanguage =
+    meetings.data?.meetings.find(({ language }) => language !== null)
+      ?.language ?? 'en';
   const notice =
     meetings.data && INTERPRETER_NOTICES[meetings.data.interpreter];
 
@@ -85,11 +86,7 @@ export function MeetingsPage({ kind }: { readonly kind: MeetingKind }) {
     >
       {notice !== undefined && <Banner status="warning" title={notice} />}
       {meetings.data?.interpreter !== 'off' && (
-        <NewMeeting
-          key={kind}
-          kind={kind}
-          lastLanguage={meetings.data?.meetings[0]?.language ?? 'en'}
-        />
+        <Start kind={kind} lastLanguage={lastLanguage} />
       )}
       {meetings.error !== null && (
         <Banner
@@ -108,51 +105,88 @@ export function MeetingsPage({ kind }: { readonly kind: MeetingKind }) {
   );
 }
 
-/** One press from here to the room: all but the language can wait. */
-function NewMeeting({
+/** Makes a Meeting and goes to its room, handing it a state if there is one. */
+function useNewMeeting(state?: object) {
+  const { api, listKey } = useMeetingsApi();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (meeting: NewMeeting) => api.create(meeting),
+    onSuccess: async (id, { kind }) => {
+      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      await navigate(`${MEETING_PAGES[kind].href}/${id}`, { state });
+    },
+  });
+}
+
+const CREATE_FAILED = (
+  <Banner status="error" role="alert" title="Chưa bắt đầu được. Hãy thử lại." />
+);
+
+function Start({
   kind,
   lastLanguage,
 }: {
   readonly kind: MeetingKind;
-  /** The language of the newest Meeting, most likely the next one's too. */
   readonly lastLanguage: MeetingLanguage;
 }) {
-  const { api, listKey } = useMeetingsApi();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  return kind === 'notes' ? (
+    <StartNotes />
+  ) : (
+    <NewTalk lastLanguage={lastLanguage} />
+  );
+}
+
+/** One press and the app listens: nothing to fill in when a Meeting begins. */
+function StartNotes() {
+  const create = useNewMeeting(START_LISTENING);
+  return (
+    <div className="start-notes">
+      {create.isError && CREATE_FAILED}
+      <Button
+        label="Bắt đầu ghi"
+        variant="primary"
+        size="lg"
+        icon={<Icon icon={MicrophoneIcon} />}
+        isLoading={create.isPending}
+        onClick={() => {
+          create.mutate({ kind: 'notes' });
+        }}
+      />
+      <Text as="p" type="supporting" color="secondary">
+        Nhớ báo mọi người trước khi ghi. Tiếng được gửi tới Google để viết thành
+        chữ, app chỉ giữ chữ.
+      </Text>
+    </div>
+  );
+}
+
+/** One press from here to the room: all but the language can wait. */
+function NewTalk({ lastLanguage }: { readonly lastLanguage: MeetingLanguage }) {
   const headingId = useId();
   const [chosen, setChosen] = useState<MeetingLanguage>();
-  const [title, setTitle] = useState('');
   const [context, setContext] = useState('');
   const [terms, setTerms] = useState('');
   const language = chosen ?? lastLanguage;
-  const create = useMutation({
-    mutationFn: () =>
-      api.create({
-        kind,
-        title:
-          title.trim() ||
-          `${kind === 'interpret' ? 'Phiên dịch' : 'Họp với khách nói'} ${inSentence(meetingLanguage(language).name)}`,
-        language,
-        context: context.trim(),
-        terms: terms.trim(),
-      }),
-    onSuccess: async (id) => {
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
-      await navigate(`${MEETING_PAGES[kind].href}/${id}`);
-    },
-  });
+  const create = useNewMeeting();
 
   function submit(event: SyntheticEvent): void {
     event.preventDefault();
-    if (!create.isPending) create.mutate();
+    if (create.isPending) return;
+    create.mutate({
+      kind: 'interpret',
+      title: `Phiên dịch ${inSentence(meetingLanguage(language).name)}`,
+      language,
+      context: context.trim(),
+      terms: terms.trim(),
+    });
   }
 
   return (
     <section className="panel" aria-labelledby={headingId}>
       <form className="meeting-new" onSubmit={submit}>
         <Heading level={2} id={headingId}>
-          {kind === 'interpret' ? 'Phiên dịch mới' : 'Cuộc họp mới'}
+          Phiên dịch mới
         </Heading>
         <fieldset className="language-choice">
           <legend>Khách nói tiếng gì?</legend>
@@ -172,17 +206,6 @@ function NewMeeting({
             </label>
           ))}
         </fieldset>
-        {kind === 'notes' && (
-          <TextInput
-            label="Họp về việc gì? (không bắt buộc)"
-            placeholder="Ví dụ: Báo giá cho ABC Trading"
-            width="100%"
-            value={title}
-            onChange={(typed) => {
-              setTitle(typed.slice(0, MEETING_LIMITS.title));
-            }}
-          />
-        )}
         <details className="meeting-more">
           <summary>Thêm bối cảnh và tên riêng để dịch sát hơn</summary>
           <Stack gap={4}>
@@ -208,15 +231,9 @@ function NewMeeting({
             />
           </Stack>
         </details>
-        {create.isError && (
-          <Banner
-            status="error"
-            role="alert"
-            title="Chưa bắt đầu được. Hãy thử lại."
-          />
-        )}
+        {create.isError && CREATE_FAILED}
         <Button
-          label={kind === 'interpret' ? 'Bắt đầu phiên dịch' : 'Vào phòng họp'}
+          label="Bắt đầu phiên dịch"
           variant="primary"
           size="lg"
           type="submit"
@@ -254,18 +271,18 @@ const STEPS: Record<MeetingKind, readonly Step[]> = {
   notes: [
     {
       icon: PhoneOnTableIcon,
-      name: 'Đặt máy giữa bàn',
-      text: 'Xin phép khách bằng câu app viết sẵn.',
-    },
-    {
-      icon: InterpretIcon,
-      name: 'Họp như bình thường',
-      text: 'App ghi lời kèm bản dịch, không phát tiếng.',
+      name: 'Đặt máy trên bàn',
+      text: 'Bấm một nút là app nghe, tiếng Việt hay tiếng Anh đều được.',
     },
     {
       icon: NotebookIcon,
-      name: 'Nhận biên bản',
-      text: 'Việc cần làm, điều đã chốt và email gửi khách.',
+      name: 'Gạch vài chữ, hỏi khi cần',
+      text: 'Lỡ một đoạn? Hỏi AI “Tôi vừa lỡ gì?” ngay trong cuộc họp.',
+    },
+    {
+      icon: DoneIcon,
+      name: 'Bấm Xong',
+      text: 'AI viết đầy đủ quanh ghi chú của bạn, kèm việc cần làm.',
     },
   ],
 };
@@ -291,15 +308,17 @@ function HowItWorks({ kind }: { readonly kind: MeetingKind }) {
 function badgeOf({ kind, endedAt, minutesStatus, openTasks }: MeetingSummary) {
   const isTalk = kind === 'interpret';
   if (endedAt === null) {
-    return <Badge variant="info" label={isTalk ? 'Đang dịch' : 'Đang họp'} />;
+    return (
+      <Badge variant="info" label={isTalk ? 'Đang dịch' : 'Đang ghi dở'} />
+    );
   }
   // Nobody asked for the minutes of this talk, so none are missing.
   if (isTalk && minutesStatus === null) return null;
   if (minutesStatus === 'generating') {
-    return <Badge variant="info" label="Đang viết biên bản" />;
+    return <Badge variant="info" label="AI đang viết" />;
   }
   if (minutesStatus !== 'ready') {
-    return <Badge variant="warning" label="Chưa có biên bản" />;
+    return <Badge variant="warning" label="Chưa có Bản AI" />;
   }
   return openTasks === 0 ? null : (
     <Badge variant="warning" label={`Còn ${String(openTasks)} việc`} />
@@ -328,10 +347,15 @@ function PastMeetings({
             </time>
             <div className="grow meeting-row">
               <Link href={`${MEETING_PAGES[meeting.kind].href}/${meeting.id}`}>
-                {meeting.title}
+                {titleOf(meeting)}
               </Link>
               <Text as="p" type="supporting" color="secondary">
-                {`${timeFormat.format(new Date(meeting.createdAt))} · ${meetingLanguage(meeting.language).name}`}
+                {[
+                  timeOf(meeting.createdAt),
+                  ...(meeting.language === null
+                    ? []
+                    : [meetingLanguage(meeting.language).name]),
+                ].join(' · ')}
               </Text>
             </div>
             {badgeOf(meeting)}

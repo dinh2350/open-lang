@@ -176,6 +176,9 @@ export class Interpreter {
       const problem = await microphone;
       if (problem !== undefined) this.giveUp('no-microphone', problem);
       if (this.isStopped) return;
+      if (access.kind !== 'google') {
+        throw new Error('The backend opened no translation.');
+      }
       await this.connect(access);
       this.report('live');
     } catch (error) {

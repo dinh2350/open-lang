@@ -1,13 +1,6 @@
-import { z } from 'zod';
-import { HEARD_RATE, silentPcm, toBase64 } from './pcm';
+import { openLiveSocket } from './live-socket';
+import { silentPcm } from './pcm';
 import { isSameLanguage, StrayWords, type Verdict } from './stray-words';
-
-/** Gemini's Live API, for a session whose settings a token fixes. */
-const ENDPOINT =
-  'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
-
-/** A session that is not ready by then is not coming. */
-const READY_WITHIN_MS = 15_000;
 
 /**
  * The model hears about two seconds behind, and translates the last words only
@@ -15,33 +8,6 @@ const READY_WITHIN_MS = 15_000;
  * sign for the end of the audio does not.
  */
 const SILENCE_SECONDS = 3;
-
-const transcriptionSchema = z
-  .object({ text: z.string().default(''), languageCode: z.string().optional() })
-  .optional();
-
-/** The parts of a Live API message that the app reads. */
-const messageSchema = z.object({
-  setupComplete: z.unknown().optional(),
-  goAway: z.unknown().optional(),
-  serverContent: z
-    .object({
-      inputTranscription: transcriptionSchema,
-      outputTranscription: transcriptionSchema,
-      modelTurn: z
-        .object({
-          parts: z
-            .array(
-              z.object({
-                inlineData: z.object({ data: z.string() }).optional(),
-              }),
-            )
-            .default([]),
-        })
-        .optional(),
-    })
-    .optional(),
-});
 
 export interface TranslationEvents {
   /**
@@ -92,7 +58,7 @@ class EarlyWords {
  * Opens one session, which translates everything it hears into `target`. Its
  * stray words are dropped, with their voice.
  */
-export function openTranslation(
+export async function openTranslation(
   {
     token,
     model,
@@ -107,93 +73,48 @@ export function openTranslation(
   },
   events: TranslationEvents,
 ): Promise<TranslationSession> {
-  const socket = new WebSocket(
-    `${ENDPOINT}?access_token=${encodeURIComponent(token)}`,
-  );
-  // Blobs are read later, each in its own time; buffers keep their order.
-  socket.binaryType = 'arraybuffer';
-  const decoder = new TextDecoder();
-  let isOver = false;
   const stray = new StrayWords(target, customer);
   const early = new EarlyWords();
-
-  const end = () => {
-    isOver = true;
-    socket.close();
-  };
-  const sendInput = (realtimeInput: object) => {
-    if (!isOver && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ realtimeInput }));
-    }
-  };
-  const session: TranslationSession = {
-    send: (pcm) => {
-      sendInput({
-        audio: {
-          data: toBase64(pcm),
-          mimeType: `audio/pcm;rate=${String(HEARD_RATE)}`,
-        },
-      });
-    },
-    finish: () => {
-      session.send(silentPcm(SILENCE_SECONDS));
-    },
-    close: end,
-  };
-
   const verdictOf = (): Verdict => (events.isTurn() ? 'owed' : stray.verdict);
 
-  return new Promise((resolve, reject) => {
-    let isReady = false;
-    const lose = () => {
-      if (isOver) return;
-      clearTimeout(timer);
-      end();
-      if (isReady) events.onLost();
-      else reject(new Error('The translation session did not open.'));
-    };
-    const timer = setTimeout(lose, READY_WITHIN_MS);
-
-    socket.onopen = () => {
-      socket.send(JSON.stringify({ setup: { model: `models/${model}` } }));
-    };
-    socket.onclose = lose;
-    socket.onmessage = ({ data }: MessageEvent<string | ArrayBuffer>) => {
-      if (isOver) return;
-      const read = messageSchema.safeParse(
-        JSON.parse(typeof data === 'string' ? data : decoder.decode(data)),
-      );
-      // A message of a shape the app does not know says nothing it needs.
-      if (!read.success) return;
-      const message = read.data;
-      if (message.setupComplete !== undefined) {
-        clearTimeout(timer);
-        isReady = true;
-        resolve(session);
-      }
-      const content = message.serverContent;
-      const heard = content?.inputTranscription;
-      if (heard !== undefined) {
-        const language = stray.hear(heard.text, heard.languageCode);
-        if (heard.text !== '') {
-          events.onHeard(heard.text, language);
-          if (!isSameLanguage(language, target)) early.release();
+  const socket = await openLiveSocket(
+    { token, model },
+    {
+      onContent: ({ inputTranscription, outputTranscription, modelTurn }) => {
+        if (inputTranscription !== undefined) {
+          const { text, languageCode } = inputTranscription;
+          const language = stray.hear(text, languageCode);
+          if (text !== '') {
+            events.onHeard(text, language);
+            if (!isSameLanguage(language, target)) early.release();
+          }
         }
-      }
-      const translated = content?.outputTranscription?.text ?? '';
-      if (translated !== '') {
-        stray.judge(translated);
-        early.pass(verdictOf(), () => {
-          events.onTranslated(translated);
-        });
-      }
-      for (const { inlineData } of content?.modelTurn?.parts ?? []) {
-        if (inlineData === undefined) continue;
-        early.pass(verdictOf(), () => {
-          events.onVoice(inlineData.data);
-        });
-      }
-      if (message.goAway !== undefined) lose();
-    };
-  });
+        const translated = outputTranscription?.text ?? '';
+        if (translated !== '') {
+          stray.judge(translated);
+          early.pass(verdictOf(), () => {
+            events.onTranslated(translated);
+          });
+        }
+        for (const { inlineData } of modelTurn?.parts ?? []) {
+          if (inlineData === undefined) continue;
+          early.pass(verdictOf(), () => {
+            events.onVoice(inlineData.data);
+          });
+        }
+      },
+      onEnding: () => {
+        socket.close();
+        events.onLost();
+      },
+      onLost: events.onLost,
+    },
+  );
+  return {
+    send: socket.send,
+    finish: () => {
+      socket.send(silentPcm(SILENCE_SECONDS));
+    },
+    close: socket.close,
+  };
 }

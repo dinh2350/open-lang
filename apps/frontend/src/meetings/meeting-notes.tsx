@@ -8,26 +8,19 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { TextInput } from '@astryxdesign/core/TextInput';
+import { TextArea } from '@astryxdesign/core/TextArea';
 import {
   LESSON_GOAL_LIMIT,
   MEETING_LIMITS,
   type MeetingDetail,
   meetingLanguage,
+  type MeetingLine,
   type MeetingTask,
   type Minutes,
   type MinutesPoint,
 } from '@open-lang/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  createContext,
-  type ReactNode,
-  type SyntheticEvent,
-  useContext,
-  useId,
-  useState,
-} from 'react';
-import { flushSync } from 'react-dom';
+import { type ReactNode, useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/auth/auth-context';
 import {
@@ -37,45 +30,59 @@ import {
 import { MailIcon } from '@/icons';
 import { Page } from '@/layout/page';
 import { writeMyLesson } from '@/lessons/my-lessons-api';
+import { AskAi } from './ask-ai';
+import { CopyButton } from './copy-button';
 import { spokenSeconds } from './elapsed';
 import { inSentence } from './in-sentence';
-import { MEETING_PAGES } from './meeting-kinds';
-import { MeetingLines } from './meeting-lines';
+import { MEETING_PAGES, titleOf } from './meeting-kinds';
+import { MeetingLines, timeOf } from './meeting-lines';
+import { MinutesEditor } from './minutes-editor';
 import { minutesText } from './minutes-text';
+import { START_LISTENING } from './start-listening';
 import { useMeetingsApi } from './use-meetings-api';
-import './meeting-views.css';
+import { useOwnNotes } from './use-own-notes';
+import { Views } from './views';
 import './meeting-notes.css';
 
-type View = 'minutes' | 'said';
+type View = 'own' | 'minutes' | 'said';
 
-/** Brings what was said into view, before a link to a line of it is followed. */
-const ShowSaid = createContext<() => void>(() => undefined);
+/** What one wants to know after a Meeting. */
+const SUGGESTIONS = [
+  'Tôi cần làm gì?',
+  'Viết tin nhắn tóm tắt cho sếp',
+  'Lần sau cần chuẩn bị gì?',
+];
 
 /**
- * What came of a Meeting. A wide window shows the minutes beside what was
- * said; a phone shows one of them at a time.
+ * What came of a Meeting, one view at a time: what the Member wrote, the same
+ * completed by the AI, and what was said.
  */
 export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
-  const { minutes, notes, lines, language } = meeting;
-  const { code, name } = meetingLanguage(language);
+  const { minutes, lines, language } = meeting;
+  const isTalk = meeting.kind === 'interpret';
   // Nobody asked for minutes of an interpreted talk yet.
-  const isTalkOnly =
-    meeting.kind === 'interpret' && meeting.minutesStatus === null;
+  const isTalkOnly = isTalk && meeting.minutesStatus === null;
   const [view, setView] = useState<View>(isTalkOnly ? 'said' : 'minutes');
-  const showSaid = () => {
-    // Shown before the browser follows the link, or it has nowhere to go.
-    flushSync(() => {
-      setView('said');
-    });
-  };
+  const [isEditing, setIsEditing] = useState(false);
+  const own = useOwnNotes(meeting);
+  const views = [
+    ...(isTalk ? [] : [{ id: 'own', label: 'Của tôi' } as const]),
+    ...(isTalkOnly ? [] : [{ id: 'minutes', label: 'Bản AI' } as const]),
+    ...(lines.length === 0
+      ? []
+      : [{ id: 'said', label: 'Lời đã nói' } as const]),
+  ];
   return (
     <Page
-      title={meeting.title}
+      title={titleOf(meeting)}
       back={MEETING_PAGES[meeting.kind]}
+      width="narrow"
       intro={[
         formatDate(meeting.createdAt),
         ...(lines.length > 0 ? [formatDuration(spokenSeconds(lines))] : []),
-        `Khách nói ${inSentence(name)}`,
+        ...(language === null
+          ? []
+          : [`Khách nói ${inSentence(meetingLanguage(language).name)}`]),
       ].join(' · ')}
     >
       {isTalkOnly && (
@@ -86,67 +93,72 @@ export function MeetingNotes({ meeting }: { readonly meeting: MeetingDetail }) {
           }}
         />
       )}
-      {lines.length > 0 && (
-        <div className="meeting-views" role="group" aria-label="Xem phần nào">
-          <ViewButton
-            label={isTalkOnly ? 'Hỏi lại' : 'Biên bản'}
-            isShown={view === 'minutes'}
-            onShow={() => {
-              setView('minutes');
-            }}
-          />
-          <ViewButton
-            label={`Lời đã nói (${String(lines.length)})`}
-            isShown={view === 'said'}
-            onShow={() => {
-              setView('said');
-            }}
-          />
-        </div>
+      {views.length > 1 && !isEditing && (
+        <Views views={views} shown={view} onShow={setView} />
       )}
-      <div className="meeting-result" data-view={view}>
-        <div className="meeting-minutes">
-          <ShowSaid value={showSaid}>
-            {minutes !== null && (
-              <MinutesParts meeting={meeting} minutes={minutes} />
-            )}
-            {minutes === null && !isTalkOnly && (
-              <MinutesMissing meeting={meeting} />
-            )}
-          </ShowSaid>
-          {notes.trim() !== '' && (
-            <Part title="Ghi chú của bạn" isPanel>
-              <p className="meeting-own-notes">{notes}</p>
-            </Part>
+      {view === 'own' && <OwnNotes own={own} />}
+      {view === 'minutes' && minutes === null && (
+        <MinutesMissing meeting={meeting} />
+      )}
+      {view === 'minutes' &&
+        minutes !== null &&
+        (isEditing ? (
+          <MinutesEditor
+            meeting={meeting}
+            minutes={minutes}
+            onDone={() => {
+              setIsEditing(false);
+            }}
+          />
+        ) : (
+          <MinutesParts
+            meeting={meeting}
+            minutes={minutes}
+            onEdit={() => {
+              setIsEditing(true);
+            }}
+            onBeforeRewrite={own.save}
+          />
+        ))}
+      {view === 'said' && <MeetingLines lines={lines} language={language} />}
+      {!isEditing && (
+        <>
+          <MoreActions meeting={meeting} onBeforeResume={own.save} />
+          {lines.length > 0 && (
+            <div className="ask-dock">
+              <AskAi meetingId={meeting.id} suggestions={SUGGESTIONS} />
+            </div>
           )}
-          {lines.length > 0 && <Ask meetingId={meeting.id} />}
-          <DeleteMeeting meeting={meeting} />
-        </div>
-        {lines.length > 0 && (
-          <div className="meeting-said">
-            <Part title="Toàn bộ lời đã nói">
-              <MeetingLines lines={lines} language={code} />
-            </Part>
-          </div>
-        )}
-      </div>
+        </>
+      )}
     </Page>
   );
 }
 
-function ViewButton({
-  label,
-  isShown,
-  onShow,
-}: {
-  readonly label: string;
-  readonly isShown: boolean;
-  readonly onShow: () => void;
-}) {
+/** What the Member wrote, which they may still add to. */
+function OwnNotes({ own }: { readonly own: ReturnType<typeof useOwnNotes> }) {
   return (
-    <button type="button" aria-pressed={isShown} onClick={onShow}>
-      {label}
-    </button>
+    <Stack gap={2}>
+      <TextArea
+        label="Ghi chú của bạn"
+        description="Sửa xong, bấm Viết lại ở Bản AI để AI viết theo ghi chú mới."
+        width="100%"
+        rows={10}
+        value={own.notes}
+        onChange={(typed) => {
+          own.change({ notes: typed.slice(0, MEETING_LIMITS.notes) });
+        }}
+        onBlur={() => {
+          own.saveSoon();
+        }}
+      />
+      {own.hasSaveFailed && (
+        <Banner
+          status="warning"
+          title="Chưa lưu được ghi chú. Sửa thêm một chữ để app thử lại."
+        />
+      )}
+    </Stack>
   );
 }
 
@@ -184,11 +196,14 @@ function Part({
 }
 
 /** Has the minutes of a Meeting written. */
-function useWriteMinutes(id: string) {
+function useWriteMinutes(id: string, onBefore?: () => Promise<void>) {
   const { api, keyOf } = useMeetingsApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.writeMinutes(id),
+    mutationFn: async () => {
+      await onBefore?.();
+      await api.writeMinutes(id);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: keyOf(id) }),
   });
 }
@@ -235,7 +250,9 @@ function MinutesMissing({ meeting }: { readonly meeting: MeetingDetail }) {
       <div role="status">
         <HStack gap={3} align="center">
           <Spinner size="sm" />
-          <Text as="p">Đang viết biên bản, thường mất chưa đến một phút…</Text>
+          <Text as="p">
+            AI đang viết đầy đủ ghi chú, thường mất chưa đến một phút…
+          </Text>
         </HStack>
         <div className="meeting-writing" aria-hidden>
           <span />
@@ -250,11 +267,11 @@ function MinutesMissing({ meeting }: { readonly meeting: MeetingDetail }) {
       <Banner
         status="error"
         role="alert"
-        title="Chưa viết được biên bản. Lời đã nói vẫn còn đủ ở dưới."
+        title="AI chưa viết được. Ghi chú và lời đã nói vẫn còn đủ."
       />
       <HStack>
         <Button
-          label="Viết lại biên bản"
+          label="Cho AI viết lại"
           variant="primary"
           isLoading={again.isPending}
           onClick={() => {
@@ -266,48 +283,59 @@ function MinutesMissing({ meeting }: { readonly meeting: MeetingDetail }) {
   );
 }
 
+/** The Member's notes as the AI completed them, to read as one document. */
 function MinutesParts({
   meeting,
   minutes,
+  onEdit,
+  onBeforeRewrite,
 }: {
   readonly meeting: MeetingDetail;
   readonly minutes: Minutes;
+  readonly onEdit: () => void;
+  /** Saves what the AI is to read. */
+  readonly onBeforeRewrite: () => Promise<void>;
 }) {
-  const { summary, tasks, decisions, keyPoints, openQuestions, email } =
-    minutes;
+  const { summary, sections, tasks, email } = minutes;
   if (summary === '') {
     return (
       <Banner
         status="info"
-        title="Cuộc họp này chưa có lời nào nên không có biên bản."
+        title="Cuộc họp này chưa có lời nào và chưa có ghi chú nào."
       />
     );
   }
+  const hasMine = sections.some(({ points }) =>
+    points.some(({ isMine }) => isMine),
+  );
   return (
     <>
-      <Part title="Tóm tắt">
-        <p className="meeting-summary">{summary}</p>
-        <HStack gap={2} wrap="wrap">
-          <CopyButton label="Chép biên bản" text={minutesText(meeting)} />
-          {meeting.language === 'en' && (
-            <LessonFromMeeting title={meeting.title} summary={summary} />
-          )}
-        </HStack>
-      </Part>
-      <Tasks meeting={meeting} tasks={tasks} />
-      <div className="panel meeting-points">
-        <Points
-          title="Đã quyết định"
-          kind="decided"
-          points={decisions}
-          nothing="Chưa chốt điều gì."
-        />
-        <Points title="Còn bỏ ngỏ" kind="open" points={openQuestions} />
-        <Points title="Ý chính" kind="point" points={keyPoints} />
+      <div className="minutes-tools">
+        <Button label="Sửa" variant="secondary" onClick={onEdit} />
+        <CopyButton label="Chép" text={minutesText(meeting)} />
+        <Rewrite meeting={meeting} onBeforeRewrite={onBeforeRewrite} />
       </div>
+      <article className="minutes">
+        <p className="minutes-summary">{summary}</p>
+        {sections.map(({ heading, points }) => (
+          <Section
+            key={heading}
+            heading={heading}
+            points={points}
+            lines={meeting.lines}
+          />
+        ))}
+        {hasMine && (
+          <p className="minutes-legend">
+            <strong>Chữ đậm</strong> là của bạn, chữ xám là AI thêm từ lời đã
+            nói.
+          </p>
+        )}
+      </article>
+      <Tasks meeting={meeting} tasks={tasks} />
       {email !== null && (
-        <Part title="Email gửi khách" isPanel>
-          <div lang={meeting.language} className="meeting-email">
+        <Part title="Email gửi đi" isPanel>
+          <div lang={meeting.language ?? undefined} className="meeting-email">
             <strong>{email.subject}</strong>
             <p>{email.body}</p>
           </div>
@@ -327,66 +355,123 @@ function MinutesParts({
         </Part>
       )}
       <Text as="p" type="supporting" color="secondary">
-        Biên bản do AI viết từ lời máy nghe được. Hãy đối chiếu con số, tên và
-        hạn chót trước khi gửi đi.
+        AI viết từ lời máy nghe được. Hãy đối chiếu con số, tên và hạn chót
+        trước khi gửi đi.
       </Text>
     </>
   );
 }
 
-/** Where in the Meeting a point comes from. */
-function Source({ point }: { readonly point: MinutesPoint }) {
-  const showSaid = useContext(ShowSaid);
-  if (point.lineId === null) return null;
-  return (
-    <a
-      className="meeting-source"
-      href={`#line-${point.lineId}`}
-      aria-label={`Xem câu gốc của: ${point.text}`}
-      onClick={showSaid}
-    >
-      Xem câu gốc
-    </a>
-  );
-}
-
-function Points({
-  title,
-  kind,
+function Section({
+  heading,
   points,
-  nothing,
+  lines,
 }: {
-  readonly title: string;
-  /** Which mark its points get. */
-  readonly kind: 'decided' | 'open' | 'point';
+  readonly heading: string;
   readonly points: readonly MinutesPoint[];
-  /** What to say when there are none; without it the part is left out. */
-  readonly nothing?: string;
+  readonly lines: readonly MeetingLine[];
 }) {
-  if (points.length === 0) {
-    return nothing === undefined ? null : (
-      <Part title={title}>
-        <Text as="p" color="secondary">
-          {nothing}
-        </Text>
-      </Part>
-    );
-  }
+  const headingId = useId();
   return (
-    <Part title={title}>
-      <ul data-kind={kind}>
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId}>{heading}</h2>
+      <ul>
         {points.map((point) => (
-          <li key={point.text}>
-            {point.text} <Source point={point} />
+          <li key={point.text} data-mine={point.isMine}>
+            <span className="minutes-point">{point.text}</span>
+            <Source point={point} lines={lines} />
           </li>
         ))}
       </ul>
-    </Part>
+    </section>
+  );
+}
+
+/** What was said that a point comes from, a press away. */
+function Source({
+  point,
+  lines,
+}: {
+  readonly point: MinutesPoint;
+  readonly lines: readonly MeetingLine[];
+}) {
+  const [isShown, setIsShown] = useState(false);
+  const sources = lines.filter(({ id }) => point.lineIds.includes(id));
+  if (sources.length === 0) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="source-button"
+        aria-expanded={isShown}
+        aria-label={`Câu gốc của: ${point.text}`}
+        onClick={() => {
+          setIsShown(!isShown);
+        }}
+      >
+        Câu gốc
+      </button>
+      {isShown && (
+        <blockquote className="source">
+          {sources.map(({ id, original, startedAt }) => (
+            <p key={id}>
+              <time dateTime={startedAt}>{timeOf(startedAt)}</time> {original}
+            </p>
+          ))}
+        </blockquote>
+      )}
+    </>
+  );
+}
+
+/** Has the AI write its version anew, over the one that is there. */
+function Rewrite({
+  meeting,
+  onBeforeRewrite,
+}: {
+  readonly meeting: MeetingDetail;
+  readonly onBeforeRewrite: () => Promise<void>;
+}) {
+  const write = useWriteMinutes(meeting.id, onBeforeRewrite);
+  const [isAsking, setIsAsking] = useState(false);
+  return (
+    <>
+      <Button
+        label="Viết lại"
+        variant="secondary"
+        isLoading={write.isPending}
+        onClick={() => {
+          setIsAsking(true);
+        }}
+      />
+      {write.isError && (
+        <Text as="p" role="alert">
+          Chưa viết lại được. Hãy thử lại.
+        </Text>
+      )}
+      <AlertDialog
+        isOpen={isAsking}
+        onOpenChange={setIsAsking}
+        title="Viết lại Bản AI?"
+        description="AI đọc lại lời đã nói và ghi chú của bạn rồi viết bản mới. Những chỗ bạn đã sửa trong Bản AI sẽ mất."
+        cancelLabel="Giữ bản này"
+        actionLabel="Viết lại từ đầu"
+        actionVariant="primary"
+        onAction={() => {
+          setIsAsking(false);
+          write.mutate();
+        }}
+      />
+    </>
   );
 }
 
 /** How the minutes name the Member. */
 const MEMBER = 'Bạn';
+
+/** The side of an interpreted talk someone is on, if the minutes say. */
+const sideOf = (owner: string | null) =>
+  ({ [MEMBER]: 'me', Khách: 'them' })[owner ?? ''];
 
 /** Who does a task and by when, in the color of their side of the table. */
 function Duty({ task: { owner, due } }: { readonly task: MeetingTask }) {
@@ -394,7 +479,7 @@ function Duty({ task: { owner, due } }: { readonly task: MeetingTask }) {
     <>
       <span
         className="meeting-owner"
-        data-side={owner === MEMBER ? 'me' : 'them'}
+        data-side={sideOf(owner)}
         data-nobody={owner === null}
       >
         {owner ?? 'Chưa rõ ai làm'}
@@ -465,7 +550,7 @@ function Tasks({
             />
             <div className="meeting-duty">
               <Duty task={task} />
-              <Source point={task} />
+              <Source point={task} lines={meeting.lines} />
             </div>
           </li>
         ))}
@@ -478,31 +563,6 @@ function Tasks({
         />
       )}
     </Part>
-  );
-}
-
-/** Copies the text, and says whether it did. */
-function CopyButton({
-  label,
-  text,
-}: {
-  readonly label: string;
-  readonly text: string;
-}) {
-  const copy = useMutation({
-    mutationFn: () => navigator.clipboard.writeText(text),
-  });
-  let said = label;
-  if (copy.isSuccess) said = 'Đã chép';
-  if (copy.isError) said = 'Không chép được';
-  return (
-    <Button
-      label={said}
-      variant="secondary"
-      onClick={() => {
-        copy.mutate();
-      }}
-    />
   );
 }
 
@@ -519,7 +579,7 @@ function LessonFromMeeting({
     mutationFn: () =>
       writeMyLesson(
         authorizedFetch,
-        `Họp với khách: ${title}. ${summary}`.slice(0, LESSON_GOAL_LIMIT),
+        `Cuộc họp: ${title}. ${summary}`.slice(0, LESSON_GOAL_LIMIT),
       ),
   });
   if (write.isSuccess) {
@@ -534,7 +594,7 @@ function LessonFromMeeting({
   return (
     <>
       <Button
-        label="Soạn bài tiếng Anh từ cuộc họp"
+        label="Soạn bài tiếng Anh"
         variant="secondary"
         isLoading={write.isPending}
         onClick={() => {
@@ -550,78 +610,86 @@ function LessonFromMeeting({
   );
 }
 
-/** What one wants to know after a Meeting, a press away. */
-const SUGGESTIONS = [
-  'Tôi đã hứa những gì?',
-  'Khách lo điều gì nhất?',
-  'Lần sau cần chuẩn bị gì?',
-];
-
-function Ask({ meetingId }: { readonly meetingId: string }) {
-  const { api } = useMeetingsApi();
-  const [question, setQuestion] = useState('');
-  const ask = useMutation({
-    mutationFn: (asked: string) => api.ask(meetingId, asked),
-  });
-  function submit(event: SyntheticEvent): void {
-    event.preventDefault();
-    const asked = question.trim();
-    if (asked !== '' && !ask.isPending) ask.mutate(asked);
-  }
+/** What else one can do with a Meeting that ended. */
+function MoreActions({
+  meeting,
+  onBeforeResume,
+}: {
+  readonly meeting: MeetingDetail;
+  readonly onBeforeResume: () => Promise<void>;
+}) {
+  const { minutes, language } = meeting;
   return (
-    <Part title="Hỏi về cuộc họp" isPanel>
-      <div className="meeting-suggestions">
-        {SUGGESTIONS.map((suggestion) => (
-          <button
-            key={suggestion}
-            type="button"
-            disabled={ask.isPending}
-            onClick={() => {
-              ask.mutate(suggestion);
-            }}
-          >
-            {suggestion}
-          </button>
-        ))}
-      </div>
-      <form onSubmit={submit}>
-        <HStack gap={2} align="end">
-          <div className="grow">
-            <TextInput
-              label="Câu hỏi"
-              placeholder="Ví dụ: Khách muốn giao hàng khi nào?"
-              width="100%"
-              value={question}
-              onChange={(typed) => {
-                setQuestion(typed.slice(0, MEETING_LIMITS.question));
-              }}
-            />
-          </div>
-          <Button
-            label="Hỏi"
-            variant="primary"
-            className="fit"
-            type="submit"
-            isLoading={ask.isPending}
-          />
-        </HStack>
-      </form>
-      <div role="status">
-        {ask.data !== undefined && (
-          <div className="meeting-answer">
-            <strong>{ask.variables}</strong>
-            <p>{ask.data}</p>
-          </div>
-        )}
-      </div>
-      {ask.isError && (
-        <Banner
-          status="error"
-          role="alert"
-          title="Chưa trả lời được. Hãy hỏi lại."
-        />
+    <HStack gap={2} align="center" wrap="wrap">
+      {meeting.kind === 'notes' && (
+        <Resume meeting={meeting} onBeforeResume={onBeforeResume} />
       )}
-    </Part>
+      {(language === null || language === 'en') &&
+        minutes !== null &&
+        minutes.summary !== '' && (
+          <LessonFromMeeting
+            title={titleOf(meeting)}
+            summary={minutes.summary}
+          />
+        )}
+      <DeleteMeeting meeting={meeting} />
+    </HStack>
+  );
+}
+
+/** Goes back into the room, for a Meeting that was not over after all. */
+function Resume({
+  meeting,
+  onBeforeResume,
+}: {
+  readonly meeting: MeetingDetail;
+  readonly onBeforeResume: () => Promise<void>;
+}) {
+  const { api, keyOf } = useMeetingsApi();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [isAsking, setIsAsking] = useState(false);
+  const resume = useMutation({
+    mutationFn: async () => {
+      await onBeforeResume();
+      await api.resume(meeting.id);
+    },
+    onSuccess: async () => {
+      // Before the room shows, which then starts to listen.
+      await navigate('.', { replace: true, state: START_LISTENING });
+      await queryClient.invalidateQueries({ queryKey: keyOf(meeting.id) });
+    },
+  });
+  return (
+    <>
+      <Button
+        label="Ghi tiếp"
+        variant="secondary"
+        isLoading={resume.isPending}
+        onClick={() => {
+          if (meeting.minutes?.summary) setIsAsking(true);
+          else resume.mutate();
+        }}
+      />
+      {resume.isError && (
+        <Text as="p" role="alert">
+          Chưa ghi tiếp được. Hãy thử lại.
+        </Text>
+      )}
+      <AlertDialog
+        isOpen={isAsking}
+        onOpenChange={setIsAsking}
+        title="Ghi tiếp cuộc họp này?"
+        description="Mic mở lại ngay. Khi bạn bấm Xong, AI viết lại toàn bộ, nên những chỗ bạn đã sửa trong Bản AI sẽ mất."
+        cancelLabel="Thôi"
+        actionLabel="Mở mic và ghi tiếp"
+        actionVariant="primary"
+        onAction={() => {
+          setIsAsking(false);
+          resume.mutate();
+        }}
+      />
+    </>
   );
 }
 
@@ -659,7 +727,7 @@ function DeleteMeeting({ meeting }: { readonly meeting: MeetingDetail }) {
         isOpen={isAsking}
         onOpenChange={setIsAsking}
         title="Xoá cuộc họp này?"
-        description="Lời đã nói, ghi chú và biên bản sẽ mất hẳn."
+        description="Lời đã nói, ghi chú và Bản AI sẽ mất hẳn."
         cancelLabel="Giữ lại"
         actionLabel="Xoá hẳn"
         isActionLoading={remove.isPending}

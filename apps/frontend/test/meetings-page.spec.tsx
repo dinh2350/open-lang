@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
+import { browserHasAudio } from './fake-audio';
 import { backendHasMeeting, MEETING_ID, meetingOf } from './meetings-backend';
 
 function openMeetings(path = '/interpret'): void {
@@ -36,6 +37,34 @@ describe('Phiên dịch page', () => {
         terms: '',
       },
     ]);
+  });
+
+  it('takes what is filled in, and starts with the language of the last talk', async () => {
+    const server = backendHasMeeting({
+      meeting: meetingOf({ kind: 'interpret', language: 'ko' }),
+    });
+    openMeetings();
+    await screen.findByRole('link', { name: 'Báo giá' });
+    expect(screen.getByRole('radio', { name: 'Tiếng Hàn' })).toBeChecked();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Tiếng Nhật' }));
+    await userEvent.type(screen.getByLabelText(/^Bối cảnh/), 'Khách Nhật');
+    await userEvent.type(screen.getByLabelText(/^Tên riêng/), 'Linh{Enter}');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Bắt đầu phiên dịch' }),
+    );
+
+    await waitFor(() => {
+      expect(server.state.created).toEqual([
+        {
+          kind: 'interpret',
+          title: 'Phiên dịch tiếng Nhật',
+          language: 'ja',
+          context: 'Khách Nhật',
+          terms: 'Linh',
+        },
+      ]);
+    });
   });
 
   it('stands beside Ghi chép in the menu, and lists only its own kind', async () => {
@@ -85,57 +114,28 @@ describe('Phiên dịch page', () => {
 });
 
 describe('Ghi chép page', () => {
-  it('prepares a Meeting and opens its room', async () => {
+  it('starts to listen with one press, and not again on a reload', async () => {
+    browserHasAudio();
     const server = backendHasMeeting();
     openMeetings('/meetings');
-    const enter = await screen.findByRole('button', { name: 'Vào phòng họp' });
-    await userEvent.click(screen.getByRole('radio', { name: 'Tiếng Nhật' }));
-    await userEvent.type(screen.getByLabelText(/^Họp về việc gì/), 'Báo giá');
-    await userEvent.type(screen.getByLabelText(/^Bối cảnh/), 'Khách Mỹ');
-    await userEvent.type(screen.getByLabelText(/^Tên riêng/), 'Linh');
-    await userEvent.click(enter);
-
-    expect(
-      await screen.findByRole('heading', { name: 'Xin phép khách trước' }),
-    ).toBeVisible();
-    expect(server.state.created).toEqual([
-      {
-        kind: 'notes',
-        title: 'Báo giá',
-        language: 'ja',
-        context: 'Khách Mỹ',
-        terms: 'Linh',
-      },
-    ]);
-  });
-
-  it('opens a room with one press, named after the customer', async () => {
-    const server = backendHasMeeting();
-    openMeetings('/meetings');
-
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Vào phòng họp' }),
+      await screen.findByRole('button', { name: 'Bắt đầu ghi' }),
     );
 
-    await screen.findByRole('heading', { name: 'Xin phép khách trước' });
-    expect(server.state.created).toEqual([
-      {
-        kind: 'notes',
-        title: 'Họp với khách nói tiếng Anh',
-        language: 'en',
-        context: '',
-        terms: '',
-      },
-    ]);
+    expect(await screen.findByText('Đang nghe')).toBeVisible();
+    expect(server.state.created).toEqual([{ kind: 'notes' }]);
+    expect(
+      server.calls.filter((call) => call === 'POST /interpreter'),
+    ).toHaveLength(1);
   });
 
-  it('starts with the language of the last Meeting', async () => {
-    backendHasMeeting({ meeting: meetingOf({ language: 'ko' }) });
+  it('calls a Meeting without a name by what it is', async () => {
+    backendHasMeeting({ meeting: meetingOf({ title: '' }) });
     openMeetings('/meetings');
 
-    await screen.findByRole('link', { name: 'Báo giá' });
-
-    expect(screen.getByRole('radio', { name: 'Tiếng Hàn' })).toBeChecked();
+    expect(
+      await screen.findByRole('link', { name: 'Cuộc họp chưa đặt tên' }),
+    ).toBeVisible();
   });
 
   it('shows how it works until there is a Meeting', async () => {
@@ -147,28 +147,28 @@ describe('Ghi chép page', () => {
     ).toBeVisible();
   });
 
-  it('keeps what was typed when the Meeting cannot be made', async () => {
+  it('says when the Meeting cannot be made', async () => {
     backendHasMeeting().broken.add('POST /');
     openMeetings('/meetings');
-    const title = await screen.findByLabelText(/^Họp về việc gì/);
 
-    await userEvent.type(title, 'Báo giá{Enter}');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Bắt đầu ghi' }),
+    );
 
     expect(
       await screen.findByText('Chưa bắt đầu được. Hãy thử lại.'),
     ).toBeVisible();
-    expect(title).toHaveValue('Báo giá');
   });
 
   it.each([
-    [{}, 'Đang họp'],
+    [{}, 'Đang ghi dở'],
     [
       { endedAt: '2027-01-01T03:00:00.000Z', minutesStatus: 'generating' },
-      'Đang viết biên bản',
+      'AI đang viết',
     ],
     [
       { endedAt: '2027-01-01T03:00:00.000Z', minutesStatus: 'failed' },
-      'Chưa có biên bản',
+      'Chưa có Bản AI',
     ],
     [
       {
@@ -200,10 +200,10 @@ describe('Ghi chép page', () => {
     openMeetings('/meetings');
 
     expect(
-      await screen.findByText('Phiên dịch chưa được bật trên máy chủ này.'),
+      await screen.findByText('Tính năng này chưa được bật trên máy chủ này.'),
     ).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Vào phòng họp' }),
+      screen.queryByRole('button', { name: 'Bắt đầu ghi' }),
     ).not.toBeInTheDocument();
   });
 

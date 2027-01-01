@@ -1,6 +1,5 @@
 import {
   askMeetingResponseSchema,
-  type CreateMeetingRequest,
   type InterpreterAccess,
   interpreterAccessSchema,
   type MeetingDetail,
@@ -8,14 +7,20 @@ import {
   type MeetingLine,
   type MeetingList,
   meetingListSchema,
+  type MeetingSummary,
   type SaveLinesRequest,
-  type SaveNotesRequest,
+  type SaveMinutesRequest,
   type TickTaskRequest,
+  type UpdateMeetingRequest,
 } from '@open-lang/shared';
 import { z } from 'zod';
 import type { AuthorizedFetch } from '@/auth/auth-context';
 
 const PATH = '/api/meetings';
+
+/** What is known of a Meeting before it starts; only its kind must be. */
+export type NewMeeting = Pick<MeetingSummary, 'kind'> &
+  Partial<Pick<MeetingDetail, 'title' | 'language' | 'context' | 'terms'>>;
 
 /** The backend has no such Meeting for the signed-in User. */
 export class MeetingNotFoundError extends Error {
@@ -53,7 +58,7 @@ export function meetingsApi(authorizedFetch: AuthorizedFetch) {
       return meetingListSchema.parse(await (await call('GET', PATH)).json());
     },
     /** Prepares a Meeting and gives its id. */
-    async create(request: CreateMeetingRequest): Promise<string> {
+    async create(request: NewMeeting): Promise<string> {
       const response = await call('POST', PATH, request);
       return z.object({ id: z.string() }).parse(await response.json()).id;
     },
@@ -73,8 +78,7 @@ export function meetingsApi(authorizedFetch: AuthorizedFetch) {
       const body: SaveLinesRequest = { lines };
       await call('PUT', `${pathOf(id)}/lines`, body);
     },
-    async saveNotes(id: string, notes: string): Promise<void> {
-      const body: SaveNotesRequest = { notes };
+    async update(id: string, body: UpdateMeetingRequest): Promise<void> {
       await call('PATCH', pathOf(id), body);
     },
     async end(id: string): Promise<void> {
@@ -82,6 +86,13 @@ export function meetingsApi(authorizedFetch: AuthorizedFetch) {
     },
     async writeMinutes(id: string): Promise<void> {
       await call('POST', `${pathOf(id)}/minutes`);
+    },
+    async saveMinutes(id: string, body: SaveMinutesRequest): Promise<void> {
+      await call('PUT', `${pathOf(id)}/minutes`, body);
+    },
+    /** Goes on with a Meeting that ended. */
+    async resume(id: string): Promise<void> {
+      await call('POST', `${pathOf(id)}/resume`);
     },
     async tickTask(id: string, taskId: string, done: boolean): Promise<void> {
       const body: TickTaskRequest = { done };

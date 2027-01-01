@@ -86,6 +86,11 @@ describe('/api/meetings', () => {
     return meetingDetailSchema.parse(response.body);
   };
 
+  /** Prepares a Meeting as one press does: nothing is known of it yet. */
+  const startNotes = async (): Promise<string> =>
+    ((await call(ada, 'post', '', { kind: 'notes' })).body as MeetingSummary)
+      .id;
+
   const save = (id: string, lines: MeetingLine[]) =>
     call(ada, 'put', `/${id}/lines`, { lines });
 
@@ -115,13 +120,21 @@ describe('/api/meetings', () => {
     expect(meetings[0]).toMatchObject({ endedAt: null, minutesStatus: null });
   });
 
-  it('takes a Meeting of no kind for one to take notes of', async () => {
-    const response = await call(ada, 'post', '', {
-      title: 'Cũ',
-      language: 'en',
-    });
+  it('prepares a Meeting to take notes of with nothing known about it', async () => {
+    const response = await call(ada, 'post', '', {});
 
-    expect(response.body).toMatchObject({ kind: 'notes' });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({
+      kind: 'notes',
+      title: '',
+      language: null,
+    });
+  });
+
+  it('needs the language of the customer to interpret', async () => {
+    const response = await call(ada, 'post', '', { kind: 'interpret' });
+
+    expect(response.status).toBe(400);
   });
 
   it('ends an interpreted talk without minutes, and writes them when asked', async () => {
@@ -151,7 +164,7 @@ describe('/api/meetings', () => {
 
   it('opens the interpreter with what was prepared', async () => {
     const access = vi.spyOn(interpreter, 'access');
-    const id = await prepare();
+    const id = await prepare('Phiên dịch', 'interpret');
 
     const response = await call(ada, 'post', `/${id}/interpreter`);
 
@@ -166,11 +179,29 @@ describe('/api/meetings', () => {
     });
   });
 
+  it('only listens to a Meeting to take notes of', async () => {
+    const access = vi.spyOn(interpreter, 'access');
+    const listen = vi.spyOn(interpreter, 'listen');
+
+    await call(ada, 'post', `/${await startNotes()}/interpreter`);
+
+    expect(listen).toHaveBeenCalledOnce();
+    expect(access).not.toHaveBeenCalled();
+  });
+
   it('says 502 when the interpreter cannot be opened', async () => {
     vi.spyOn(interpreter, 'access').mockRejectedValue(new Error('down'));
-    const id = await prepare();
+    const id = await prepare('Phiên dịch', 'interpret');
 
     expect((await call(ada, 'post', `/${id}/interpreter`)).status).toBe(502);
+  });
+
+  it('keeps a line of which nobody knows who said it', async () => {
+    const id = await startNotes();
+    const line = lineOf({ speaker: null, translated: '' });
+    await save(id, [line]);
+
+    expect((await read(id)).lines).toEqual([line]);
   });
 
   it('keeps the lines in the order they were said, each over its earlier self', async () => {
@@ -208,13 +239,112 @@ describe('/api/meetings', () => {
 
     expect(meeting.endedAt).not.toBeNull();
     expect(meeting.minutesStatus).toBe('ready');
-    expect(meeting.minutes?.decisions).toEqual([
-      { text: 'Quyết định thử nghiệm.', lineId: line.id },
+    expect(meeting.minutes?.sections[0]?.points).toEqual([
+      { text: 'Khách chê giá cao', isMine: true, lineIds: [line.id] },
+      { text: 'Khách muốn giảm 10%', isMine: false, lineIds: [line.id] },
     ]);
     expect(write).toHaveBeenCalledOnce();
     expect(write.mock.calls[0]?.[0]).toMatchObject({
       title: 'Báo giá',
       notes: 'hỏi giá',
+    });
+  });
+
+  it('names the Meeting after what was said, unless the User did', async () => {
+    const unnamed = await startNotes();
+    const named = await startNotes();
+    await call(ada, 'patch', `/${named}`, { title: ' Giá tháng 3 ' });
+    for (const id of [unnamed, named]) {
+      await save(id, [lineOf()]);
+      await end(id);
+    }
+
+    expect((await read(unnamed)).title).toBe('Cuộc họp thử nghiệm');
+    expect((await read(named)).title).toBe('Giá tháng 3');
+  });
+
+  it('goes on after the end, and writes the minutes anew', async () => {
+    const write = vi.spyOn(writer, 'write');
+    const id = await startNotes();
+    await save(id, [lineOf()]);
+    await end(id);
+    await call(ada, 'patch', `/${id}/tasks/task-1`, { done: true });
+
+    expect((await call(ada, 'post', `/${id}/resume`)).status).toBe(204);
+    expect(await read(id)).toMatchObject({
+      endedAt: null,
+      minutesStatus: null,
+      minutes: null,
+    });
+    await save(id, [lineOf()]);
+    await end(id);
+
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write.mock.calls[1]?.[0].lines).toHaveLength(2);
+    expect((await read(id)).doneTasks).toEqual([]);
+  });
+
+  it('keeps the minutes as the User edited them', async () => {
+    const id = await startNotes();
+    expect(
+      (await call(ada, 'put', `/${id}/minutes`, { sections: [], tasks: [] }))
+        .status,
+    ).toBe(409);
+    await save(id, [lineOf()]);
+    const before = (await end(id)).minutes;
+    const point = { text: 'Giảm 5%', isMine: true, lineIds: [] };
+    const edited = {
+      sections: [{ heading: 'Giá', points: [point] }],
+      tasks: [{ ...point, id: 'task-1', owner: 'Nam', due: null }],
+    };
+
+    expect((await call(ada, 'put', `/${id}/minutes`, edited)).status).toBe(204);
+
+    expect((await read(id)).minutes).toEqual({ ...before, ...edited });
+  });
+
+  it('reads minutes written before they had sections', async () => {
+    const id = await startNotes();
+    await end(id);
+    await app.get(PrismaService).meeting.update({
+      where: { id },
+      data: {
+        minutes: {
+          summary: 'Bàn giá.',
+          keyPoints: [{ text: 'Giá cao.', lineId: 'a' }],
+          decisions: [{ text: 'Giảm 3%.', lineId: null }],
+          openQuestions: [],
+          tasks: [
+            { id: 'task-1', text: 'Gửi', owner: null, due: null, lineId: 'b' },
+          ],
+          email: null,
+        },
+      },
+    });
+
+    expect((await read(id)).minutes).toEqual({
+      summary: 'Bàn giá.',
+      sections: [
+        {
+          heading: 'Đã quyết định',
+          points: [{ text: 'Giảm 3%.', isMine: false, lineIds: [] }],
+        },
+        {
+          heading: 'Ý chính',
+          points: [{ text: 'Giá cao.', isMine: false, lineIds: ['a'] }],
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          text: 'Gửi',
+          isMine: false,
+          lineIds: ['b'],
+          owner: null,
+          due: null,
+        },
+      ],
+      email: null,
     });
   });
 
@@ -235,7 +365,7 @@ describe('/api/meetings', () => {
     expect(write).not.toHaveBeenCalled();
   });
 
-  it('can write the minutes again after a failure, and only then', async () => {
+  it('writes the minutes again when asked, but not by ending twice', async () => {
     const write = vi
       .spyOn(writer, 'write')
       .mockRejectedValueOnce(new MinutesWriterError('down'));
@@ -246,9 +376,26 @@ describe('/api/meetings', () => {
     expect((await end(id)).minutesStatus).toBe('failed');
     expect((await call(ada, 'post', `/${id}/minutes`)).status).toBe(202);
     expect((await settled(id)).minutesStatus).toBe('ready');
+    await end(id);
+    expect(write).toHaveBeenCalledTimes(2);
+
+    await call(ada, 'post', `/${id}/minutes`);
+    await settled(id);
+    expect(write).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the minutes it has when writing them again fails', async () => {
+    const id = await startNotes();
+    await save(id, [lineOf()]);
+    const { minutes } = await end(id);
+    vi.spyOn(writer, 'write').mockRejectedValue(new MinutesWriterError('down'));
+
     await call(ada, 'post', `/${id}/minutes`);
 
-    expect(write).toHaveBeenCalledTimes(2);
+    expect(await settled(id)).toMatchObject({
+      minutesStatus: 'ready',
+      minutes,
+    });
   });
 
   it('starts minutes again that were lost while being written', async () => {
@@ -323,6 +470,8 @@ describe('/api/meetings', () => {
       ['put', '/lines', { lines: [lineOf()] }],
       ['post', '/end'],
       ['post', '/minutes'],
+      ['post', '/resume'],
+      ['put', '/minutes', { sections: [], tasks: [] }],
       ['patch', '/tasks/task-1', { done: true }],
       ['post', '/ask', { question: 'Giá?' }],
     ];
@@ -357,7 +506,7 @@ describe('/api/meetings with MEETING_PROVIDER unset', () => {
       const created = await server()
         .post('/api/meetings')
         .auth(authToken, { type: 'bearer' })
-        .send({ title: 'Báo giá', language: 'en' });
+        .send({});
       const { id } = created.body as MeetingSummary;
       const opened = await server()
         .post(`/api/meetings/${id}/interpreter`)

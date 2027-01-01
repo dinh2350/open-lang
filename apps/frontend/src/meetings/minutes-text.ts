@@ -1,11 +1,14 @@
 import type { MeetingDetail, MeetingTask } from '@open-lang/shared';
 import { formatDate } from '@/conversations/conversation-format';
+import { titleOf } from './meeting-kinds';
 
-/** Who does a task and by when, as far as it was said. */
-export function taskDetails({ owner, due }: MeetingTask): string {
-  return [`Ai làm: ${owner ?? 'chưa rõ'}`, `Hạn: ${due ?? 'chưa rõ'}`].join(
-    ' · ',
-  );
+/** A task with who does it and by when, as far as it is known. */
+function taskText({ text, owner, due }: MeetingTask): string {
+  const details = [
+    ...(owner === null ? [] : [`Ai làm: ${owner}`]),
+    ...(due === null ? [] : [`Hạn: ${due}`]),
+  ];
+  return details.length === 0 ? text : `${text} (${details.join(' · ')})`;
 }
 
 /** The minutes as plain text, to paste into a chat or an email. */
@@ -19,17 +22,16 @@ export function minutesText({
     items.length === 0
       ? []
       : ['', heading, ...items.map((item) => `- ${item}`)];
-  const textOf = ({ text }: { readonly text: string }) => text;
   return [
-    `${title} (${formatDate(createdAt)})`,
+    `${titleOf({ title })} (${formatDate(createdAt)})`,
     '',
     minutes.summary,
-    ...part(
-      'Việc cần làm',
-      minutes.tasks.map((task) => `${task.text} (${taskDetails(task)})`),
+    ...minutes.sections.flatMap(({ heading, points }) =>
+      part(
+        heading,
+        points.map(({ text }) => text),
+      ),
     ),
-    ...part('Đã quyết định', minutes.decisions.map(textOf)),
-    ...part('Ý chính', minutes.keyPoints.map(textOf)),
-    ...part('Còn bỏ ngỏ', minutes.openQuestions.map(textOf)),
+    ...part('Việc cần làm', minutes.tasks.map(taskText)),
   ].join('\n');
 }

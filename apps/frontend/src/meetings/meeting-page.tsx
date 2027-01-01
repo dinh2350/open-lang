@@ -7,15 +7,15 @@ import { useParams } from 'react-router';
 import { Page } from '@/layout/page';
 import { InterpretRoom } from './interpret-room';
 import { MeetingNotes } from './meeting-notes';
-import { MeetingRoom } from './meeting-room';
 import { MeetingNotFoundError } from './meetings-api';
+import { NotesRoom } from './notes-room';
 import { useMeetingsApi } from './use-meetings-api';
 
 /** How often the Meeting is looked at again while its minutes are written. */
 const POLL_MILLISECONDS = 2000;
 
 /** Where each kind of Meeting is held. */
-const ROOMS = { interpret: InterpretRoom, notes: MeetingRoom };
+const ROOMS = { interpret: InterpretRoom, notes: NotesRoom };
 
 function pollWhileWriting(query: Query<MeetingDetail>): number | false {
   return query.state.data?.minutesStatus === 'generating'

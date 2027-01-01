@@ -1,3 +1,9 @@
+/* The one thing to do here, as wide as a thumb's reach. */
+.start-notes {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
 .meeting-new {
   display: grid;
   gap: var(--spacing-5);

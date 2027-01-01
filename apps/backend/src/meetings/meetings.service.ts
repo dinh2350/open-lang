@@ -3,12 +3,14 @@ import {
   type InterpreterAccess,
   MEETING_LIMITS,
   type MeetingDetail,
+  type MeetingLanguage,
   meetingLanguageSchema,
   type MeetingLine,
   type MeetingList,
   type MeetingSummary,
   type Minutes,
-  minutesSchema,
+  type SaveMinutesRequest,
+  type UpdateMeetingRequest,
 } from '@open-lang/shared';
 import {
   BadGatewayException,
@@ -27,10 +29,12 @@ import {
 import { messageOf } from '../message-of.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { INTERPRETER, type Interpreter } from './interpreter.js';
+import { readMinutes } from './stored-minutes.js';
 import {
   type MeetingRecord,
   MINUTES_WRITER,
   type MinutesWriter,
+  type WrittenMinutes,
 } from './minutes-writer.js';
 
 /** Minutes still being written after this long are taken as lost, and may be started again. */
@@ -55,12 +59,19 @@ const SUMMARY = {
 
 type MeetingWithLines = Meeting & { lines: StoredLine[] };
 
+/** The customer's language; null when nothing is interpreted. */
+function languageOf({
+  language,
+}: Pick<Meeting, 'language'>): MeetingLanguage | null {
+  return meetingLanguageSchema.nullable().parse(language);
+}
+
 /** The minutes of a Meeting, once they are ready. */
 function minutesOf({
   minutesStatus,
   minutes,
 }: Pick<Meeting, 'minutesStatus' | 'minutes'>): Minutes | null {
-  return minutesStatus === 'ready' ? minutesSchema.parse(minutes) : null;
+  return minutesStatus === 'ready' ? readMinutes(minutes) : null;
 }
 
 function summaryOf(
@@ -70,7 +81,7 @@ function summaryOf(
     id: meeting.id,
     kind: meeting.kind,
     title: meeting.title,
-    language: meetingLanguageSchema.parse(meeting.language),
+    language: languageOf(meeting),
     createdAt: meeting.createdAt.toISOString(),
     endedAt: meeting.endedAt?.toISOString() ?? null,
     minutesStatus: meeting.minutesStatus,
@@ -84,7 +95,7 @@ function summaryOf(
 function recordOf(meeting: MeetingWithLines): MeetingRecord {
   return {
     title: meeting.title,
-    language: meetingLanguageSchema.parse(meeting.language),
+    language: languageOf(meeting),
     context: meeting.context,
     terms: meeting.terms,
     notes: meeting.notes,
@@ -164,11 +175,13 @@ export class MeetingsService {
   async open(userId: string, id: string): Promise<InterpreterAccess> {
     const meeting = await this.findOngoing(userId, id);
     try {
-      return await this.interpreter.access({
-        language: meetingLanguageSchema.parse(meeting.language),
-        context: meeting.context,
-        terms: meeting.terms,
-      });
+      return meeting.kind === 'notes'
+        ? await this.interpreter.listen()
+        : await this.interpreter.access({
+            language: meetingLanguageSchema.parse(meeting.language),
+            context: meeting.context,
+            terms: meeting.terms,
+          });
     } catch (error) {
       if (error instanceof HttpException) throw error;
       this.logger.warn(`Could not open the interpreter: ${messageOf(error)}`);
@@ -207,10 +220,15 @@ export class MeetingsService {
     );
   }
 
-  async saveNotes(userId: string, id: string, notes: string): Promise<void> {
+  /** Saves the name of the Meeting, what the User wrote down, or both. */
+  async update(
+    userId: string,
+    id: string,
+    request: UpdateMeetingRequest,
+  ): Promise<void> {
     const { count } = await this.prisma.meeting.updateMany({
       where: { id, userId },
-      data: { notes },
+      data: request,
     });
     if (count === 0) throw this.notFound();
   }
@@ -218,20 +236,55 @@ export class MeetingsService {
   /**
    * Ends the Meeting and starts its minutes, which are written in the
    * background; those of an interpreted talk wait until they are asked for.
-   * Ending it again changes nothing.
+   * Ending it again changes nothing, so it never replaces edited minutes.
    */
   async end(userId: string, id: string): Promise<void> {
     const { kind } = await this.requireOwned(userId, id);
-    await this.prisma.meeting.updateMany({
+    const { count } = await this.prisma.meeting.updateMany({
       where: { id, userId, endedAt: null },
       data: { endedAt: new Date() },
     });
-    if (kind === 'notes') await this.startMinutes(userId, id);
+    if (count === 1 && kind === 'notes') await this.startMinutes(userId, id);
   }
 
   /**
-   * Starts the minutes of an ended Meeting unless they are ready or were
-   * started less than two minutes ago. `409` while the Meeting goes on.
+   * Goes on with a Meeting that ended. Its minutes are dropped, as they would
+   * miss what is said from now on; a run still writing them stores nothing.
+   */
+  async resume(userId: string, id: string): Promise<void> {
+    await this.requireOwned(userId, id);
+    await this.prisma.meeting.updateMany({
+      where: { id, endedAt: { not: null } },
+      data: {
+        endedAt: null,
+        minutesStatus: null,
+        minutes: Prisma.DbNull,
+        doneTasks: [],
+      },
+    });
+  }
+
+  /** Saves the minutes as the User edited them. `409` unless they are ready. */
+  async saveMinutes(
+    userId: string,
+    id: string,
+    edited: SaveMinutesRequest,
+  ): Promise<void> {
+    const minutes = minutesOf(await this.requireOwned(userId, id));
+    const { count } =
+      minutes === null
+        ? { count: 0 }
+        : await this.prisma.meeting.updateMany({
+            where: { id, minutesStatus: 'ready' },
+            data: { minutes: { ...minutes, ...edited } },
+          });
+    if (count === 0) throw new ConflictException('The minutes are not ready.');
+  }
+
+  /**
+   * Starts the minutes of an ended Meeting, again if they are ready, unless
+   * they were started less than two minutes ago. `409` while the Meeting goes
+   * on.
    */
   async startMinutes(userId: string, id: string): Promise<void> {
     const { endedAt } = await this.requireOwned(userId, id);
@@ -245,7 +298,7 @@ export class MeetingsService {
         id,
         OR: [
           { minutesStatus: null },
-          { minutesStatus: 'failed' },
+          { minutesStatus: { not: 'generating' } },
           {
             minutesStatus: 'generating',
             minutesStartedAt: {
@@ -296,31 +349,48 @@ export class MeetingsService {
     }
   }
 
-  /** Writes the minutes and stores them, unless a newer run took over. */
+  /**
+   * Writes the minutes and stores them, unless a newer run took over. When
+   * writing them again fails, the ones that were there stay.
+   */
   private async writeMinutes(
     userId: string,
     id: string,
     startedAt: Date,
   ): Promise<void> {
+    const meeting = await this.find(userId, id);
+    let title = '';
     let outcome: Prisma.MeetingUpdateManyMutationInput;
     try {
-      const meeting = await this.find(userId, id);
+      const written =
+        meeting.lines.length === 0 && meeting.notes.trim() === ''
+          ? NOTHING_SAID
+          : await this.writer.write(recordOf(meeting));
+      title = written.title.slice(0, MEETING_LIMITS.title);
       outcome = {
         minutesStatus: 'ready',
-        minutes: minutesSchema.parse(
-          meeting.lines.length === 0 && meeting.notes.trim() === ''
-            ? EMPTY_MINUTES
-            : await this.writer.write(recordOf(meeting)),
-        ),
+        minutes: written.minutes,
+        doneTasks: [],
       };
     } catch (error) {
       this.logger.warn(`The minutes of ${id} failed: ${messageOf(error)}`);
-      outcome = { minutesStatus: 'failed' };
+      outcome = {
+        minutesStatus: meeting.minutes === null ? 'failed' : 'ready',
+      };
     }
-    await this.prisma.meeting.updateMany({
-      where: { id, minutesStatus: 'generating', minutesStartedAt: startedAt },
-      data: outcome,
-    });
+    const thisRun = {
+      id,
+      minutesStatus: 'generating',
+      minutesStartedAt: startedAt,
+    } satisfies Prisma.MeetingWhereInput;
+    await this.prisma.$transaction([
+      // Only a Meeting the User has not named by now takes this name.
+      this.prisma.meeting.updateMany({
+        where: { ...thisRun, title: '' },
+        data: { title },
+      }),
+      this.prisma.meeting.updateMany({ where: thisRun, data: outcome }),
+    ]);
   }
 
   private async find(userId: string, id: string): Promise<MeetingWithLines> {
@@ -354,11 +424,7 @@ export class MeetingsService {
 }
 
 /** The minutes of a Meeting in which nothing was said or written. */
-const EMPTY_MINUTES = {
-  summary: '',
-  keyPoints: [],
-  decisions: [],
-  tasks: [],
-  openQuestions: [],
-  email: null,
-};
+const NOTHING_SAID = {
+  title: '',
+  minutes: { summary: '', sections: [], tasks: [], email: null },
+} satisfies WrittenMinutes;

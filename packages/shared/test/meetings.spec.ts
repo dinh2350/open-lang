@@ -23,25 +23,31 @@ describe('The Meeting contracts', () => {
     }
   });
 
-  it('prepares a Meeting from a title and a language alone', () => {
-    expect(
-      createMeetingRequestSchema.parse({ title: ' Báo giá ', language: 'en' }),
-    ).toEqual({
+  it('prepares a Meeting to take notes of from nothing', () => {
+    expect(createMeetingRequestSchema.parse({})).toEqual({
       kind: 'notes',
-      title: 'Báo giá',
-      language: 'en',
+      title: '',
+      language: null,
       context: '',
       terms: '',
     });
   });
 
-  it('refuses a blank title and a language it does not know', () => {
+  it('refuses a talk to interpret into no language, or one it does not know', () => {
     for (const request of [
-      { title: ' ', language: 'en' },
-      { title: 'Báo giá', language: 'vi' },
+      { kind: 'interpret' },
+      { kind: 'interpret', language: 'vi' },
     ]) {
       expect(createMeetingRequestSchema.safeParse(request).success).toBe(false);
     }
+  });
+
+  it('takes a line of which nobody knows who said it', () => {
+    const heard = { ...line, speaker: null, translated: '' };
+
+    expect(saveLinesRequestSchema.parse({ lines: [heard] }).lines).toEqual([
+      heard,
+    ]);
   });
 
   it('saves from one line up to the limit at once', () => {

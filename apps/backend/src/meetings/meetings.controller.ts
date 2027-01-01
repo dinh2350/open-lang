@@ -10,10 +10,12 @@ import {
   type MeetingSummary,
   type SaveLinesRequest,
   saveLinesRequestSchema,
-  type SaveNotesRequest,
-  saveNotesRequestSchema,
+  type SaveMinutesRequest,
+  saveMinutesRequestSchema,
   type TickTaskRequest,
   tickTaskRequestSchema,
+  type UpdateMeetingRequest,
+  updateMeetingRequestSchema,
   type User,
 } from '@open-lang/shared';
 import {
@@ -71,12 +73,12 @@ export class MeetingsController {
 
   @Patch(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  saveNotes(
+  update(
     @Param('id', { schema: idSchema }) id: string,
-    @Body({ schema: saveNotesRequestSchema }) { notes }: SaveNotesRequest,
+    @Body({ schema: updateMeetingRequestSchema }) request: UpdateMeetingRequest,
     @CurrentUser() user: User,
   ): Promise<void> {
-    return this.meetings.saveNotes(user.id, id, notes);
+    return this.meetings.update(user.id, id, request);
   }
 
   /** What the browser opens the interpreter with; asked for again to reconnect. */
@@ -108,7 +110,28 @@ export class MeetingsController {
     return this.meetings.end(user.id, id);
   }
 
-  /** Writes the minutes again after a failure. */
+  /** Goes on with a Meeting that ended; its minutes are written anew after. */
+  @Post(':id/resume')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  resume(
+    @Param('id', { schema: idSchema }) id: string,
+    @CurrentUser() user: User,
+  ): Promise<void> {
+    return this.meetings.resume(user.id, id);
+  }
+
+  /** Saves the minutes as the User edited them. */
+  @Put(':id/minutes')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  saveMinutes(
+    @Param('id', { schema: idSchema }) id: string,
+    @Body({ schema: saveMinutesRequestSchema }) minutes: SaveMinutesRequest,
+    @CurrentUser() user: User,
+  ): Promise<void> {
+    return this.meetings.saveMinutes(user.id, id, minutes);
+  }
+
+  /** Writes the minutes, or writes them again. */
   @Post(':id/minutes')
   @HttpCode(HttpStatus.ACCEPTED)
   startMinutes(
