@@ -1,11 +1,7 @@
-import {
-  isLessonMastered,
-  isTopicTest,
-  lessonById,
-  type LessonProgress,
-} from '@open-lang/shared';
+import { isLessonMastered, type LessonProgress } from '@open-lang/shared';
 import { http, HttpResponse } from 'msw';
 import { backend } from './backend';
+import { placedLesson } from './catalog-backend';
 import { summaryOf } from './conversations-backend';
 
 /** A sitting long enough to count as a lesson that day. */
@@ -24,13 +20,17 @@ function progressOf(
   count: number,
   isLearned: boolean,
 ): LessonProgress {
-  const lesson = lessonById(lessonId);
-  if (lesson === undefined) throw new Error(`No lesson ${lessonId}.`);
+  const { lesson, pathSlug } = placedLesson(lessonId);
   const said = lesson.sentences.slice(0, count).map(({ english }) => english);
   return {
     lessonId,
+    kind: lesson.kind,
+    title: lesson.title,
+    pathSlug,
+    topicId: lesson.topicId,
+    sentenceCount: lesson.sentences.length,
     said,
-    ...(isLearned && !isTopicTest(lesson) && { learnedAt: REACHED_AT }),
+    ...(isLearned && lesson.kind !== 'test' && { learnedAt: REACHED_AT }),
     ...(isLessonMastered(lesson, said) && { masteredAt: REACHED_AT }),
   };
 }

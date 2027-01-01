@@ -246,6 +246,16 @@ export function UsersIcon(props: IconProps): ReactElement {
   );
 }
 
+/** A page of lines with a pen: the lessons an Admin writes. */
+export function ContentIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M8 8.5h6M8 12h3.5" />
+      <path d="M14.5 20l.6-2.6 4.6-4.6 2 2-4.6 4.6z" />
+    </LineIcon>
+  );
+}
+
 /** Two speech bubbles with letters of two scripts: an interpreter. */
 export function InterpretIcon(props: IconProps): ReactElement {
   return (

@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nội dung học trong database và trang Admin</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --surface: #fff;
+        --fg: #141a23;
+        --muted: #586274;
+        --line: #d4dae3;
+        --fact: #0f766e;
+        --fact-bg: #def3f0;
+        --call: #a85a06;
+        --call-bg: #fdf0d2;
+        --human: #1e4fd1;
+        --human-bg: #dde8fd;
+        --chg: #b0306a;
+        --chg-bg: #fbe3ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e131b;
+          --surface: #161d28;
+          --fg: #e5e9f0;
+          --muted: #9ba5b6;
+          --line: #2c3544;
+          --fact: #5fd8c9;
+          --fact-bg: #12302d;
+          --call: #f3b34a;
+          --call-bg: #3a2a0c;
+          --human: #86a9ff;
+          --human-bg: #172650;
+          --chg: #ff8fbd;
+          --chg-bg: #3b1526;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 28px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 4px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
+      a {
+        color: var(--human);
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .summary {
+        font-size: 17px;
+        max-width: 68ch;
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pair svg {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      figure {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--muted);
+      }
+      svg .box {
+        fill: var(--surface);
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      svg .box.chg {
+        fill: var(--chg-bg);
+        stroke: var(--chg);
+        stroke-width: 2;
+      }
+      svg .ln {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        fill: none;
+      }
+      svg text {
+        fill: var(--fg);
+        font:
+          12.5px system-ui,
+          sans-serif;
+      }
+      svg .tb {
+        font-weight: 600;
+      }
+      svg .ts {
+        fill: var(--muted);
+        font-size: 11px;
+      }
+      .group {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .group h3 {
+        margin-top: 0;
+      }
+      .group.fact {
+        border-left-color: var(--fact);
+      }
+      .group.fact h3 {
+        color: var(--fact);
+      }
+      .group.call {
+        border-left-color: var(--call);
+      }
+      .group.call h3 {
+        color: var(--call);
+      }
+      .group.human {
+        border-left-color: var(--human);
+      }
+      .group.human h3 {
+        color: var(--human);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      article {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      article:target {
+        outline: 3px solid var(--human);
+      }
+      article h3 {
+        margin-top: 0;
+      }
+      .src {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          13.5px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .tree .add,
+      .tree .mod,
+      .tree .del,
+      .legend .add,
+      .legend .mod,
+      .legend .del {
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .tree .add,
+      .legend .add {
+        background: var(--fact-bg);
+        color: var(--fact);
+      }
+      .tree .mod,
+      .legend .mod {
+        background: var(--chg-bg);
+        color: var(--chg);
+      }
+      .tree .del,
+      .legend .del {
+        background: var(--call-bg);
+        color: var(--call);
+        text-decoration: line-through;
+      }
+      .tree .note {
+        color: var(--muted);
+      }
+      .legend {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="status">Đã duyệt 2027-01-02 · làm một lần, không chia đợt</p>
+        <h1>Nội dung học trong database và trang Admin</h1>
+      </header>
+
+      <section id="summary">
+        <h2>Tóm tắt</h2>
+        <p class="summary">
+          Lộ trình và bài học chuyển từ code sang database. Admin sửa chúng trên
+          web, cạnh phần quản lý người dùng, không cần deploy. Khung mới theo bộ
+          sách English for Everyone: 641 chủ đề, câu viết mới, nhập vào dạng
+          Nháp rồi mới xuất bản. Làm trong một lần: database, trang Admin, nhập
+          bài, chuyển người học sang bài mới và gỡ toàn bộ bài test.
+          <strong>Điều cần để ý:</strong> bản này gỡ cả các bài ở mục "Bài khác"
+          (nhập vai, IELTS, email…) và xóa tiến độ gắn với bài cũ.
+        </p>
+      </section>
+
+      <section id="overview">
+        <h2>Tổng quan</h2>
+        <div class="pair">
+          <figure>
+            <svg
+              viewBox="0 0 560 70"
+              role="img"
+              aria-label="Hiện tại: bài học nằm trong code và được đóng gói vào cả ba phần của app"
+            >
+              <defs>
+                <marker
+                  id="a1"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect class="box" x="10" y="12" width="150" height="44" rx="6" />
+              <text class="tb" x="85" y="39" text-anchor="middle">
+                Bài học trong code
+              </text>
+              <rect class="box" x="370" y="12" width="180" height="44" rx="6" />
+              <text class="tb" x="460" y="39" text-anchor="middle">
+                Web, backend, gia sư
+              </text>
+              <line
+                class="ln"
+                x1="160"
+                y1="34"
+                x2="370"
+                y2="34"
+                marker-end="url(#a1)"
+              />
+              <text class="ts" x="265" y="26" text-anchor="middle">
+                đóng gói khi deploy
+              </text>
+            </svg>
+            <figcaption>
+              Hiện tại: sửa một câu là sửa code rồi deploy cả ba phần.
+            </figcaption>
+          </figure>
+          <figure>
+            <svg
+              viewBox="0 0 560 190"
+              role="img"
+              aria-label="Sau khi đổi: Admin sửa và nhập bài vào database; backend đưa bài đã xuất bản cho web và trọn bài cho gia sư"
+            >
+              <defs>
+                <marker
+                  id="a2"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+                </marker>
+              </defs>
+              <rect
+                class="box chg"
+                x="10"
+                y="12"
+                width="130"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="75" y="39" text-anchor="middle">
+                Trang Admin
+              </text>
+              <rect
+                class="box chg"
+                x="10"
+                y="130"
+                width="130"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="75" y="157" text-anchor="middle">
+                File bài soạn
+              </text>
+              <rect class="box" x="225" y="70" width="110" height="44" rx="6" />
+              <text class="tb" x="280" y="97" text-anchor="middle">
+                Backend
+              </text>
+              <rect
+                class="box chg"
+                x="225"
+                y="142"
+                width="110"
+                height="40"
+                rx="6"
+              />
+              <text class="tb" x="280" y="167" text-anchor="middle">
+                Database
+              </text>
+              <rect class="box" x="430" y="12" width="120" height="44" rx="6" />
+              <text class="tb" x="490" y="39" text-anchor="middle">
+                Web người học
+              </text>
+              <rect
+                class="box"
+                x="430"
+                y="130"
+                width="120"
+                height="44"
+                rx="6"
+              />
+              <text class="tb" x="490" y="157" text-anchor="middle">
+                Gia sư AI
+              </text>
+              <line
+                class="ln"
+                x1="140"
+                y1="40"
+                x2="224"
+                y2="80"
+                marker-end="url(#a2)"
+              />
+              <text class="ts" x="190" y="48">sửa, xuất bản</text>
+              <line
+                class="ln"
+                x1="75"
+                y1="130"
+                x2="75"
+                y2="57"
+                marker-end="url(#a2)"
+              />
+              <text class="ts" x="82" y="98">tải lên</text>
+              <line
+                class="ln"
+                x1="280"
+                y1="114"
+                x2="280"
+                y2="141"
+                marker-end="url(#a2)"
+              />
+              <text class="ts" x="288" y="132">lưu, đọc</text>
+              <line
+                class="ln"
+                x1="335"
+                y1="82"
+                x2="429"
+                y2="42"
+                marker-end="url(#a2)"
+              />
+              <text class="ts" x="372" y="88">bài đã xuất bản</text>
+              <line
+                class="ln"
+                x1="335"
+                y1="102"
+                x2="429"
+                y2="146"
+                marker-end="url(#a2)"
+              />
+              <text class="ts" x="345" y="145">trọn một bài</text>
+            </svg>
+            <figcaption>
+              Sau khi đổi: sửa xong là có hiệu lực. Gia sư nhận trọn bài từ
+              backend, không giữ danh mục riêng.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="structure">
+        <h2>Cấu trúc thư mục</h2>
+        <pre class="tree">open-lang/
+├── packages/shared/src/
+│   ├── <span class="add">catalog.ts</span>            <span class="note">← dạng của lộ trình, chặng, chủ đề, bài</span>
+│   ├── <span class="add">catalog-admin.ts</span>      <span class="note">← yêu cầu của Admin và dạng file nhập</span>
+│   ├── <span class="mod">learner-brief.ts</span>      <span class="note">← bài gửi cho gia sư có thêm loại, mức, vai</span>
+│   ├── <span class="mod">lesson-progress.ts</span>    <span class="note">← tiến độ có sẵn số câu và chủ đề</span>
+│   └── <span class="del">*-lesson-texts.ts, *-stages.ts, lessons.ts, lesson-sources.ts…</span> <span class="note">← bài test</span>
+├── apps/backend/
+│   ├── prisma/<span class="mod">schema.prisma</span>   <span class="note">← 4 bảng mới</span>
+│   └── src/
+│       ├── <span class="add">catalog/</span>          <span class="note">← đọc, sửa, sắp xếp, xuất bản, nhập</span>
+│       ├── <span class="mod">livekit/</span>          <span class="note">← lấy bài từ database</span>
+│       └── <span class="mod">learner/lesson-progress.service.ts</span>
+├── apps/agent/src/
+│   └── <span class="mod">lesson-brief.ts, tutor-instructions.ts</span> <span class="note">← dùng bài được gửi</span>
+├── apps/frontend/src/
+│   ├── admin/<span class="add">content/</span>        <span class="note">← trang Nội dung</span>
+│   ├── admin/<span class="mod">users-page.tsx</span>  <span class="note">← vào khu Admin chung, chữ tiếng Việt</span>
+│   └── <span class="mod">lessons/, conversation/, conversations/</span> <span class="note">← đọc bài qua API</span>
+└── e2e/tests/<span class="add">admin-content.spec.ts</span></pre>
+        <p class="legend">
+          <span class="add">mới</span> <span class="mod">sửa</span>
+          <span class="del">gỡ</span> · open-lang-content/ không đổi và không
+          lên GitHub.
+        </p>
+      </section>
+
+      <section id="review">
+        <h2>Để bạn duyệt</h2>
+        <div class="group fact">
+          <h3>Đã xác nhận</h3>
+          <ul>
+            <li>
+              Bài học và lộ trình nằm trong code; database chỉ lưu mã bài (<a
+                href="#ev-code"
+                >danh mục trong code</a
+              >).
+            </li>
+            <li>
+              Gia sư đã nhận được trọn một bài từ backend, nhưng dạng hiện tại
+              chưa có loại bài, mức và vai (<a href="#ev-brief"
+                >bài gửi cho gia sư</a
+              >).
+            </li>
+            <li>
+              Người dùng đã có trang Admin: xem danh sách, đổi quyền, khóa, đặt
+              lại mật khẩu (<a href="#ev-users">API quản lý người dùng</a>).
+            </li>
+            <li>
+              Khung từ bộ sách có 641 unit trong 10 giáo trình (<a
+                href="#ev-syllabus"
+                >kết quả trích</a
+              >).
+            </li>
+            <li>
+              Backend mặc định chỉ nhận nội dung tối đa 100 KB mỗi lần (<a
+                href="#ev-limit"
+                >giới hạn mặc định</a
+              >).
+            </li>
+            <li>
+              Khi deploy, database đổi trước trong lúc backend cũ còn chạy (<a
+                href="#ev-deploy"
+                >quy trình deploy</a
+              >).
+            </li>
+          </ul>
+        </div>
+        <div class="group call">
+          <h3>Tôi chọn</h3>
+          <ul>
+            <li>
+              <strong>Xuất bản ngay sau khi deploy:</strong> bài nhập vào là
+              Nháp, nên từ lúc deploy đến lúc bạn xuất bản, trang Lộ trình báo
+              "Nội dung đang được chuẩn bị"; buổi nói tự do vẫn dùng được (<a
+                href="#ev-deploy"
+                >quy trình deploy</a
+              >).
+            </li>
+            <li>
+              <strong>Sáu lộ trình:</strong> hai lộ trình chính (Nền tảng, Công
+              việc) và bốn phần bổ trợ (Ngữ pháp, Từ vựng, Thành ngữ, Cụm động
+              từ). Mỗi unit là một chủ đề (<a href="#ev-syllabus"
+                >kết quả trích</a
+              >).
+            </li>
+            <li>
+              <strong>Câu lưu cùng bài</strong>, không tách bảng riêng, vì bài
+              luôn được sửa và dạy trọn vẹn, giống "bài của tôi" (<a
+                href="#ev-brief"
+                >bài gửi cho gia sư</a
+              >).
+            </li>
+            <li>
+              <strong>Nhập bằng cách tải file lên trang Admin</strong>, để không
+              cần mật khẩu database của bản đang chạy. File tối đa 2 MB (<a
+                href="#ev-limit"
+                >giới hạn mặc định</a
+              >).
+            </li>
+            <li>
+              <strong>Nhập không bao giờ ghi đè</strong> bài đã có, nên không
+              mất phần bạn đã sửa.
+            </li>
+            <li>
+              <strong>Trang Người dùng giữ nguyên chức năng</strong>, chỉ vào
+              chung khu Admin và đổi chữ sang tiếng Việt (<a href="#ev-users"
+                >API quản lý người dùng</a
+              >).
+            </li>
+          </ul>
+        </div>
+        <div class="group human">
+          <h3>Bạn đã quyết</h3>
+          <ul>
+            <li>Nội dung hiện tại chỉ để test, không cần giữ.</li>
+            <li>
+              Nội dung chính thức theo bộ sách, làm hết chứ không chọn một phần.
+            </li>
+            <li>Lộ trình phải có trong DB và có trang quản lý.</li>
+            <li>Admin quản lý cả người dùng.</li>
+            <li>Câu trong bài được viết mới theo khung sách.</li>
+            <li>App không có định hướng thương mại.</li>
+            <li>Làm hết một lần, không chia đợt.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="design">
+        <h2>Thiết kế</h2>
+        <h3>Mục đích</h3>
+        <p>
+          Bạn cần một nơi để xem, sửa và xuất bản nội dung học, vì nội dung là
+          phần quan trọng nhất của app và sẽ có rất nhiều bài.
+        </p>
+        <h3>Mục tiêu</h3>
+        <ul>
+          <li>
+            Admin thêm, sửa, sắp xếp, ẩn và xuất bản lộ trình, chặng, chủ đề,
+            bài và câu trên web.
+          </li>
+          <li>Người học chỉ thấy bài đã xuất bản.</li>
+          <li>Nhập được nhiều bài một lần, ở dạng Nháp.</li>
+          <li>Gỡ hết bài test khỏi code.</li>
+        </ul>
+        <h3>Ngoài phạm vi</h3>
+        <ul>
+          <li>
+            Thêm hoặc xóa người dùng từ trang Admin; vai trò "biên tập viên".
+          </li>
+          <li>Lịch sử các phiên bản của một bài; hình và audio trong bài.</li>
+        </ul>
+        <h3>Không được xảy ra</h3>
+        <ul>
+          <li>Người học thấy bài Nháp, hoặc mở app ra thấy lộ trình trống.</li>
+          <li>Câu, bài tập hay hình của sách được chép vào app hoặc GitHub.</li>
+          <li>Câu chưa ai duyệt được ghi là đã duyệt.</li>
+          <li>Nhập lại file làm mất phần Admin đã sửa.</li>
+        </ul>
+        <h3>Ràng buộc</h3>
+        <ul>
+          <li>
+            Giữ cách kiểm tra của dự án: <code>pnpm check</code>,
+            <code>pnpm sonar</code>, <code>pnpm test:e2e</code>.
+          </li>
+          <li>
+            Giao diện dùng Astryx, chữ tiếng Việt, dùng được ở màn hình
+            320–1920px.
+          </li>
+          <li>
+            Lời gia sư nhận chỉ đến từ database, không bao giờ từ trình duyệt
+            của người học.
+          </li>
+        </ul>
+        <h3>Các cách đã cân nhắc</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Cách</th>
+              <th>Được và mất</th>
+              <th>Chọn</th>
+            </tr>
+            <tr>
+              <td>Database và trang Admin</td>
+              <td>
+                Sửa là có hiệu lực; phải đổi những chỗ đang đọc bài trong code
+              </td>
+              <td>Có: bạn đồng ý với cách này</td>
+            </tr>
+            <tr>
+              <td>Giữ trong code, thêm trang xem</td>
+              <td>Nhanh nhất; vẫn không sửa được</td>
+              <td>Không</td>
+            </tr>
+            <tr>
+              <td>CMS bên ngoài</td>
+              <td>
+                Có sẵn màn hình sửa; thêm một dịch vụ và một chỗ đăng nhập phải
+                nuôi
+              </td>
+              <td>Không</td>
+            </tr>
+          </table>
+        </div>
+
+        <h3>Dữ liệu</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Bảng</th>
+              <th>Lưu gì</th>
+            </tr>
+            <tr>
+              <td>LearningPath (lộ trình)</td>
+              <td>
+                mã ngắn không trùng, tên, dành cho ai, loại <em>chính</em> hoặc
+                <em>bổ trợ</em>, thứ tự
+              </td>
+            </tr>
+            <tr>
+              <td>PathStage (chặng)</td>
+              <td>
+                thuộc lộ trình nào, tên, giới thiệu, mức 1–4 (gia sư nói bao
+                nhiêu tiếng Việt), thứ tự
+              </td>
+            </tr>
+            <tr>
+              <td>PathTopic (chủ đề)</td>
+              <td>thuộc chặng nào, tên, unit trong sách, thứ tự</td>
+            </tr>
+            <tr>
+              <td>CatalogLesson (bài)</td>
+              <td>
+                thuộc chủ đề nào, loại <em>bài học</em> hoặc <em>nhập vai</em>,
+                tên, mục tiêu, 3–8 câu (Anh, Việt), 2–3 nhiệm vụ, vai và bối
+                cảnh nếu là nhập vai, ghi chú nguồn, đã có giáo viên duyệt chưa,
+                trạng thái <em>Nháp</em> hoặc <em>Đã xuất bản</em>, thứ tự, lần
+                sửa cuối
+              </td>
+            </tr>
+          </table>
+        </div>
+        <ul>
+          <li>
+            Mỗi chủ đề và bài có thể có một <em>mã nhập</em> không trùng, để
+            nhập lại file không tạo bản thứ hai.
+          </li>
+          <li>
+            Bài kiểm tra chủ đề không lưu riêng. App ghép nó từ các bài học đã
+            xuất bản của chủ đề, như hiện nay, với mã <code>test-</code> cộng mã
+            chủ đề.
+          </li>
+          <li>
+            Chủ đề, chặng, lộ trình chưa có bài xuất bản nào thì người học không
+            thấy.
+          </li>
+        </ul>
+
+        <h3>Trang Admin</h3>
+        <pre class="tree">
+Admin    [ Nội dung ]  [ Người dùng ]                    (Nhập bài)
+
+Lộ trình                 Công việc › Chặng 3 › Xin lỗi và giải thích
+▸ Nền tảng   0/242       ┌──────────────────────────────────────────┐
+▾ Công việc  3/91        │ Báo trễ việc       Bài học   ● Nháp      │
+  ▾ Chặng 3              │ Xin lỗi khách      Bài học   ✓ Xuất bản  │
+    • Xin lỗi  1/3       │ Gọi cho khách      Nhập vai  ● Nháp      │
+    • Mục tiêu 2/2       └──────────────────────────────────────────┘
+▸ Ngữ pháp   0/120       (Thêm bài)  (Xuất bản cả chủ đề)
+
+Sửa bài: Báo trễ việc                           Mới viết, chưa duyệt
+Mục tiêu  [ Báo trễ và hẹn lại giờ xong           ]
+1 [ Tiếng Anh                 ] [ Nghĩa           ] ↑ ↓ ✕
+2 [ Tiếng Anh                 ] [ Nghĩa           ] ↑ ↓ ✕
+(Thêm câu)      [ ] Giáo viên đã duyệt
+(Lưu)  (Học thử)  (Xuất bản)</pre>
+        <ul>
+          <li>
+            <strong>Lưu</strong> bài Nháp thì người học chưa thấy. Lưu bài đã
+            xuất bản thì có hiệu lực từ buổi học kế tiếp; nút ghi rõ "Lưu và cập
+            nhật cho người học".
+          </li>
+          <li>
+            <strong>Xuất bản</strong> được từng bài, cả chủ đề, cả chặng hoặc cả
+            lộ trình. Trước khi xuất bản nhiều bài, trang báo số bài và số bài
+            chưa có giáo viên duyệt, rồi hỏi lại. Chưa duyệt vẫn xuất bản được,
+            nhưng người học thấy dòng "Mới viết, chưa có giáo viên duyệt".
+          </li>
+          <li>
+            <strong>Ẩn</strong> đưa bài về Nháp; tiến độ của người học vẫn giữ.
+          </li>
+          <li>
+            <strong>Xóa</strong> chỉ được với bài Nháp chưa ai học, và với lộ
+            trình, chặng, chủ đề đang trống. Còn lại thì ẩn.
+          </li>
+          <li>
+            <strong>Học thử</strong> mở buổi nói với bài đó, kể cả khi là Nháp;
+            chỉ Admin làm được. Buổi học thử không tính vào tiến độ của bài.
+          </li>
+          <li>
+            Hai người cùng sửa một bài: người lưu sau được báo bài đã đổi và
+            phải tải lại, không ghi đè.
+          </li>
+        </ul>
+
+        <h3>Soạn bài</h3>
+        <ul>
+          <li>
+            641 chủ đề, mỗi chủ đề 1–2 bài; hai lộ trình chính có thêm một buổi
+            nhập vai cho mỗi chủ đề. Câu viết mới theo khung sách.
+          </li>
+          <li>
+            Bộ kiểm tra tự động loại câu trùng nhau, câu quá dài so với mức và
+            câu có sẵn trong sách. Sau đó đọc lại theo mẫu. Chưa có giáo viên
+            duyệt.
+          </li>
+        </ul>
+        <h3>Nhập bài</h3>
+        <ul>
+          <li>
+            Mỗi file JSON chứa một lộ trình, hoặc một phần của nó: chặng, chủ đề
+            và bài, kèm mã nhập.
+          </li>
+          <li>
+            Trang kiểm tra file trước và cho xem: thêm bao nhiêu chủ đề, bao
+            nhiêu bài, bỏ qua bao nhiêu bài đã có. Có lỗi thì chỉ rõ bài nào,
+            dòng nào, và không nhập gì cả.
+          </li>
+          <li>
+            Bấm đồng ý thì nhập hết trong một lần; hỏng giữa chừng thì không lưu
+            phần nào.
+          </li>
+          <li>Mọi bài nhập vào đều là Nháp và "chưa duyệt", dù file ghi gì.</li>
+        </ul>
+
+        <h3>Phía người học</h3>
+        <ul>
+          <li>
+            Trang Lộ trình chỉ tải danh sách của lộ trình đang xem; câu của bài
+            tải khi cần. 641 chủ đề là quá nhiều để tải một lần.
+          </li>
+          <li>
+            Bốn phần bổ trợ nằm ở chỗ mục "Bài khác" hiện nay, không có "bài
+            tiếp theo".
+          </li>
+          <li>
+            Hai câu hỏi lúc đầu: gần như chưa nói được, hoặc học để giao tiếp
+            hằng ngày, thì gợi ý Nền tảng; học cho công việc thì gợi ý Công
+            việc.
+          </li>
+          <li>
+            Điểm bắt đầu là chặng đầu tiên có mức bằng hoặc cao hơn mức của
+            người học: chưa nói được là 1, nói được chút ít là 2, trò chuyện
+            được là 3; đã làm bài kiểm tra trình độ thì theo điểm của bài đó như
+            hiện nay.
+          </li>
+          <li>
+            "Đã học", "Thành thạo", "Học nốt", "Học vượt", nghe chép và thẻ
+            luyện tập giữ nguyên cách tính.
+          </li>
+          <li>
+            Chưa tải được lộ trình thì báo lỗi và có nút thử lại; vẫn mở được
+            buổi nói tự do.
+          </li>
+        </ul>
+
+        <h3>Mức và chặng</h3>
+        <div class="scroll">
+          <table>
+            <tr>
+              <th>Giáo trình</th>
+              <th>Lộ trình</th>
+              <th>Mức</th>
+            </tr>
+            <tr>
+              <td>Beginner 1, Beginner 2</td>
+              <td>Nền tảng</td>
+              <td>1, 2</td>
+            </tr>
+            <tr>
+              <td>Intermediate, Advanced</td>
+              <td>Nền tảng</td>
+              <td>3, 4</td>
+            </tr>
+            <tr>
+              <td>Business 1, Business 2</td>
+              <td>Công việc</td>
+              <td>2, 3</td>
+            </tr>
+            <tr>
+              <td>Grammar, Vocabulary, Idioms, Phrasal Verbs</td>
+              <td>Bốn phần bổ trợ</td>
+              <td>2, 1, 4, 3</td>
+            </tr>
+          </table>
+        </div>
+        <p>
+          Mỗi cuốn chia thành nhiều chặng, mỗi chặng khoảng 10–12 chủ đề theo
+          thứ tự trong sách. Admin đổi được tất cả.
+        </p>
+
+        <h3>Đưa lên bản đang chạy</h3>
+        <ul>
+          <li>
+            Sao lưu database, deploy, nhập 6 file lộ trình, xem lại rồi xuất
+            bản.
+          </li>
+          <li>
+            Việc đổi database xóa mốc "Đã học / Thành thạo" của bài cũ và bỏ mã
+            bài cũ khỏi lịch sử. Buổi nói, ghi chú, báo cáo, lỗi cần ôn và chuỗi
+            ngày học vẫn còn. Ai đang theo lộ trình cũ sẽ được hỏi lại hai câu
+            đầu.
+          </li>
+        </ul>
+
+        <h3>Kiểm chứng</h3>
+        <ul>
+          <li>
+            Bạn nhập một file, thấy bài ở dạng Nháp; tài khoản người học không
+            thấy, kể cả khi gõ thẳng địa chỉ của bài.
+          </li>
+          <li>Bạn sửa một câu, học thử, và gia sư dạy đúng câu vừa sửa.</li>
+          <li>
+            Bạn xuất bản một chủ đề; người học thấy ngay sau khi tải lại, không
+            cần deploy.
+          </li>
+          <li>
+            Nhập lại đúng file đó: không có bài trùng, câu bạn đã sửa vẫn còn.
+          </li>
+          <li>
+            File có một bài sai: không bài nào được nhập, và lỗi chỉ đúng bài
+            đó.
+          </li>
+          <li>Người học gọi thẳng API của Admin thì bị từ chối.</li>
+          <li>Khóa và mở khóa một người dùng vẫn chạy trong khu Admin mới.</li>
+        </ul>
+        <p>
+          Unit test cho kiểm tra dạng bài, ghép bài kiểm tra, chọn điểm bắt đầu
+          và lời gửi gia sư. Integration test trên Postgres thật cho quyền,
+          nhập, xuất bản, sắp xếp, lưu đụng nhau và việc dọn dữ liệu cũ. E2E cho
+          các kịch bản trên, với gia sư giả của bộ test. Một buổi nói thật với
+          Gemini Live được thử tay trước khi deploy.
+        </p>
+        <h3>Người làm tự quyết</h3>
+        <ul>
+          <li>
+            Tên API, cách chia component, và cách nút đổi thứ tự trông ra sao,
+            miễn dùng được bằng bàn phím.
+          </li>
+        </ul>
+      </section>
+
+      <section id="evidence">
+        <h2>Bằng chứng</h2>
+        <article id="ev-code">
+          <h3>Danh mục trong code</h3>
+          <p class="src">
+            packages/shared/src/lessons.ts; apps/backend/prisma/schema.prisma ·
+            2027-01-01
+          </p>
+          <blockquote>
+            "The catalog. It is part of the app, not data: changing a lesson is
+            a change to review"; "The lesson, by its id in `@open-lang/shared`."
+          </blockquote>
+        </article>
+        <article id="ev-brief">
+          <h3>Bài gửi cho gia sư</h3>
+          <p class="src">
+            packages/shared/src/learner-brief.ts, user-lessons.ts;
+            apps/agent/src/tutor-instructions.ts · 2027-01-01
+          </p>
+          <blockquote>
+            "A lesson written for the User, which the Agent has no catalog of.";
+            "const lesson = brief?.lesson ?? lessonById(brief?.lessonId);". Dạng
+            hiện tại chỉ có title, goal, sentences (3–6), tasks.
+          </blockquote>
+        </article>
+        <article id="ev-users">
+          <h3>API quản lý người dùng</h3>
+          <p class="src">
+            apps/backend/src/users/users.controller.ts · 2027-01-01
+          </p>
+          <blockquote>
+            "The Admin API for managing Users. Members get `403`." Có listUsers,
+            changeRole, changeLocked, setPassword.
+          </blockquote>
+        </article>
+        <article id="ev-syllabus">
+          <h3>Kết quả trích từ bộ sách</h3>
+          <p class="src">
+            python3 -I open-lang-content/extracted/tools/check.py · 2027-01-01
+          </p>
+          <blockquote>
+            10 giáo trình đều OK: 48 + 49 + 76 + 69 + 47 + 44 + 120 + 78 + 54 +
+            56 = 641 unit.
+          </blockquote>
+        </article>
+        <article id="ev-limit">
+          <h3>Giới hạn mặc định của backend</h3>
+          <p class="src">
+            body-parser 2.4.0, lib/utils.js, dòng 47;
+            apps/backend/src/configure-app.ts không đặt giới hạn khác ·
+            2027-01-01
+          </p>
+          <blockquote>"? 102400 // 100kb default"</blockquote>
+        </article>
+        <article id="ev-deploy">
+          <h3>Quy trình deploy</h3>
+          <p class="src">.github/workflows/deploy.yml · 2027-01-01</p>
+          <blockquote>
+            "The old backend still runs, so a migration must not break it." Thứ
+            tự: database, backend, agent, rồi web.
+          </blockquote>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

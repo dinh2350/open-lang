@@ -1,16 +1,16 @@
-import { learningPath, LESSONS, lessonsOfPath } from '@open-lang/shared';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp, signInAs, PASSWORD } from './app';
 import { browserIsSignedInAs } from './auth-backend';
-import { roomTokenChoices, roomTokenLessons } from './backend';
+import { backend, roomTokenChoices, roomTokenLessons } from './backend';
+import { http, HttpResponse } from 'msw';
+import { FIRST_LESSON as first, lessonTitled } from './catalog-backend';
 import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { createUnconnectedRoom } from './unconnected-room';
 import { startButton } from './start-button';
 
 const ADA = 'ada@example.test';
-const first = LESSONS[0];
 
 function openPath(): void {
   browserIsSignedInAs(ADA, PASSWORD);
@@ -19,7 +19,11 @@ function openPath(): void {
 
 const card = (title: string) => screen.findByRole('listitem', { name: title });
 
-/** The row of a lesson, with its topic unfolded. */
+const unfold = async (region: HTMLElement, level: number) => {
+  await userEvent.click(within(region).getAllByRole('heading', { level })[0]);
+};
+
+/** The row of a lesson, with its topic unfolded; its stage is open. */
 async function shownCard(title: string): Promise<HTMLElement> {
   const row = await card(title);
   const topic = row.closest('details');
@@ -29,80 +33,123 @@ async function shownCard(title: string): Promise<HTMLElement> {
   return row;
 }
 
-describe('The office path', () => {
-  it('shows the four stages, from basic to advanced', async () => {
+describe('The stages of the path', () => {
+  const stage = (name: string) => screen.findByRole('region', { name });
+
+  it('come in order, each with how much of it is done', async () => {
+    didLessons([first.id]);
     openPath();
 
-    await screen.findByRole('region', { name: 'Chặng 1: Nền tảng' });
+    await stage('Chặng 1: Ngày đầu');
     expect(
       screen
         .getAllByRole('heading', { level: 2, name: /^Chặng/ })
         .map(({ textContent }) => textContent),
     ).toEqual([
-      'Chặng 1: Nền tảng',
+      'Chặng 1: Ngày đầu',
       'Chặng 2: Việc hằng ngày',
       'Chặng 3: Phối hợp',
-      'Chặng 4: Tự tin',
     ]);
-  });
-
-  it('counts the lessons learned and mastered in a stage', async () => {
-    didLessons(['greetings-first-meeting']);
-
-    openPath();
-
-    const stage = await screen.findByRole('region', {
-      name: 'Chặng 1: Nền tảng',
-    });
     expect(
-      await within(stage).findByText('1/18 bài đã học · 1 thành thạo'),
+      await within(await stage('Chặng 1: Ngày đầu')).findByText(
+        '1/4 bài đã học · 1 thành thạo',
+      ),
     ).toBeVisible();
   });
 
-  it('opens every topic of a stage', async () => {
+  it('are folded but the one with the next lesson, and open on a press', async () => {
     openPath();
 
-    const stage = await screen.findByRole('region', {
-      name: 'Chặng 2: Việc hằng ngày',
-    });
-    expect(
-      within(stage)
-        .getAllByRole('heading', { level: 3 })
-        .map(({ textContent }) => textContent),
-    ).toEqual([
-      'Nhắn tin với đồng nghiệp',
-      'Gọi điện',
-      'Email lịch sự',
-      'Báo cáo tiến độ',
-      'Nghỉ phép, ốm, đi trễ',
-      'Sự cố máy tính',
-    ]);
-    expect(screen.queryByText('Đang soạn')).toBeNull();
+    await card('Gặp lần đầu');
+    expect(screen.queryByText('Xin nói trong cuộc họp')).toBeNull();
+
+    await unfold(await stage('Chặng 3: Phối hợp'), 2);
+
+    expect(await shownCard('Xin nói trong cuộc họp')).toBeVisible();
   });
 
-  it('credits the sources of the sentences', async () => {
+  it('say of a topic that no teacher has read its lessons', async () => {
+    const NOTE = 'Có bài mới viết, chưa có giáo viên duyệt.';
     openPath();
 
-    const credits = await screen.findByRole('region', {
-      name: 'Nguồn nội dung',
-    });
-    expect(
-      within(credits).getByRole('link', { name: 'VOA Learning English' }),
-    ).toHaveAttribute('href', 'https://learningenglish.voanews.com/');
-    expect(within(credits).getAllByRole('link')).toHaveLength(3);
+    await shownCard('Gặp lần đầu');
+    expect(screen.queryByText(NOTE)).toBeNull();
+    await unfold(await stage('Chặng 3: Phối hợp'), 2);
+    await shownCard('Xin nói trong cuộc họp');
+
+    expect(screen.getByText(NOTE)).toBeVisible();
   });
 });
+
+describe('The paths to dip into', () => {
+  it('have a page of their own', async () => {
+    openPath();
+
+    await userEvent.click(
+      within(await card('Ngữ pháp')).getByRole('link', { name: 'Xem bài' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ngữ pháp' }),
+    ).toBeVisible();
+    const row = await shownCard('Việc thường làm');
+    expect(
+      within(row).getByRole('link', { name: 'Học bài này' }),
+    ).toHaveAttribute('href', `/?lesson=${lessonTitled('Việc thường làm').id}`);
+  });
+
+  it('have none at an address nothing has', async () => {
+    browserIsSignedInAs(ADA, PASSWORD);
+    renderApp('/lessons/pirate');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Không có trang này' }),
+    ).toBeVisible();
+  });
+});
+
+describe('Lessons that are not there', () => {
+  it('are said to be in preparation while nothing is published', async () => {
+    backend.use(
+      http.get('/api/catalog/paths', () => HttpResponse.json({ paths: [] })),
+    );
+    openPath();
+
+    expect(
+      await screen.findByText(
+        'Nội dung đang được chuẩn bị. Bạn quay lại sau nhé.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('can be loaded again after a failure', async () => {
+    backend.use(
+      http.get(
+        '/api/catalog/paths',
+        () => HttpResponse.json({}, { status: 500 }),
+        { once: true },
+      ),
+    );
+    openPath();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Thử lại' }),
+    );
+
+    expect(await card('Gặp lần đầu')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+const GREETINGS = 'Chào hỏi, giới thiệu';
 
 describe('Lộ trình page', () => {
   it('lists the lessons under their topics', async () => {
     openPath();
 
-    const meetings = await screen.findByRole('region', { name: 'Họp' });
-    expect(within(meetings).getAllByRole('listitem')).toHaveLength(4);
-    expect(
-      screen.getByRole('region', { name: 'Nhắn tin công việc' }),
-    ).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Trò chuyện' })).toBeVisible();
+    const greetings = await screen.findByRole('region', { name: GREETINGS });
+    expect(within(greetings).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('region', { name: 'Việc của mình' })).toBeVisible();
     expect(screen.queryByText('Thành thạo')).toBeNull();
     expect(within(screen.getByRole('main')).queryByText('Đã học')).toBeNull();
   });
@@ -145,7 +192,7 @@ describe('Lộ trình page', () => {
   });
 
   it('marks a role play learned, with no sentences to say', async () => {
-    const [rolePlay] = LESSONS.filter(({ role }) => role !== undefined);
+    const rolePlay = lessonTitled('Nhập vai: Người mới');
     hadLessons([rolePlay.id]);
 
     openPath();
@@ -199,11 +246,11 @@ describe('Lộ trình page', () => {
 
     openPath();
 
-    const meetings = await screen.findByRole('region', { name: 'Họp' });
-    expect(await within(meetings).findByText('1/4 bài đã học')).toBeVisible();
+    const greetings = await screen.findByRole('region', { name: GREETINGS });
+    expect(await within(greetings).findByText('1/3 bài đã học')).toBeVisible();
     expect(
-      within(screen.getByRole('region', { name: 'Trò chuyện' })).getByText(
-        '0/4 bài đã học',
+      within(screen.getByRole('region', { name: 'Việc của mình' })).getByText(
+        '0/1 bài đã học',
       ),
     ).toBeVisible();
   });
@@ -213,21 +260,24 @@ describe('Lộ trình page', () => {
 
     openPath();
 
-    const meetings = await screen.findByRole('region', { name: 'Họp' });
-    await within(meetings).findByText('1/4 bài đã học · 1 thành thạo');
-    expect(within(meetings).getByRole('progressbar')).toHaveAttribute(
+    const greetings = await screen.findByRole('region', { name: GREETINGS });
+    await within(greetings).findByText('1/3 bài đã học · 1 thành thạo');
+    expect(within(greetings).getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
       '1',
     );
-    expect(within(meetings).getByTestId('mastered-part')).toHaveStyle({
-      width: '25%',
+    expect(within(greetings).getByTestId('mastered-part')).toHaveStyle({
+      width: `${String(100 / 3)}%`,
     });
   });
 
   it('opens any lesson of the path, the last one too, and starts it', async () => {
-    const lessons = lessonsOfPath(learningPath('office'));
-    const last = lessons[lessons.length - 1];
+    const last = lessonTitled('Xin nói trong cuộc họp');
     openPath();
+    await unfold(
+      await screen.findByRole('region', { name: 'Chặng 3: Phối hợp' }),
+      2,
+    );
 
     await userEvent.click(
       within(await card(last.title)).getByRole('link', { name: 'Học bài này' }),
@@ -266,25 +316,26 @@ describe('Lộ trình page', () => {
   });
 
   it('ends each topic with a test by voice, marked once taken', async () => {
-    didLessons(['test-meetings']);
+    const test = lessonTitled(`Kiểm tra: ${GREETINGS}`);
+    didLessons([test.id]);
     openPath();
 
-    const meetings = await screen.findByRole('region', { name: 'Họp' });
-    await userEvent.click(within(meetings).getByRole('heading', { level: 3 }));
-    expect(await within(meetings).findByText('Đã kiểm tra')).toBeVisible();
+    const greetings = await screen.findByRole('region', { name: GREETINGS });
+    await userEvent.click(within(greetings).getByRole('heading', { level: 3 }));
+    expect(await within(greetings).findByText('Đã kiểm tra')).toBeVisible();
     await userEvent.click(
-      within(meetings).getByRole('link', { name: 'Kiểm tra chủ đề' }),
+      within(greetings).getByRole('link', { name: 'Kiểm tra chủ đề' }),
     );
-    expect(await screen.findByText('Bài: Kiểm tra: Họp')).toBeVisible();
+    expect(await screen.findByText(`Bài: ${test.title}`)).toBeVisible();
     await userEvent.click(await startButton());
 
     await vi.waitFor(() => {
-      expect(roomTokenLessons()).toEqual(['test-meetings']);
+      expect(roomTokenLessons()).toEqual([test.id]);
     });
   });
 
   it('opens the topic of the next lesson, and folds the others', async () => {
-    didLessons(['greetings-first-meeting']);
+    didLessons([first.id]);
     openPath();
 
     const row = await card('Ngày đầu đi làm');
@@ -292,25 +343,25 @@ describe('Lộ trình page', () => {
       expect(row).toBeVisible();
     });
     expect(row).toHaveTextContent('Bài tiếp theo');
-    const meetings = screen.getByRole('region', { name: 'Họp' });
-    expect(meetings.querySelector('details')).not.toHaveAttribute('open');
+    const other = screen.getByRole('region', { name: 'Việc của mình' });
+    expect(other.querySelector('details')).not.toHaveAttribute('open');
 
-    await userEvent.click(within(meetings).getByRole('heading', { level: 3 }));
+    await userEvent.click(within(other).getByRole('heading', { level: 3 }));
 
-    expect(meetings.querySelector('details')).toHaveAttribute('open');
+    expect(other.querySelector('details')).toHaveAttribute('open');
   });
 
   it('goes on with the next lesson from the top of the page', async () => {
-    didLessons(['greetings-first-meeting']);
+    didLessons([first.id]);
     openPath();
 
     expect(
       await screen.findByRole('link', { name: 'Học tiếp: Ngày đầu đi làm' }),
-    ).toHaveAttribute('href', '/?lesson=greetings-first-day');
+    ).toHaveAttribute('href', `/?lesson=${lessonTitled('Ngày đầu đi làm').id}`);
   });
 
   it('skips a topic whose test the Member passed, without calling it learned', async () => {
-    didLessons(['test-greetings']);
+    didLessons([lessonTitled(`Kiểm tra: ${GREETINGS}`).id]);
     openPath();
 
     const greetings = await screen.findByRole('region', {

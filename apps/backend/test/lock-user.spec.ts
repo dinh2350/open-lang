@@ -77,7 +77,7 @@ describe('PUT /api/admin/users/:id/locked (lock and unlock a User)', () => {
 
     expect(response.status).toBe(409);
     expect(errorResponseSchema.parse(response.body).message).toBe(
-      "You can't lock yourself.",
+      'Bạn không tự khoá mình được.',
     );
     expect(await detailsOf(app, admin.authToken, admin.user.id)).toMatchObject({
       locked: false,
@@ -110,7 +110,7 @@ describe('PUT /api/admin/users/:id/locked (lock and unlock a User)', () => {
     ).toEqual([200, 409]);
     const refused = responses.find((response) => response.status === 409);
     expect(errorResponseSchema.parse(refused?.body).message).toBe(
-      "You can't lock the last unlocked Admin.",
+      'Phải còn ít nhất một Admin đang hoạt động.',
     );
     const currentUserStatuses = await Promise.all(
       [admin, member].map(
@@ -145,7 +145,7 @@ describe('PUT /api/admin/users/:id/locked (lock and unlock a User)', () => {
 
     expect(response.status).toBe(404);
     expect(errorResponseSchema.parse(response.body).message).toBe(
-      'No User has this id.',
+      'Không có người dùng này.',
     );
   });
 

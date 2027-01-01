@@ -64,7 +64,7 @@ describe('PUT /api/admin/users/:id/password (set a new password)', () => {
 
     expect(response.status).toBe(400);
     expect(errorResponseSchema.parse(response.body).message).toEqual([
-      'password: Use at least 12 characters for the new password.',
+      'password: Mật khẩu mới cần ít nhất 12 ký tự.',
     ]);
     expect((await signInAsAda(PASSWORD)).status).toBe(200);
   });
@@ -86,7 +86,7 @@ describe('PUT /api/admin/users/:id/password (set a new password)', () => {
 
     expect(response.status).toBe(404);
     expect(errorResponseSchema.parse(response.body).message).toBe(
-      'No User has this id.',
+      'Không có người dùng này.',
     );
   });
 });

@@ -6,13 +6,17 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { AgentConfig } from '../src/config/index.ts';
 import { tutorInstructions } from '../src/tutor-instructions.ts';
+import { ROLE_PLAY } from './support/lessons.ts';
 import { voiceOfCharacter } from '../src/voice-of-character.ts';
 
-const brief = (character?: CharacterId, lessonId?: string): LearnerBrief => ({
+const brief = (
+  character?: CharacterId,
+  lesson?: LearnerBrief['lesson'],
+): LearnerBrief => ({
   version: 1,
   items: [],
   character,
-  lessonId,
+  lesson,
 });
 
 const realtime = (provider: 'google' | 'openai'): AgentConfig =>
@@ -60,7 +64,7 @@ describe('voiceOfCharacter', () => {
     const config = realtime('google');
     expect(voiceOfCharacter(config, null)).toBe(config);
     expect(voiceOfCharacter(config, brief())).toBe(config);
-    expect(voiceOfCharacter(config, brief('maya', 'role-coffee'))).toBe(config);
+    expect(voiceOfCharacter(config, brief('maya', ROLE_PLAY))).toBe(config);
   });
 
   it('leaves the fake Provider, which has no voice, alone', () => {

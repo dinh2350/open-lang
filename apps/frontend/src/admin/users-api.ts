@@ -40,7 +40,7 @@ async function refused(path: string, response: Response): Promise<never> {
   );
 }
 
-/** Every User, oldest first. Admins only. */
+/** Mọi người dùng, cũ nhất trước. Admins only. */
 export async function listUsers(
   authorizedFetch: AuthorizedFetch,
 ): Promise<UserDetails[]> {

@@ -31,7 +31,8 @@ describe('HistoryPage', () => {
         createdAt: '2026-11-23T12:00:00.000Z',
         durationSeconds: 754,
         reportStatus: 'generating',
-        lessonId: 'greetings-first-meeting',
+        lessonId: 'a-lesson-of-a-path',
+        lessonTitle: 'Gặp lần đầu',
       }),
     );
     backendHasConversation(

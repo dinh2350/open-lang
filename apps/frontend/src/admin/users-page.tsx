@@ -29,15 +29,15 @@ import { changeLocked, changeRole, listUsers, setPassword } from './users-api';
 
 const USERS_QUERY_KEY = ['admin', 'users'] as const;
 
-const roleNames: Record<Role, string> = { member: 'Member', admin: 'Admin' };
+const roleNames: Record<Role, string> = { member: 'Người học', admin: 'Admin' };
 
-// The app is in English; the date is shown in the browser's time zone.
-const creationDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
+// The date is shown in the browser's time zone.
+const creationDate = new Intl.DateTimeFormat('vi');
 
 function errorMessage(error: Error): string {
   return error instanceof BackendRefusal
     ? error.message
-    : 'Something went wrong. Try again.';
+    : 'Có lỗi. Hãy thử lại.';
 }
 
 /**
@@ -67,11 +67,11 @@ export function UsersPage() {
       maxWidth="72rem"
       style={{ marginInline: 'auto', boxSizing: 'border-box' }}
     >
-      <Heading level={1}>Users</Heading>
+      <Heading level={1}>Người dùng</Heading>
       {users.isPending && (
         <div role="status">
           <Text as="p" color="secondary">
-            Loading Users…
+            Đang tải danh sách…
           </Text>
         </div>
       )}
@@ -92,16 +92,16 @@ export function UsersPage() {
             }}
           >
             <Text type="supporting" color="secondary">
-              Every User, oldest first.
+              Mọi người dùng, cũ nhất trước.
             </Text>
           </caption>
           <TableHeader>
             <TableRow>
               <TableHeaderCell scope="col">Email</TableHeaderCell>
-              <TableHeaderCell scope="col">Role</TableHeaderCell>
-              <TableHeaderCell scope="col">Status</TableHeaderCell>
-              <TableHeaderCell scope="col">Created</TableHeaderCell>
-              <TableHeaderCell scope="col">Password</TableHeaderCell>
+              <TableHeaderCell scope="col">Vai trò</TableHeaderCell>
+              <TableHeaderCell scope="col">Trạng thái</TableHeaderCell>
+              <TableHeaderCell scope="col">Ngày tạo</TableHeaderCell>
+              <TableHeaderCell scope="col">Mật khẩu</TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -219,7 +219,7 @@ function RoleControl({ user, isSignedInUser }: UserRowProps) {
     changeRole(authorizedFetch, user.id, role),
   );
   const { describedBy, notes } = useControlNotes(
-    isSignedInUser ? "You can't change your own Role." : null,
+    isSignedInUser ? 'Bạn không đổi được vai trò của chính mình.' : null,
     roleChange.error,
   );
   // Shows the Role being saved; a refused change goes back to the User's Role.
@@ -229,7 +229,7 @@ function RoleControl({ user, isSignedInUser }: UserRowProps) {
     <Stack gap={1}>
       <Selector
         size="sm"
-        label={`Role of ${user.email}`}
+        label={`Vai trò của ${user.email}`}
         isLabelHidden
         aria-describedby={describedBy}
         options={roleOptions}
@@ -251,14 +251,14 @@ function LockControl({ user, isSignedInUser }: UserRowProps) {
     changeLocked(authorizedFetch, user.id, locked),
   );
   const { describedBy, notes } = useControlNotes(
-    isSignedInUser ? "You can't lock yourself." : null,
+    isSignedInUser ? 'Bạn không tự khoá mình được.' : null,
     lockChange.error,
   );
-  const action = user.locked ? 'Unlock' : 'Lock';
+  const action = user.locked ? 'Mở khoá' : 'Khoá';
 
   return (
     <Stack gap={1} align="start">
-      <Text>{user.locked ? 'Locked' : 'Active'}</Text>
+      <Text>{user.locked ? 'Đang khoá' : 'Đang hoạt động'}</Text>
       <Button
         size="sm"
         label={`${action} ${user.email}`}
@@ -314,7 +314,7 @@ function PasswordControl({ user }: { readonly user: UserDetails }) {
       <Stack gap={1} align="start">
         <Button
           size="sm"
-          label={`Set new password for ${user.email}`}
+          label={`Đặt mật khẩu mới cho ${user.email}`}
           onClick={() => {
             passwordChange.reset();
             setInvalidPassword(null);
@@ -322,11 +322,11 @@ function PasswordControl({ user }: { readonly user: UserDetails }) {
             setFormOpen(true);
           }}
         >
-          Set new password
+          Đặt mật khẩu mới
         </Button>
         {passwordChange.isSuccess && (
           <Text as="p" role="status" type="supporting" color="secondary">
-            New password set. {user.email} is signed out everywhere.
+            Đã đặt mật khẩu mới. {user.email} bị đăng xuất ở mọi nơi.
           </Text>
         )}
       </Stack>
@@ -339,19 +339,19 @@ function PasswordControl({ user }: { readonly user: UserDetails }) {
         <FormLayout defaultOptionality="required">
           <TextInput
             size="sm"
-            label="New password"
+            label="Mật khẩu mới"
             aria-labelledby={labelSuffixId}
             htmlName="password"
             type="password"
             autoComplete="new-password"
             isRequired
-            description="At least 12 characters."
+            description="Ít nhất 12 ký tự."
             value={password}
             onChange={setPasswordValue}
           />
         </FormLayout>
         {/* Joined to the visible label, so each row's field has its own name. */}
-        <VisuallyHidden id={labelSuffixId}>for {user.email}</VisuallyHidden>
+        <VisuallyHidden id={labelSuffixId}>cho {user.email}</VisuallyHidden>
         {error !== null && (
           <Text as="p" role="alert" type="supporting" style={errorTextStyle}>
             {error}
@@ -362,13 +362,13 @@ function PasswordControl({ user }: { readonly user: UserDetails }) {
             size="sm"
             type="submit"
             variant="primary"
-            label="Save password"
+            label="Lưu mật khẩu"
             isDisabled={passwordChange.isPending}
           />
           <Button
             size="sm"
             variant="ghost"
-            label="Cancel"
+            label="Thôi"
             onClick={() => {
               setFormOpen(false);
             }}

@@ -3,6 +3,7 @@ import {
   conversationDetailSchema,
   conversationSummarySchema,
   findNote,
+  lessonIdSchema,
   MAX_NOTES_PER_CONVERSATION,
   type ConversationDetail,
   type ConversationSummary,
@@ -16,6 +17,7 @@ import {
   type LessonMode,
 } from '@open-lang/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { CatalogService } from '../catalog/catalog.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { LearnerService } from '../learner/learner.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -69,6 +71,7 @@ export class ConversationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly learner: LearnerService,
+    private readonly catalog: CatalogService,
   ) {}
 
   /** Records a new Conversation of the User, in the room the Room Token names. */
@@ -96,9 +99,10 @@ export class ConversationsService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: summarySelect,
     });
+    const titles = await this.titlesOf(conversations);
     return conversations.map((conversation) =>
       conversationSummarySchema.parse(
-        summarize(conversation, this.reportOf(conversation)),
+        summarize(conversation, this.reportOf(conversation), titles),
       ),
     );
   }
@@ -114,10 +118,25 @@ export class ConversationsService {
     }
     const report = this.reportOf(conversation);
     return conversationDetailSchema.parse({
-      ...summarize(conversation, report),
+      ...summarize(conversation, report, await this.titlesOf([conversation])),
       report: report?.content ?? null,
       stats: lessonStats(conversation.turns),
     });
+  }
+
+  /** The titles of the lessons and topic tests these were, by their ids. */
+  private async titlesOf(
+    conversations: readonly { readonly lessonId: string | null }[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const ids = new Set(
+      conversations.flatMap(({ lessonId }) => {
+        const id = lessonIdSchema.safeParse(lessonId);
+        return id.success ? [id.data] : [];
+      }),
+    );
+    if (ids.size === 0) return new Map();
+    const placed = await this.catalog.placed([...ids]);
+    return new Map(placed.map(({ lesson }) => [lesson.id, lesson.title]));
   }
 
   /** The Notes of the User's Conversation in the room, oldest first. `404` when it is not the User's. */
@@ -329,7 +348,9 @@ function summarize(
     readonly _count: { readonly notes: number };
   },
   report: { readonly status: ReportStatus } | null,
+  titles: ReadonlyMap<string, string>,
 ): Record<string, unknown> {
+  const lessonTitle = titles.get(conversation.lessonId ?? '');
   return {
     roomName: conversation.roomName,
     createdAt: conversation.createdAt.toISOString(),
@@ -337,5 +358,6 @@ function summarize(
     reportStatus: report?.status ?? null,
     noteCount: conversation._count.notes,
     ...(conversation.lessonId !== null && { lessonId: conversation.lessonId }),
+    ...(lessonTitle !== undefined && { lessonTitle }),
   };
 }

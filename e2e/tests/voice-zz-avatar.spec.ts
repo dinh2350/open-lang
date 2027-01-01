@@ -5,6 +5,7 @@ import {
   pretendToHaveAGpu,
   registerAndOpenStart,
   saveScreen,
+  shownLesson,
   statusLine,
   transcriptButton,
 } from './lesson.ts';
@@ -31,7 +32,16 @@ test('the character chosen on the Start screen is kept, and teaches a role play 
   await saveScreen(page, 'character-chosen');
 
   // Another page load: only the account remembers.
-  await page.goto('/?lesson=role-coffee');
+  await page.goto('/lessons');
+  await (
+    await shownLesson(
+      page,
+      'Chào hỏi, giới thiệu',
+      'Nhập vai: Cà phê với người mới',
+    )
+  )
+    .getByRole('link', { name: 'Học bài này' })
+    .click();
   await expect(page.getByRole('radio', { name: 'Zuri' })).toBeChecked();
   await teaches(page, 'zuri', 'cafe');
 });

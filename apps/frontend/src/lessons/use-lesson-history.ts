@@ -1,16 +1,14 @@
 import {
-  isTopicTest,
+  countLeft,
   type LessonProgress,
-  lessonById,
-  LESSONS,
-  sentencesLeft,
+  type PathOutline,
   sentencesToSay,
 } from '@open-lang/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/auth-context';
 import { fetchLessonProgress } from '@/progress/progress-api';
 
-/** What the Member has done of the lessons of the catalog. */
+/** What the Member has done of the lessons of the paths. */
 export interface LessonHistory {
   /** The lessons the Member had long enough, and all the mastered ones. */
   readonly learned: ReadonlySet<string | undefined>;
@@ -24,6 +22,11 @@ export interface LessonHistory {
   readonly saidSoFar: (lessonId: string) => SaidSoFar | undefined;
   /** How many sentences are left to say of a lesson begun, not mastered. */
   readonly leftOf: (lessonId: string) => number;
+  /** How many lessons of the path with this slug they learned and mastered. */
+  readonly inPath: (slug: string) => {
+    readonly learned: number;
+    readonly mastered: number;
+  };
 }
 
 /** Of how many sentences, how many the Member said alone. */
@@ -34,35 +37,24 @@ export interface SaidSoFar {
 
 /** The lessons not learned of the topics whose test is passed. */
 function skippedBy(
+  path: PathOutline | undefined,
   mastered: ReadonlySet<string>,
   learned: ReadonlySet<string>,
 ): ReadonlySet<string> {
-  const topics = new Set(
-    [...mastered]
-      .map((id) => lessonById(id))
-      .filter((lesson) => lesson !== undefined && isTopicTest(lesson))
-      .map((test) => test?.topic),
-  );
   return new Set(
-    LESSONS.filter(
-      ({ id, topic }) => topics.has(topic) && !learned.has(id),
-    ).map(({ id }) => id),
+    (path?.stages ?? [])
+      .flatMap(({ topics }) => topics)
+      .filter(({ test }) => test !== undefined && mastered.has(test.id))
+      .flatMap(({ lessons }) => lessons)
+      .filter(({ id }) => !learned.has(id))
+      .map(({ id }) => id),
   );
 }
 
-/** How many sentences are left to say of a lesson begun; none once mastered. */
-export function sentencesLeftOf({
-  lessonId,
-  said,
-  masteredAt,
-}: LessonProgress): number {
-  const lesson = lessonById(lessonId);
-  return lesson === undefined || masteredAt !== undefined
-    ? 0
-    : sentencesLeft(lesson, said).length;
-}
-
-function historyOf(progress: readonly LessonProgress[]): LessonHistory {
+function historyOf(
+  progress: readonly LessonProgress[],
+  path: PathOutline | undefined,
+): LessonHistory {
   const progressById = new Map(
     progress.map((lesson) => [lesson.lessonId, lesson]),
   );
@@ -76,22 +68,29 @@ function historyOf(progress: readonly LessonProgress[]): LessonHistory {
       ({ learnedAt, masteredAt }) => (learnedAt ?? masteredAt) !== undefined,
     ),
   );
-  const skipped = skippedBy(mastered, learned);
+  const skipped = skippedBy(path, mastered, learned);
   return {
     learned,
     mastered,
     skipped,
     passed: new Set([...learned, ...skipped]),
     saidSoFar: (lessonId) => {
-      const lesson = lessonById(lessonId);
-      const said = progressById.get(lessonId)?.said.length ?? 0;
-      if (lesson === undefined || sentencesToSay(lesson) === null) return;
-      if (said === 0 || mastered.has(lessonId)) return;
-      return { said, of: lesson.sentences.length };
+      const known = progressById.get(lessonId);
+      if (known === undefined || sentencesToSay(known) === null) return;
+      if (known.said.length === 0 || mastered.has(lessonId)) return;
+      return { said: known.said.length, of: known.sentenceCount };
     },
     leftOf: (lessonId) => {
       const known = progressById.get(lessonId);
-      return known === undefined ? 0 : sentencesLeftOf(known);
+      return known === undefined ? 0 : countLeft(known);
+    },
+    inPath: (slug) => {
+      const lessons = progress.filter(
+        ({ pathSlug, kind }) => pathSlug === slug && kind !== 'test',
+      );
+      const countIn = (ids: ReadonlySet<string>) =>
+        lessons.filter(({ lessonId }) => ids.has(lessonId)).length;
+      return { learned: countIn(learned), mastered: countIn(mastered) };
     },
   };
 }
@@ -109,16 +108,16 @@ export function useLessonProgress(refetchInterval: number | false = false) {
 
 /**
  * What the Member has done of the lessons. While it is not loaded, `history`
- * is empty and `isKnown` is false.
+ * is empty and `isKnown` is false. It names the lessons skipped of `path` only.
  */
-export function useLessonHistory(): {
+export function useLessonHistory(path?: PathOutline): {
   readonly history: LessonHistory;
   readonly isLoading: boolean;
   readonly isKnown: boolean;
 } {
   const progress = useLessonProgress();
   return {
-    history: historyOf(progress.data ?? []),
+    history: historyOf(progress.data ?? [], path),
     isLoading: progress.isPending,
     isKnown: progress.data !== undefined,
   };

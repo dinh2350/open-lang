@@ -38,7 +38,7 @@ export type ChangeLockedRequest = z.infer<typeof changeLockedRequestSchema>;
  */
 export const setPasswordRequestSchema = z.object({
   password: z.string().min(MINIMUM_PASSWORD_LENGTH, {
-    error: `Use at least ${String(MINIMUM_PASSWORD_LENGTH)} characters for the new password.`,
+    error: `Mật khẩu mới cần ít nhất ${String(MINIMUM_PASSWORD_LENGTH)} ký tự.`,
   }),
 });
 

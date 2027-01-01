@@ -1,0 +1,245 @@
+/* The tree and the open topic: one at a time on a narrow window. */
+.content-columns {
+  display: grid;
+  gap: var(--spacing-6);
+}
+
+.content-columns[data-open='true'] .content-tree,
+.content-hint {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .content-columns {
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .content-columns[data-open='true'] .content-tree,
+  .content-hint {
+    display: block;
+  }
+
+  .topic-back {
+    display: none;
+  }
+}
+
+.content-tree {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--spacing-2);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background-color: var(--color-background-card);
+}
+
+.parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts .parts {
+  padding-inline-start: var(--spacing-4);
+}
+
+.part-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.part-name {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2);
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+/* Inside the link's own text element, which is not a flex box. */
+.part-name-in {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.part-name:not(.part-fold) > :first-child {
+  flex: 1;
+}
+
+/* A topic has no corner: its name starts where its stage's name does, one step in. */
+.part-name:not(.part-fold) {
+  padding-inline-start: calc(
+    var(--spacing-2) * 2 + var(--spacing-1) * 2 + 0.375rem
+  );
+}
+
+.part-fold {
+  cursor: pointer;
+}
+
+.part-name:hover,
+.part-name[aria-current='page'] {
+  background-color: var(--color-accent-muted);
+}
+
+.part-name[aria-current='page'] {
+  font-weight: 600;
+}
+
+.part-name:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* A corner that points to the side while folded, and down while open. */
+.part-fold::before {
+  content: '';
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  margin-inline: var(--spacing-1);
+  border: solid var(--color-text-secondary);
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+
+.part-fold[aria-expanded='true']::before {
+  rotate: 45deg;
+}
+
+.part-title {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.part-count {
+  position: relative;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* For a screen reader: "3/8" alone does not say what it counts. */
+.part-count-words {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.part-error {
+  flex-basis: 100%;
+  color: var(--color-text-error);
+}
+
+.topic-panel {
+  display: grid;
+  gap: var(--spacing-4);
+  min-inline-size: 0;
+}
+
+.lesson-cards {
+  display: grid;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-cards > .tile {
+  align-items: stretch;
+  gap: var(--spacing-3);
+}
+
+.lesson-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.lesson-head > :first-child {
+  flex: 1;
+}
+
+.lesson-sentences {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  list-style: decimal;
+  padding-inline-start: var(--spacing-5);
+}
+
+.lesson-meaning {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+.lesson-editor {
+  display: grid;
+  gap: var(--spacing-4);
+  inline-size: 100%;
+}
+
+.editor-rows {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editor-rows > ol {
+  list-style: decimal;
+  display: grid;
+  gap: var(--spacing-3);
+  margin-block: var(--spacing-2);
+  padding-inline-start: var(--spacing-5);
+}
+
+.editor-rows > ol > li {
+  padding-inline-start: var(--spacing-1);
+}
+
+.editor-row-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--spacing-2);
+}
+
+.editor-row-actions {
+  display: flex;
+  justify-content: end;
+}
+
+/* Beside the fields where there is room, so a lesson is not twice as tall. */
+@media (min-width: 640px) {
+  .editor-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--spacing-2);
+  }
+}
+
+.import-problems {
+  margin: 0;
+  padding-inline-start: var(--spacing-4);
+  overflow-wrap: anywhere;
+}

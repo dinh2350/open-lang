@@ -26,7 +26,7 @@
   background-color: var(--color-background-card);
 }
 
-.topic summary {
+.topic > summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -37,25 +37,25 @@
   cursor: pointer;
 }
 
-.topic summary::-webkit-details-marker {
+.topic > summary::-webkit-details-marker {
   display: none;
 }
 
-.topic summary:focus-visible {
+.topic > summary:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 
-.topic summary h3 {
+.topic > summary > :first-child {
   flex: 1 1 14rem;
 }
 
-.topic summary > :last-child {
+.topic > summary > :last-child {
   flex: 0 1 12rem;
 }
 
 /* A corner that points down while folded, and up while open. */
-.topic summary::after {
+.topic > summary::after {
   content: '';
   flex: none;
   inline-size: 0.5rem;
@@ -66,7 +66,7 @@
   rotate: 45deg;
 }
 
-.topic[open] summary::after {
+.topic[open] > summary::after {
   rotate: 225deg;
 }
 
@@ -142,7 +142,7 @@
 }
 
 @media (max-width: 639px) {
-  .topic summary {
+  .topic > summary {
     padding: var(--spacing-3) var(--spacing-4);
   }
 
@@ -150,12 +150,12 @@
     padding-inline: var(--spacing-4);
   }
 
-  .topic summary h3 {
+  .topic > summary > :first-child {
     flex-basis: 60%;
   }
 
   /* Under the name, so the name keeps its room beside the corner. */
-  .topic summary > :last-child {
+  .topic > summary > :last-child {
     order: 1;
     flex-basis: 100%;
   }
@@ -177,4 +177,13 @@
   .rail-lesson .tile-action {
     margin-inline-start: calc(1.75rem + var(--spacing-3));
   }
+}
+
+.stages {
+  display: grid;
+  gap: var(--spacing-4);
+}
+
+.stage .topic {
+  background-color: var(--color-background-body);
 }

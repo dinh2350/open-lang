@@ -1,31 +1,30 @@
-import {
-  type AuthResponse,
-  lessonProgressListSchema,
-  LESSONS,
-  TOPIC_TESTS,
-} from '@open-lang/shared';
+import { type AuthResponse, lessonProgressListSchema } from '@open-lang/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ConversationsService } from '../src/conversations/conversations.service.js';
+import { addWorkPath, idsOf, lessonAbout } from './support/catalog.js';
 import { at, ingestTurn } from './support/conversations.js';
 import { startTestApp, stopTestApp } from './support/test-app.js';
 import { registerUser } from './support/users.js';
 
-const [lesson] = LESSONS;
+const lesson = lessonAbout('printer');
 const [first, second, third] = lesson.sentences.map(({ english }) => english);
 
 describe('GET /api/learner/lessons', () => {
   let app: INestApplication<App>;
   let ada: AuthResponse;
   let grace: AuthResponse;
+  let ids: Awaited<ReturnType<typeof idsOf>>;
 
   beforeEach(async () => {
     app = await startTestApp();
     ada = await registerUser(app, 'ada@example.test');
     grace = await registerUser(app, 'grace@example.test');
+    await addWorkPath(app);
+    ids = await idsOf(app, lesson.title);
   });
 
   afterEach(async () => {
@@ -38,7 +37,7 @@ describe('GET /api/learner/lessons', () => {
     {
       user = ada.user,
       mode = 'lesson' as const,
-      lessonId = lesson.id,
+      lessonId = ids.id,
       seconds = 0,
     }: {
       user?: AuthResponse['user'];
@@ -69,6 +68,16 @@ describe('GET /api/learner/lessons', () => {
     return createdAt.toISOString();
   }
 
+  /** What the progress says of the lesson, whatever was said of it. */
+  const ofLesson = () => ({
+    lessonId: ids.id,
+    kind: 'lesson',
+    title: lesson.title,
+    pathSlug: 'work',
+    topicId: ids.topicId,
+    sentenceCount: 4,
+  });
+
   async function progressOf(authToken: string) {
     const response = await request(app.getHttpServer())
       .get('/api/learner/lessons')
@@ -85,7 +94,7 @@ describe('GET /api/learner/lessons', () => {
       ['user', second],
     ]);
     expect(await progressOf(ada.authToken)).toEqual([
-      { lessonId: lesson.id, said: [first] },
+      { ...ofLesson(), said: [first] },
     ]);
 
     await conversation('room-2', [
@@ -93,7 +102,7 @@ describe('GET /api/learner/lessons', () => {
       ['user', second],
     ]);
     expect(await progressOf(ada.authToken)).toEqual([
-      { lessonId: lesson.id, said: [first, second] },
+      { ...ofLesson(), said: [first, second] },
     ]);
   });
 
@@ -105,7 +114,7 @@ describe('GET /api/learner/lessons', () => {
     await conversation('room-later', [['user', 'Hi']], { seconds: 180 });
 
     expect(await progressOf(ada.authToken)).toEqual([
-      { lessonId: lesson.id, said: [], learnedAt: await dayOf('room-long') },
+      { ...ofLesson(), said: [], learnedAt: await dayOf('room-long') },
     ]);
   });
 
@@ -116,7 +125,7 @@ describe('GET /api/learner/lessons', () => {
 
     expect(await progressOf(ada.authToken)).toEqual([
       {
-        lessonId: lesson.id,
+        ...ofLesson(),
         said: [first, second, third],
         masteredAt: await dayOf('room-2'),
       },
@@ -125,7 +134,7 @@ describe('GET /api/learner/lessons', () => {
 
   it('does not count a topic test as learned for the time spent on it', async () => {
     await conversation('room-test', [['user', 'Hi']], {
-      lessonId: TOPIC_TESTS[0].id,
+      lessonId: ids.testId,
       seconds: 200,
     });
 
@@ -140,9 +149,7 @@ describe('GET /api/learner/lessons', () => {
     await progressOf(ada.authToken);
     await app.get(PrismaService).conversation.deleteMany();
 
-    const kept = [
-      { lessonId: lesson.id, said: [], learnedAt: day, masteredAt: day },
-    ];
+    const kept = [{ ...ofLesson(), said: [], learnedAt: day, masteredAt: day }];
     expect(await progressOf(ada.authToken)).toEqual(kept);
     expect(await progressOf(ada.authToken)).toEqual(kept);
     expect(await progressOf(grace.authToken)).toEqual([]);
@@ -154,6 +161,27 @@ describe('GET /api/learner/lessons', () => {
     await conversation('room-gone', [['user', first]], { lessonId: 'gone' });
 
     expect(await progressOf(ada.authToken)).toEqual([]);
+  });
+
+  it('follows the order of the catalog, and leaves out a hidden lesson', async () => {
+    const { id: ticket } = await idsOf(app, 'Bài ticket');
+    await conversation('room-1', [['user', 'I need the ticket today.']], {
+      lessonId: ticket,
+    });
+    await conversation('room-2', [['user', `${first} ${second}`]], {
+      lessonId: ids.testId,
+    });
+    await conversation('room-3', [['user', first]]);
+    const had = async () =>
+      (await progressOf(ada.authToken)).map(({ lessonId }) => lessonId);
+
+    expect(await had()).toEqual([ids.id, ids.testId, ticket]);
+
+    await app.get(PrismaService).catalogLesson.updateMany({
+      where: { id: ids.id },
+      data: { status: 'draft' },
+    });
+    expect(await had()).toEqual([ticket]);
   });
 
   it('refuses a request without an Auth Token', async () => {

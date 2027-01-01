@@ -77,7 +77,8 @@ test('the room fits every screen, with the panel closed and open', async ({
 }) => {
   test.setTimeout(120_000);
   await registerAndOpenStart(page);
-  await page.goto('/?lesson=greetings-first-meeting');
+  await page.goto('/lessons');
+  await page.getByRole('link', { name: 'Học tiếp: Gặp lần đầu' }).click();
   const room = roomNameOfNextConversation(page);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await expect(
@@ -137,12 +138,14 @@ test('no page is wider than the screen', async ({ page }) => {
   for (const path of [
     '/',
     '/lessons',
+    '/lessons/grammar',
     '/conversations',
     '/progress',
     '/quiz',
     '/words',
     '/listening',
     '/chat',
+    '/admin/content',
     '/admin/users',
   ]) {
     await page.goto(path);

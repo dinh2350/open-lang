@@ -5,25 +5,27 @@ import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
-  type Lesson,
-  lessonById,
+  countLeft,
   type LessonProgress,
   sentencesToSay,
 } from '@open-lang/shared';
 import { useId } from 'react';
 import '@/layout/page.css';
 import { PracticeLeft } from './practice-left';
-import { sentencesLeftOf, useLessonProgress } from './use-lesson-history';
+import { useLesson } from './use-catalog';
+import { useLessonProgress } from './use-lesson-history';
+
+type Standing = Pick<
+  LessonProgress,
+  'kind' | 'sentenceCount' | 'said' | 'masteredAt'
+>;
 
 /** How far the Member is with the lesson, in words. */
-function standing(
-  lesson: Lesson,
-  { said, masteredAt }: LessonProgress,
-): string {
-  const count = `Bạn đã tự nói được ${String(said.length)}/${String(lesson.sentences.length)} câu.`;
-  return masteredAt !== undefined
+function wordsFor(standing: Standing): string {
+  const count = `Bạn đã tự nói được ${String(standing.said.length)}/${String(standing.sentenceCount)} câu.`;
+  return standing.masteredAt !== undefined
     ? `${count} Bạn đã thành thạo bài này.`
-    : `${count} Tự nói được ${String(sentencesToSay(lesson))} câu là thành thạo.`;
+    : `${count} Tự nói được ${String(sentencesToSay(standing))} câu là thành thạo.`;
 }
 
 /**
@@ -40,16 +42,14 @@ export function LessonSentences({
 }) {
   const headingId = useId();
   const progress = useLessonProgress(refetchInterval);
-  const lesson = lessonById(lessonId);
-  if (
-    lesson === undefined ||
-    sentencesToSay(lesson) === null ||
-    progress.data === undefined
-  ) {
+  const { data: lesson } = useLesson(lessonId);
+  if (!lesson || lesson.kind === 'role_play' || progress.data === undefined) {
     return null;
   }
-  const known = progress.data.find((each) => each.lessonId === lesson.id) ?? {
-    lessonId: lesson.id,
+  const begun = progress.data.find((each) => each.lessonId === lesson.id);
+  const known: Standing = begun ?? {
+    kind: lesson.kind,
+    sentenceCount: lesson.sentences.length,
     said: [],
   };
   return (
@@ -57,7 +57,7 @@ export function LessonSentences({
       <Heading level={2} id={headingId}>
         Câu mẫu của bài
       </Heading>
-      <Text as="p">{standing(lesson, known)}</Text>
+      <Text as="p">{wordsFor(known)}</Text>
       <ProgressBar
         label="Số câu đã tự nói"
         isLabelHidden
@@ -79,7 +79,10 @@ export function LessonSentences({
           />
         ))}
       </List>
-      <PracticeLeft lessonId={lesson.id} left={sentencesLeftOf(known)} />
+      <PracticeLeft
+        lessonId={lesson.id}
+        left={begun === undefined ? 0 : countLeft(begun)}
+      />
     </Stack>
   );
 }

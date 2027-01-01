@@ -4,7 +4,6 @@ import {
   type ChangeSettingsRequest,
   type CharacterId,
   DEFAULT_CHARACTER,
-  DEFAULT_PATH,
   registerRequestSchema,
   type Role,
   signInRequestSchema,
@@ -60,7 +59,7 @@ export function backendHasUser(
     role,
     character: DEFAULT_CHARACTER,
     // Most tests are not about the questions that lead to a path.
-    learningPath: DEFAULT_PATH,
+    learningPath: 'work',
     selfLevel: null,
   };
   accounts.set(email, { user, password, locked: false });
@@ -303,7 +302,7 @@ export const authHandlers = [
     const current =
       refreshCookie === null ? undefined : refreshTokens.get(refreshCookie);
     if (current?.rotated === true) {
-      // Used twice, so stolen: the User is signed out everywhere.
+      // Used twice, so stolen: the User bị đăng xuất ở mọi nơi.
       revokeEveryRefreshTokenOf(current.email);
     }
     const account = current && accounts.get(current.email);

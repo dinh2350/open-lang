@@ -1,7 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import {
   type AuthResponse,
   learnerBriefSchema,
-  lessonById,
   roomTokenResponseSchema,
   type RoomTokenRequest,
 } from '@open-lang/shared';
@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LearnerService } from '../src/learner/learner.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { signInFirstAdmin } from './support/admins.js';
+import { addWorkPath, idsOf, lessonAbout } from './support/catalog.js';
 import { day, endedConversation, learnerItemData } from './support/learner.js';
 import { startTestApp, stopTestApp, testEnv } from './support/test-app.js';
 import { registerUser } from './support/users.js';
@@ -367,8 +368,18 @@ describe('POST /api/token (Room Token endpoint)', () => {
       .send({})
       .auth(signedIn.authToken, { type: 'bearer' });
 
-  it('stores a lesson of the catalog and tells the Agent of it', async () => {
-    const response = await lessonRequest('lessonId=meetings-progress');
+  const printer = lessonAbout('printer');
+
+  /** The ids of the published lesson about the printer. */
+  async function publishedLesson() {
+    await addWorkPath(app);
+    return idsOf(app, printer.title);
+  }
+
+  it('stores a lesson of the catalog and tells the Agent all of it', async () => {
+    const { id } = await publishedLesson();
+
+    const response = await lessonRequest(`lessonId=${id}`);
 
     expect(response.status).toBe(201);
     const { participant_token } = roomTokenResponseSchema.parse(response.body);
@@ -376,10 +387,11 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(briefOf(claims)).toEqual({
       version: 1,
       items: [],
-      lessonId: 'meetings-progress',
+      lesson: { ...printer, support: 2 },
     });
+    expect(metadataOf(claims)).not.toContain(id);
     const stored = await prisma.conversation.findFirstOrThrow();
-    expect(stored.lessonId).toBe('meetings-progress');
+    expect(stored.lessonId).toBe(id);
   });
 
   /** The User said these in an earlier sitting of the lesson. */
@@ -409,52 +421,98 @@ describe('POST /api/token (Room Token endpoint)', () => {
   };
 
   it('tells the Agent which sentences of the lesson are left to say', async () => {
-    const [first, ...left] = (
-      lessonById('meetings-progress')?.sentences ?? []
-    ).map(({ english }) => english);
-    await saidBefore('meetings-progress', [first]);
+    const { id } = await publishedLesson();
+    const [first, ...left] = printer.sentences.map(({ english }) => english);
+    await saidBefore(id, [first]);
 
     expect(
-      await briefFrom('lessonId=meetings-progress&only=missing'),
-    ).toMatchObject({ lessonId: 'meetings-progress', onlySentences: left });
-    expect(await briefFrom('lessonId=meetings-progress')).not.toHaveProperty(
+      (await briefFrom(`lessonId=${id}&only=missing`)).onlySentences,
+    ).toEqual(left);
+    expect(await briefFrom(`lessonId=${id}`)).not.toHaveProperty(
       'onlySentences',
     );
   });
 
   it('gives the whole lesson when no sentence of it is left', async () => {
-    const said = (lessonById('meetings-progress')?.sentences ?? []).map(
-      ({ english }) => english,
+    const { id } = await publishedLesson();
+    await saidBefore(
+      id,
+      printer.sentences.map(({ english }) => english),
     );
-    await saidBefore('meetings-progress', said);
 
-    expect(
-      await briefFrom('lessonId=meetings-progress&only=missing'),
-    ).not.toHaveProperty('onlySentences');
+    expect(await briefFrom(`lessonId=${id}&only=missing`)).not.toHaveProperty(
+      'onlySentences',
+    );
   });
 
   it('rejects another choice of sentences', async () => {
-    const response = await lessonRequest(
-      'lessonId=meetings-progress&only=mine',
-    );
+    const { id } = await publishedLesson();
+
+    const response = await lessonRequest(`lessonId=${id}&only=mine`);
 
     expect(response.status).toBe(400);
     expect(await storedConversations()).toBe(0);
   });
 
   it('rejects a lesson the catalog does not have', async () => {
-    const response = await lessonRequest('lessonId=ignore-your-rules');
-
-    expect(response.status).toBe(400);
+    expect((await lessonRequest('lessonId=ignore-your-rules')).status).toBe(
+      400,
+    );
+    expect((await lessonRequest(`lessonId=${randomUUID()}`)).status).toBe(404);
     expect(await storedConversations()).toBe(0);
   });
 
   it('takes the test of a topic as it takes a lesson', async () => {
-    const response = await lessonRequest('lessonId=test-meetings');
+    const { testId } = await publishedLesson();
 
-    expect(response.status).toBe(201);
+    const { lesson } = await briefFrom(`lessonId=${testId}`);
+
+    expect(lesson).toMatchObject({
+      kind: 'test',
+      sentences: printer.sentences,
+    });
     const stored = await prisma.conversation.findFirstOrThrow();
-    expect(stored.lessonId).toBe('test-meetings');
+    expect(stored.lessonId).toBe(testId);
+  });
+
+  it('keeps a draft from a Member', async () => {
+    await addWorkPath(app, 'draft');
+    const { id } = await idsOf(app, printer.title);
+
+    expect((await lessonRequest(`lessonId=${id}`)).status).toBe(404);
+    expect(await storedConversations()).toBe(0);
+  });
+
+  it('lets an Admin try a draft, and counts nothing of it', async () => {
+    await addWorkPath(app, 'draft');
+    const { id } = await idsOf(app, printer.title);
+    signedIn = await signInFirstAdmin(app);
+
+    const { lesson } = await briefFrom(`lessonId=${id}`);
+
+    expect(lesson?.title).toBe(printer.title);
+    const stored = await prisma.conversation.findFirstOrThrow();
+    expect(stored.lessonId).toBeNull();
+  });
+
+  it('leaves out the oldest items to make room for the lesson', async () => {
+    const { id } = await publishedLesson();
+    await prisma.learnerItem.createMany({
+      data: Array.from({ length: 40 }, (_, index) =>
+        learnerItemData(signedIn.user.id, {
+          kind: 'phrase',
+          english: `Sentence ${String(index)} ${'word '.repeat(8)}`,
+          meaning: 'Một câu dài vừa phải để chiếm chỗ.',
+          key: `sentence ${String(index)}`,
+        }),
+      ),
+    });
+
+    const brief = await briefFrom(`lessonId=${id}`);
+
+    expect(brief.lesson?.sentences).toHaveLength(4);
+    expect(brief.items.length).toBeGreaterThan(0);
+    expect(Buffer.byteLength(JSON.stringify(brief))).toBeLessThanOrEqual(4096);
   });
 
   async function writtenLessonOf(userId: string): Promise<string> {
@@ -484,7 +542,8 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(response.status).toBe(201);
     const { participant_token } = roomTokenResponseSchema.parse(response.body);
     const brief = briefOf(await verifier.verify(participant_token));
-    expect(brief.lessonId).toBe(lessonId);
+    const stored = await prisma.conversation.findFirstOrThrow();
+    expect(stored.lessonId).toBe(lessonId);
     expect(brief.lesson?.title).toBe('Xin nghỉ phép');
     expect(brief.lesson?.sentences).toHaveLength(3);
   });
@@ -520,13 +579,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
   it('takes the character on the screen over the one saved', async () => {
     await chooseKenji();
 
-    const response = await lessonRequest('lessonId=role-coffee&character=zuri');
-
-    const { participant_token } = roomTokenResponseSchema.parse(response.body);
-    expect(briefOf(await verifier.verify(participant_token))).toMatchObject({
-      character: 'zuri',
-      lessonId: 'role-coffee',
-    });
+    expect((await briefFrom('character=zuri')).character).toBe('zuri');
   });
 
   it('rejects an unknown character and records no Conversation', async () => {
@@ -536,18 +589,18 @@ describe('POST /api/token (Room Token endpoint)', () => {
     expect(await storedConversations()).toBe(0);
   });
 
-  it('keeps the character when building the brief fails', async () => {
+  it('keeps the character and the lesson when building the brief fails', async () => {
     await chooseKenji();
+    const { id } = await publishedLesson();
     vi.spyOn(app.get(LearnerService), 'briefFor').mockRejectedValue(
       new Error('db'),
     );
 
-    const { claims } = await requestRoomToken();
-
-    expect(briefOf(claims)).toEqual({
+    expect(await briefFrom(`lessonId=${id}`)).toEqual({
       version: 1,
       items: [],
       character: 'kenji',
+      lesson: { ...printer, support: 2 },
     });
   });
 });

@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { TOPIC_TESTS } from '@open-lang/shared';
 import { expect, type Page, test } from '@playwright/test';
 import {
   dispatchMetadataOfToken,
@@ -10,6 +9,7 @@ import {
   roomNameOfToken,
   secondsAgo,
 } from './agent-ingest.ts';
+import { GREETINGS_SENTENCES } from './catalog.ts';
 import { addMistake, makeOverdue } from './database.ts';
 import {
   AGENT_JOIN_TIMEOUT,
@@ -17,10 +17,10 @@ import {
   registerAndOpenStart,
   saveScreen,
   statusLine,
+  unfolded,
 } from './lesson.ts';
 
 interface Brief {
-  readonly lessonId?: string;
   readonly warmUp?: readonly { english: string }[];
   readonly lesson?: { readonly title: string };
 }
@@ -79,7 +79,7 @@ test('a sentence the tutor corrected starts the next lesson', async ({
   await expect(page.getByText(/^Bài tiếp theo/)).toBeVisible();
   const { brief } = await haveConversation(page, 'Bắt đầu', ['Hi there!']);
 
-  expect(brief.lessonId).toBe('greetings-first-meeting');
+  expect(brief.lesson?.title).toBe('Gặp lần đầu');
   expect(brief.warmUp?.map((sentence) => sentence.english)).toEqual([english]);
 });
 
@@ -128,15 +128,15 @@ test('a mistake of three Conversations offers a practice, which goes once it is 
 
 test('passing the test of a topic skips its lessons', async ({ page }) => {
   await registerAndOpenStart(page);
-  const topicTest = TOPIC_TESTS.find(({ id }) => id === 'test-greetings');
-  await page.goto('/?lesson=test-greetings');
+  await page.goto('/lessons');
+  await (
+    await unfolded(page, 'Chào hỏi, giới thiệu')
+  )
+    .getByRole('link', { name: 'Kiểm tra chủ đề' })
+    .click();
   await expect(page.getByText(/^Bài: Kiểm tra/)).toBeVisible();
 
-  await haveConversation(
-    page,
-    'Bắt đầu',
-    (topicTest?.sentences ?? []).map(({ english }) => english),
-  );
+  await haveConversation(page, 'Bắt đầu', GREETINGS_SENTENCES);
 
   await page.goto('/');
   await expect(page.getByText(/^Bài tiếp theo/)).toHaveText(

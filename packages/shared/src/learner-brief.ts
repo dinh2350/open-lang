@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { lessonBriefSchema } from './catalog.ts';
 import { characterIdSchema } from './characters.ts';
 import { NOTE_LIMITS } from './note.ts';
-import { lessonContentSchema } from './user-lessons.ts';
 
 /** The version of the brief the backend writes and the Agent reads. */
 export const LEARNER_BRIEF_VERSION = 1;
@@ -46,16 +46,14 @@ export const learnerBriefSchema = z.object({
     .min(1)
     .max(WARM_UP_SENTENCES)
     .optional(),
-  /** The lesson of the path the Conversation is, by its id in the catalog. */
-  lessonId: z.string().min(1).optional(),
   /**
    * The English of the only sentences of that lesson to practise, when the User
    * asked for the ones they have not said alone. An Agent that does not know
    * the field gives the whole lesson.
    */
   onlySentences: z.array(z.string().min(1)).min(1).optional(),
-  /** A lesson written for the User, which the Agent has no catalog of. */
-  lesson: lessonContentSchema.optional(),
+  /** The lesson the Conversation is, whole: the Agent has no catalog. */
+  lesson: lessonBriefSchema.optional(),
   /**
    * Who teaches, when it is not the default character. One this version does
    * not know is left out, so the rest of the brief is still read.

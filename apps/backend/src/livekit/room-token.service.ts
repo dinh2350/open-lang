@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import {
   type CharacterId,
+  type CatalogLesson,
   DEFAULT_CHARACTER,
+  LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
   type LearnerBrief,
-  lessonContentSchema,
+  lessonBriefSchema,
   type LessonMode,
   type LiveKitEnv,
   type RoomTokenResponse,
   type User,
   USER_LESSON_ID,
-  type UserLesson,
 } from '@open-lang/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +20,7 @@ import {
   RoomAgentDispatch,
   RoomConfiguration,
 } from 'livekit-server-sdk';
+import { CatalogService } from '../catalog/catalog.service.js';
 import { ConversationsService } from '../conversations/conversations.service.js';
 import { LearnerService } from '../learner/learner.service.js';
 import { LessonProgressService } from '../learner/lesson-progress.service.js';
@@ -36,6 +38,15 @@ interface ConversationChoice {
   readonly onlyMissing?: boolean;
 }
 
+/** The lesson of a Conversation, and what is to be remembered and told of it. */
+interface ChosenLesson {
+  readonly brief: LearnerBrief['lesson'];
+  /** None when an Admin tries a draft: that counts for nothing. */
+  readonly storedId?: string;
+  /** None for a lesson written for the User: nothing is counted of it. */
+  readonly inCatalog?: CatalogLesson;
+}
+
 @Injectable()
 export class RoomTokenService {
   private readonly logger = new Logger(RoomTokenService.name);
@@ -46,6 +57,7 @@ export class RoomTokenService {
     private readonly learner: LearnerService,
     private readonly lessons: UserLessonsService,
     private readonly lessonProgress: LessonProgressService,
+    private readonly catalog: CatalogService,
   ) {}
 
   /**
@@ -67,19 +79,16 @@ export class RoomTokenService {
       onlyMissing = false,
     }: ConversationChoice = {},
   ): Promise<RoomTokenResponse> {
-    // A written lesson is read first: `404` leaves no Conversation behind.
+    // The lesson is read first: `404` leaves no Conversation behind.
     const lesson =
-      lessonId !== undefined && USER_LESSON_ID.test(lessonId)
-        ? await this.lessons.find(user.id, lessonId)
-        : undefined;
+      lessonId === undefined ? undefined : await this.lessonOf(user, lessonId);
     const roomName = `conversation-${randomUUID()}`;
-    await this.conversations.create(user, roomName, mode, lessonId);
+    await this.conversations.create(user, roomName, mode, lesson?.storedId);
     const metadata = await this.briefMetadataOf(
       user,
       mode,
       // The Agent takes the default one when it is told of none.
       character === DEFAULT_CHARACTER ? {} : { character },
-      lessonId,
       lesson,
       onlyMissing,
     );
@@ -117,44 +126,56 @@ export class RoomTokenService {
     };
   }
 
+  /** `404` for one that is not published, unless an Admin tries it. */
+  private async lessonOf(user: User, id: string): Promise<ChosenLesson> {
+    if (USER_LESSON_ID.test(id)) {
+      const written = await this.lessons.find(user.id, id);
+      return { brief: lessonBriefSchema.parse(written), storedId: id };
+    }
+    const { lesson, isDraft } = await this.catalog.lessonFor(user, id);
+    // The schema drops what is the app's business, such as the ids.
+    const brief = lessonBriefSchema.parse(lesson);
+    return isDraft
+      ? { brief, inCatalog: lesson }
+      : { brief, inCatalog: lesson, storedId: id };
+  }
+
   /**
    * The User's brief as the dispatch metadata, or undefined when it says
-   * nothing (no items, no focus and no character). When it could not be built,
-   * the Conversation goes ahead with the character alone, or without a brief. Only the User id and the error's message (a database error,
-   * which carries nothing the User learned) are logged, never the items.
+   * nothing (no items, no focus, no lesson and no character). When what the
+   * User learned can't be read, the Conversation goes ahead with the lesson
+   * and the character alone. Only the User id and the error's message (a
+   * database error, which carries nothing the User learned) are logged, never
+   * the items.
    */
   private async briefMetadataOf(
     user: User,
     mode: LessonMode,
-    chosen: Pick<LearnerBrief, 'character'>,
-    lessonId: string | undefined,
-    lesson: UserLesson | undefined,
+    character: Pick<LearnerBrief, 'character'>,
+    lesson: ChosenLesson | undefined,
     onlyMissing: boolean,
   ): Promise<string | undefined> {
-    const hasCharacter = chosen.character !== undefined;
+    const chosen = { ...character, ...(lesson && { lesson: lesson.brief }) };
+    const hasChoice = Object.keys(chosen).length > 0;
     try {
       const focus = mode === 'lesson' ? undefined : mode;
-      const brief = await this.learner.briefFor(user.id, new Date(), focus);
+      const learnt = await this.learner.briefFor(user.id, new Date(), focus);
       const left =
-        onlyMissing && lessonId !== undefined
-          ? await this.lessonProgress.leftOf(user.id, lessonId)
+        onlyMissing && lesson?.inCatalog !== undefined
+          ? await this.lessonProgress.leftOf(user.id, lesson.inCatalog)
           : [];
       const says =
-        brief.items.length > 0 ||
+        learnt.items.length > 0 ||
         // A review of nothing is an ordinary lesson; the others are not.
-        brief.focus === 'assessment' ||
-        brief.focus === 'retell' ||
-        hasCharacter ||
-        lessonId !== undefined;
+        learnt.focus === 'assessment' ||
+        learnt.focus === 'retell' ||
+        hasChoice;
       return says
-        ? JSON.stringify({
-            ...brief,
+        ? fitted({
+            ...learnt,
             ...chosen,
-            ...(lessonId && { lessonId }),
             // With none left, the User has the whole lesson again.
             ...(left.length > 0 && { onlySentences: left }),
-            // The schema drops the id, which `lessonId` already carries.
-            ...(lesson && { lesson: lessonContentSchema.parse(lesson) }),
           })
         : undefined;
     } catch (error) {
@@ -163,13 +184,26 @@ export class RoomTokenService {
         userId: user.id,
         error: messageOf(error),
       });
-      return hasCharacter
-        ? JSON.stringify({
-            version: LEARNER_BRIEF_VERSION,
-            items: [],
-            ...chosen,
-          } satisfies LearnerBrief)
+      return hasChoice
+        ? fitted({ version: LEARNER_BRIEF_VERSION, items: [], ...chosen })
         : undefined;
     }
   }
+}
+
+/**
+ * The brief as JSON. The oldest items make room for the lesson, as the Room
+ * Token carries it all in the address the browser connects to.
+ */
+function fitted(brief: LearnerBrief): string {
+  const items = [...brief.items];
+  let json = JSON.stringify(brief);
+  while (
+    items.length > 0 &&
+    Buffer.byteLength(json) > LEARNER_BRIEF_LIMITS.bytes
+  ) {
+    items.pop();
+    json = JSON.stringify({ ...brief, items });
+  }
+  return json;
 }

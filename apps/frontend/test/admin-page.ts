@@ -23,8 +23,8 @@ export async function openUsersPageAsAdmin(): Promise<void> {
   backendHasAdminAndMember();
   renderApp('/sign-in');
   await signInAs(GRACE);
-  await userEvent.click(screen.getByRole('link', { name: 'Manage Users' }));
-  await screen.findByRole('heading', { name: 'Users' });
+  await userEvent.click(screen.getByRole('link', { name: 'Người dùng' }));
+  await screen.findByRole('heading', { name: 'Người dùng' });
 }
 
 /** The Users table row of the User with this email. */
@@ -45,7 +45,7 @@ export async function rowOf(email: string): Promise<HTMLElement> {
  */
 export async function chooseRole(
   combobox: HTMLElement,
-  role: 'Member' | 'Admin',
+  role: 'Người học' | 'Admin',
 ): Promise<void> {
   await userEvent.click(combobox);
   await userEvent.click(await screen.findByRole('option', { name: role }));

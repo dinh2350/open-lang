@@ -1,7 +1,7 @@
 import {
   characterIdSchema,
   DEFAULT_CHARACTER,
-  learningPathIdSchema,
+  pathSlugSchema,
   selfLevelSchema,
   type User,
   type UserDetails,
@@ -10,8 +10,8 @@ import type { User as UserRecord } from '../generated/prisma/client.js';
 
 /**
  * A User as the API returns it: never the password hash. One whose character
- * the app no longer has gets the default one; one whose path it no longer has
- * has none, so they are asked again.
+ * the app no longer has gets the default one. A path that was hidden keeps its
+ * name here: what a User may learn now is for the catalog to say.
  */
 export function toUser(record: UserRecord): User {
   return {
@@ -21,7 +21,7 @@ export function toUser(record: UserRecord): User {
     character: characterIdSchema
       .catch(DEFAULT_CHARACTER)
       .parse(record.character),
-    learningPath: learningPathIdSchema
+    learningPath: pathSlugSchema
       .nullable()
       .catch(null)
       .parse(record.learningPath),

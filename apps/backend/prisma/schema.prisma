@@ -30,8 +30,8 @@ model User {
   locked        Boolean           @default(false)
   /// Who teaches the User: the id of a character of `@open-lang/shared`.
   character     String            @default("maya")
-  /// The learning path the User follows, by its id in `@open-lang/shared`;
-  /// null until they choose one.
+  /// The learning path the User follows, by its slug; null until they
+  /// choose one.
   learningPath  String?
   /// How well the User says they speak; null until they say.
   selfLevel     String?
@@ -58,7 +58,7 @@ enum MilestoneKind {
 model LessonMilestone {
   userId    String        @db.Uuid
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// The lesson, by its id in `@open-lang/shared`.
+  /// The lesson, by its id, or `test-` and the id of a topic for its test.
   lessonId  String
   kind      MilestoneKind
   /// When the Conversation that reached it began.
@@ -133,7 +133,8 @@ model Conversation {
   createdAt        DateTime         @default(now())
   /// What the User asked the Conversation to be.
   mode             ConversationMode @default(lesson)
-  /// The lesson of the catalog the User started, if any.
+  /// The lesson the User started, if any: the id of a CatalogLesson, `test-`
+  /// and the id of a PathTopic, or `mine-` and the id of a UserLesson.
   lessonId         String?
   /// When the Agent said it had sent every turn and Note (the end marker);
   /// null while the Conversation runs, or when the Agent never said so.
@@ -323,4 +324,91 @@ model MeetingLine {
   startedAt  DateTime
 
   @@id([meetingId, id])
+}
+
+/// A main path is followed; an extra one is dipped into.
+enum PathKind {
+  main
+  extra
+}
+
+/// A course of lessons (GLOSSARY.md: Learning path).
+model LearningPath {
+  id       String      @id @default(uuid(7)) @db.Uuid
+  /// Its short name, set once: what Users chose goes by it.
+  slug     String      @unique
+  title    String
+  /// Whom it is for.
+  audience String
+  kind     PathKind
+  position Int
+  stages   PathStage[]
+}
+
+/// A stretch of a path, with one amount of Vietnamese from the tutor.
+model PathStage {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  pathId    String       @db.Uuid
+  path      LearningPath @relation(fields: [pathId], references: [id], onDelete: Restrict)
+  /// Its key in the file it came from, so importing again adds nothing twice.
+  importKey String?
+  title     String
+  intro     String
+  /// How much Vietnamese the tutor speaks, from 1 (all) to 4 (hardly any).
+  support   Int
+  position  Int
+  topics    PathTopic[]
+
+  @@unique([pathId, importKey])
+}
+
+/// What a few lessons of a stage are about.
+model PathTopic {
+  id        String          @id @default(uuid(7)) @db.Uuid
+  stageId   String          @db.Uuid
+  stage     PathStage       @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  importKey String?
+  title     String
+  /// Where the book that frames the course treats it.
+  reference String?
+  position  Int
+  lessons   CatalogLesson[]
+
+  @@unique([stageId, importKey])
+}
+
+enum LessonKind {
+  lesson
+  role_play
+}
+
+/// Members see only what is published.
+enum LessonStatus {
+  draft
+  published
+}
+
+/// One lesson of a topic.
+model CatalogLesson {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  topicId    String       @db.Uuid
+  topic      PathTopic    @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  importKey  String?
+  kind       LessonKind
+  title      String
+  goal       String
+  /// The English and the Vietnamese of each, as `lessonDraftSchema` describes.
+  sentences  Json
+  tasks      String[]
+  /// Who the tutor plays and where; only a role play has them.
+  character  String?
+  scene      String?
+  status     LessonStatus @default(draft)
+  /// Whether a teacher of English has read it.
+  isReviewed Boolean      @default(false)
+  position   Int
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([topicId, importKey])
 }

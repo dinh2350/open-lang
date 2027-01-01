@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Lesson,
+  type CatalogLesson,
+  countLeft,
   isLessonMastered,
-  LESSONS,
   saidAlone,
   sentencesLeft,
   sentencesToSay,
-  TOPIC_TESTS,
 } from '../src/index.ts';
 
 const ASK = 'Could you say that again?';
@@ -53,18 +52,22 @@ describe('saidAlone', () => {
   });
 });
 
-const lessonWith = (count: number): Lesson => ({
-  ...LESSONS[0],
-  role: undefined,
+type Taught = Pick<CatalogLesson, 'kind' | 'sentences'>;
+
+const lessonWith = (
+  count: number,
+  kind: CatalogLesson['kind'] = 'lesson',
+): Taught => ({
+  kind,
   sentences: Array.from({ length: count }, (_, index) => ({
     english: `Sentence ${String(index)}.`,
     meaning: 'Câu.',
   })),
 });
-const saidOf = (lesson: Lesson, count: number) =>
+const saidOf = (lesson: Taught, count: number) =>
   lesson.sentences.slice(0, count).map(({ english }) => english);
 
-const rolePlay = LESSONS.find(({ role }) => role !== undefined);
+const rolePlay = lessonWith(4, 'role_play');
 
 describe('isLessonMastered', () => {
   it.each([
@@ -75,19 +78,20 @@ describe('isLessonMastered', () => {
   ])('of a lesson of %i sentences wants %i said alone', (sentences, enough) => {
     const lesson = lessonWith(sentences);
 
-    expect(sentencesToSay(lesson)).toBe(enough);
+    expect(sentencesToSay({ kind: 'lesson', sentenceCount: sentences })).toBe(
+      enough,
+    );
     expect(isLessonMastered(lesson, saidOf(lesson, enough))).toBe(true);
     expect(isLessonMastered(lesson, saidOf(lesson, enough - 1))).toBe(false);
   });
 
   it('wants six in the test of a topic, which asks for eight', () => {
-    expect(sentencesToSay(TOPIC_TESTS[0])).toBe(6);
+    expect(sentencesToSay({ kind: 'test', sentenceCount: 16 })).toBe(6);
+    expect(sentencesToSay({ kind: 'test', sentenceCount: 6 })).toBe(4);
   });
 
   it('is never so of a role play, whose sentences only help', () => {
-    if (rolePlay === undefined) throw new Error('No role play.');
-
-    expect(sentencesToSay(rolePlay)).toBeNull();
+    expect(sentencesToSay({ kind: 'role_play', sentenceCount: 4 })).toBeNull();
     expect(isLessonMastered(rolePlay, saidOf(rolePlay, 4))).toBe(false);
   });
 
@@ -108,9 +112,25 @@ describe('sentencesLeft', () => {
   });
 
   it('are none of a role play or a topic test', () => {
-    if (rolePlay === undefined) throw new Error('No role play.');
-
     expect(sentencesLeft(rolePlay, [])).toEqual([]);
-    expect(sentencesLeft(TOPIC_TESTS[0], [])).toEqual([]);
+    expect(sentencesLeft(lessonWith(8, 'test'), [])).toEqual([]);
+  });
+});
+
+describe('countLeft', () => {
+  const begun = {
+    lessonId: 'a',
+    kind: 'lesson' as const,
+    title: 'Báo trễ',
+    pathSlug: 'work',
+    topicId: 'topic',
+    sentenceCount: 4,
+    said: ['Sentence 0.'],
+  };
+
+  it('is what is not said yet, of a lesson that is not mastered', () => {
+    expect(countLeft(begun)).toBe(3);
+    expect(countLeft({ ...begun, masteredAt: '2026-12-01T08:00:00Z' })).toBe(0);
+    expect(countLeft({ ...begun, kind: 'test' })).toBe(0);
   });
 });

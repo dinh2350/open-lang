@@ -8,6 +8,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { addWorkPath, idsOf } from './support/catalog.js';
 import {
   at,
   endConversation,
@@ -178,13 +179,20 @@ describe('The Conversation API', () => {
   });
 
   it('names the lesson of the path a Conversation was, and no other', async () => {
+    await addWorkPath(app);
+    const { id, testId } = await idsOf(app, 'Bài printer');
     await startConversation(app, ada.user, 'room-lesson');
     await app.get(PrismaService).conversation.update({
       where: { roomName: 'room-lesson' },
-      data: { lessonId: 'meetings-progress' },
+      data: { lessonId: id },
+    });
+    await startConversation(app, ada.user, 'room-test');
+    await app.get(PrismaService).conversation.update({
+      where: { roomName: 'room-test' },
+      data: { lessonId: testId },
     });
     await startConversation(app, ada.user, 'room-free');
-    for (const room of ['room-lesson', 'room-free']) {
+    for (const room of ['room-lesson', 'room-test', 'room-free']) {
       await ingestTurn(app, room, {
         itemId: 'a',
         role: 'agent',
@@ -199,11 +207,15 @@ describe('The Conversation API', () => {
 
     const { conversations } = conversationListSchema.parse(response.body);
     const named = Object.fromEntries(
-      conversations.map(({ roomName, lessonId }) => [roomName, lessonId]),
+      conversations.map(({ roomName, lessonId, lessonTitle }) => [
+        roomName,
+        [lessonId, lessonTitle],
+      ]),
     );
     expect(named).toEqual({
-      'room-lesson': 'meetings-progress',
-      'room-free': undefined,
+      'room-lesson': [id, 'Bài printer'],
+      'room-test': [testId, 'Kiểm tra: Bàn làm việc'],
+      'room-free': [undefined, undefined],
     });
   });
 

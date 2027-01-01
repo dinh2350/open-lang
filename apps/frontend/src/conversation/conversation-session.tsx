@@ -31,6 +31,7 @@ import { usePendingNoteChanges } from './use-pending-note-changes';
 import { type PanelId, useSidePanel } from './use-side-panel';
 import { useUnseenNotes } from './use-unseen-notes';
 import './conversation-layout.css';
+import { useLesson } from '@/lessons/use-catalog';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 
 /** Why a Conversation could not go on. */
@@ -94,6 +95,7 @@ export function ConversationSession({
   onEnded,
 }: ConversationSessionProps) {
   const { authorizedFetch } = useAuth();
+  const whole = useLesson(lesson?.id);
   const [character] = useState(chosen);
   const [roomTokenSource] = useState(() =>
     createRoomTokenSource(authorizedFetch, {
@@ -212,7 +214,7 @@ export function ConversationSession({
               state={agent.state}
               audioTrack={agent.microphoneTrack}
               character={character}
-              lessonId={lesson?.id}
+              scene={whole.data?.role?.scene}
               onVoiceTaken={setIsVoiceTaken}
             />
             {lesson !== undefined && lesson.onlyMissing !== true && (

@@ -13,7 +13,6 @@ import {
 import { Text } from '@astryxdesign/core/Text';
 import {
   type ConversationSummary,
-  lessonById,
   type ReportStatus,
   USER_LESSON_ID,
 } from '@open-lang/shared';
@@ -126,9 +125,8 @@ export function HistoryPage() {
 }
 
 /** What the Conversation was about, as far as it is known. */
-function titleOf(lessonId: string | undefined): string {
-  const lesson = lessonById(lessonId);
-  if (lesson !== undefined) return lesson.title;
+function titleOf({ lessonId, lessonTitle }: ConversationSummary): string {
+  if (lessonTitle !== undefined) return lessonTitle;
   return lessonId !== undefined && USER_LESSON_ID.test(lessonId)
     ? 'Bài của tôi'
     : 'Buổi nói';
@@ -146,9 +144,7 @@ function ConversationRow({
           href={`/conversations/${encodeURIComponent(conversation.roomName)}`}
         >
           <span className="history-link">
-            <span className="history-title">
-              {titleOf(conversation.lessonId)}
-            </span>
+            <span className="history-title">{titleOf(conversation)}</span>
             <time dateTime={conversation.createdAt}>
               {formatDate(conversation.createdAt)}
             </time>

@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
 import { adminHandlers, resetAdminBackend } from './admin-backend';
+import { catalogHandlers } from './catalog-backend';
 import {
   conversationHandlers,
   resetConversationsBackend,
@@ -94,6 +95,7 @@ export const backend = setupServer(
   ...authHandlers,
   ...adminHandlers,
   ...conversationHandlers,
+  ...catalogHandlers,
   // Nothing taught yet, unless a test says otherwise.
   http.get('/api/lessons/mine', () => HttpResponse.json({ lessons: [] })),
   http.get('/api/learner/progress', () =>

@@ -2,7 +2,6 @@ import {
   characterName,
   DEFAULT_CHARACTER,
   type LearnerBrief,
-  lessonById,
 } from '@open-lang/shared';
 import { learnerBriefInstructions } from './learner-brief.ts';
 import { lessonInstructions } from './lesson-brief.ts';
@@ -70,8 +69,7 @@ export function tutorInstructions(
   order: NoteOrder,
   brief: LearnerBrief | null = null,
 ): string {
-  // A written lesson comes whole; one of the catalog by its id only.
-  const lesson = brief?.lesson ?? lessonById(brief?.lessonId);
+  const lesson = brief?.lesson;
   return [
     `You are ${characterName(brief?.character ?? DEFAULT_CHARACTER)}, a friendly English tutor in a voice lesson with the User, a Vietnamese office worker.`,
     'Let the User choose what to learn, then practise it with them by speaking.',

@@ -11,7 +11,7 @@ everything it contains. It is not changed. What it is built on includes:
 - ONNX Runtime (MIT, © Microsoft Corporation), kaldi-native-fbank (Apache 2.0),
   KISS FFT (BSD-3-Clause, © Mark Borgerding) and Eigen (MPL 2.0).
 - The CMU Pronouncing Dictionary (BSD style, © Carnegie Mellon University),
-  which `../generated/pronunciation-targets.json` is made from.
+  which `../generated/word-sounds.json` is made from.
 
 The model files are not in this repository: the browser downloads them from
 Pronunciada's Hugging Face Space, pinned to one commit.

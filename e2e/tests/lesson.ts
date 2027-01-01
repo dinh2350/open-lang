@@ -45,7 +45,7 @@ export async function registerAndOpenQuestions(page: Page): Promise<void> {
 
 /**
  * Registers a new User, who leaves the questions for later and so follows the
- * office path, and waits for the start screen.
+ * path for work, and waits for the start screen.
  */
 export async function registerAndOpenStart(page: Page): Promise<void> {
   await registerAndOpenQuestions(page);
@@ -60,15 +60,27 @@ export async function registerAndOpenStart(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-/** The row of a lesson on Lộ trình, with its topic unfolded. */
-export async function shownLesson(page: Page, title: string): Promise<Locator> {
-  const topic = page.locator('details', {
-    has: page.locator('h4', { hasText: new RegExp(`^${title}$`) }),
-  });
-  if ((await topic.getAttribute('open')) === null) {
-    await topic.locator('summary').click();
+/** Unfolds a stage or a topic of Lộ trình, by its heading, and gives it. */
+export async function unfolded(page: Page, name: string): Promise<Locator> {
+  const part = page.getByRole('region', { name, exact: true });
+  const fold = part.locator('details').first();
+  await expect(fold).toBeVisible();
+  if ((await fold.getAttribute('open')) === null) {
+    await fold.locator('summary').first().click();
   }
-  return topic.getByRole('listitem', { name: title, exact: true });
+  return part;
+}
+
+/** The row of a lesson on Lộ trình, with the topic it is in unfolded. */
+export async function shownLesson(
+  page: Page,
+  topic: string,
+  title: string,
+): Promise<Locator> {
+  return (await unfolded(page, topic)).getByRole('listitem', {
+    name: title,
+    exact: true,
+  });
 }
 
 /** Nothing of the page is off to the side of the window. */

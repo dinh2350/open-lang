@@ -1,4 +1,3 @@
-import { learningPath, lessonById } from '@open-lang/shared';
 import { describe, expect, it } from 'vitest';
 import {
   checkDictation,
@@ -12,45 +11,31 @@ const missed = (english: string, typed: string) =>
     .filter(({ isHeard }) => !isHeard)
     .map(({ word }) => word);
 
-describe('The sentences of a dictation', () => {
-  const office = learningPath('office');
+const sentence = (english: string) => ({ english, meaning: 'nghĩa' });
 
-  it('are eight different ones of the stage being learned', () => {
-    const next = lessonById('greetings-first-day');
-    const sentences = dictationOf(office, next, Math.random);
-    const stage = new Set(
-      office.stages[0].topics.map(({ id }) => id as string),
+describe('The sentences of a dictation', () => {
+  it('are eight different ones, in another order each time', () => {
+    const all = Array.from({ length: 20 }, (_, index) =>
+      sentence(`This is sentence ${'x'.repeat(index + 1)}.`),
     );
+
+    const sentences = dictationOf(all, Math.random);
 
     expect(sentences).toHaveLength(DICTATION_SENTENCES);
-    expect(new Set(sentences.map(({ english }) => english)).size).toBe(
-      DICTATION_SENTENCES,
-    );
-    for (const { topic } of sentences) {
-      expect(stage).toContain(topic);
-    }
+    expect(new Set(sentences).size).toBe(DICTATION_SENTENCES);
+    expect(all).toEqual(expect.arrayContaining(sentences));
+    expect(dictationOf(all, () => 0)).not.toEqual(dictationOf(all, () => 0.9));
   });
 
-  it('follow the Member to a later stage, and start over after the last', () => {
-    const [, second] = office.stages;
-    const [topic] = second.topics;
-    const topics = (next: Parameters<typeof dictationOf>[1]) =>
-      dictationOf(office, next, () => 0).map((sentence) => sentence.topic);
+  it('have no figures, which can be written in two ways, and are not too short', () => {
+    const fine = sentence('See you at nine.');
 
-    const next = { topic: topic.id };
-    expect(second.topics.map(({ id }) => id)).toContain(topics(next)[0]);
-    expect(office.stages[0].topics.map(({ id }) => id)).toContain(
-      topics(undefined)[0],
-    );
-  });
-
-  it('have no figures, which can be written in two ways', () => {
-    for (const stage of office.stages) {
-      const next = { topic: stage.topics[0].id };
-      for (const { english } of dictationOf(office, next, Math.random)) {
-        expect(english).not.toMatch(/\d/);
-      }
-    }
+    expect(
+      dictationOf(
+        [sentence('See you at 9 tomorrow.'), sentence('Good morning.'), fine],
+        Math.random,
+      ),
+    ).toEqual([fine]);
   });
 });
 

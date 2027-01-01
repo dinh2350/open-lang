@@ -1,7 +1,7 @@
 import { Client } from 'pg';
 
-/** Changes exactly one row of the end-to-end database. */
-async function changeOneRow(sql: string, value: string): Promise<void> {
+/** Runs one statement on the end-to-end database, and counts the rows. */
+async function run(sql: string, values: string[] = []): Promise<number> {
   const connectionString = process.env.E2E_DATABASE_URL;
   if (connectionString === undefined) {
     throw new Error(
@@ -11,15 +11,26 @@ async function changeOneRow(sql: string, value: string): Promise<void> {
   const client = new Client({ connectionString });
   await client.connect();
   try {
-    const { rowCount } = await client.query(sql, [value]);
-    if (rowCount !== 1) {
-      throw new Error(
-        `Expected one row for "${value}", found ${String(rowCount)}`,
-      );
-    }
+    const { rowCount } = await client.query(sql, values);
+    return rowCount ?? 0;
   } finally {
     await client.end();
   }
+}
+
+/** Changes exactly one row of the end-to-end database. */
+async function changeOneRow(sql: string, value: string): Promise<void> {
+  const rowCount = await run(sql, [value]);
+  if (rowCount !== 1) {
+    throw new Error(
+      `Expected one row for "${value}", found ${String(rowCount)}`,
+    );
+  }
+}
+
+/** Takes away every path and its lessons. */
+export async function emptyCatalog(): Promise<void> {
+  await run('TRUNCATE "LearningPath" CASCADE');
 }
 
 /**

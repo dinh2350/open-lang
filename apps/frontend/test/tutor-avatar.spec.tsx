@@ -28,12 +28,12 @@ const voiceTrack = {
 
 function avatar({
   character: chosen = 'maya',
-  lessonId,
+  scene,
   state = 'listening',
   audioTrack,
 }: {
   character?: CharacterId;
-  lessonId?: string;
+  scene?: string;
   state?: AgentState;
   audioTrack?: TrackReference;
 } = {}) {
@@ -43,7 +43,7 @@ function avatar({
         state={state}
         audioTrack={audioTrack}
         character={chosen}
-        lessonId={lessonId}
+        scene={scene}
         onVoiceTaken={onVoiceTaken}
       />
     </ThemeModeProvider>
@@ -96,7 +96,7 @@ describe('TutorAvatar', () => {
   it('draws the chosen character in the café for the coffee role play', async () => {
     browserDraws('Apple M4');
 
-    render(avatar({ character: 'kenji', lessonId: 'role-coffee' }));
+    render(avatar({ character: 'kenji', scene: 'You have coffee together.' }));
 
     await vi.waitFor(() => {
       expect(figure()).toHaveAttribute('data-backdrop', 'cafe');

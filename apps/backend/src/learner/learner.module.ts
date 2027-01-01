@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CatalogModule } from '../catalog/catalog.module.js';
 import type { BackendEnv } from '../config/env.schema.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { createLearnerModel } from './create-learner-model.js';
@@ -23,7 +24,7 @@ import { UserLessonsService } from './user-lessons.service.js';
 
 /** Keeps the learner profile, judged by the model `LEARNER_PROVIDER` names. */
 @Module({
-  imports: [PrismaModule],
+  imports: [CatalogModule, PrismaModule],
   controllers: [
     LearnerController,
     PracticeController,

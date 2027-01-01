@@ -28,14 +28,15 @@ export function TutorAvatar({
   state,
   audioTrack,
   character: chosen,
-  lessonId,
+  scene,
   onVoiceTaken,
 }: {
   readonly state: AgentState;
   readonly audioTrack: TrackReference | undefined;
   /** Who teaches. */
   readonly character: CharacterId;
-  readonly lessonId: string | undefined;
+  /** Where a role play is set, in English. */
+  readonly scene: string | undefined;
   /**
    * Called with true once the character plays the voice itself, a moment late
    * so its lips are on time: the room must then be silent, or the Member hears
@@ -111,7 +112,7 @@ export function TutorAvatar({
           {...(isShown && {
             role: 'img',
             'aria-label': 'Giọng nói của Gia sư',
-            'data-backdrop': backdropOf(lessonId),
+            'data-backdrop': backdropOf(scene),
           })}
         >
           <div ref={container} className="tutor-avatar-figure" />

@@ -1,10 +1,4 @@
-import {
-  type HeardWord,
-  heardWords,
-  type LearningPath,
-  type Lesson,
-  lessonsOfTopics,
-} from '@open-lang/shared';
+import { type HeardWord, heardWords, type Sentence } from '@open-lang/shared';
 import { shuffled } from './random';
 
 /** How many sentences one dictation has. */
@@ -12,50 +6,19 @@ export const DICTATION_SENTENCES = 8;
 /** A shorter sentence is hardly anything to listen for. */
 const FEWEST_WORDS = 3;
 
-export interface DictationSentence {
-  readonly english: string;
-  readonly meaning: string;
-  readonly topic: Lesson['topic'];
-}
-
 /**
- * The sentences of a stage that can be written down. One with figures is left
- * out: "9" and "nine" are both right.
+ * Some of the sentences to write down. One with figures is left out: "9" and
+ * "nine" are both right.
  */
-export function suitableSentences({
-  topics,
-}: LearningPath['stages'][number]): DictationSentence[] {
-  // A role play has the sentences of its lessons again.
-  const byEnglish = new Map(
-    lessonsOfTopics(topics).flatMap(({ topic, sentences }) =>
-      sentences.map(({ english, meaning }) => [
-        english,
-        { english, meaning, topic },
-      ]),
-    ),
-  );
-  return [...byEnglish.values()].filter(
+export function dictationOf(
+  sentences: readonly Sentence[],
+  random: () => number,
+): Sentence[] {
+  const suitable = sentences.filter(
     ({ english }) =>
       !/\d/.test(english) && english.split(' ').length >= FEWEST_WORDS,
   );
-}
-
-/**
- * Sentences of the stage the Member is learning, which is that of their next
- * lesson, or the first when there is none.
- */
-export function dictationOf(
-  { stages }: LearningPath,
-  next: Pick<Lesson, 'topic'> | undefined,
-  random: () => number,
-): DictationSentence[] {
-  const stage =
-    stages.find(({ topics }) => topics.some(({ id }) => id === next?.topic)) ??
-    stages[0];
-  return shuffled(suitableSentences(stage), random).slice(
-    0,
-    DICTATION_SENTENCES,
-  );
+  return shuffled(suitable, random).slice(0, DICTATION_SENTENCES);
 }
 
 const withoutMarks = (word: string) =>
