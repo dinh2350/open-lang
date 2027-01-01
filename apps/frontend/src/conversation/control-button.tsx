@@ -19,8 +19,11 @@ export function ControlButton({
   readonly ref?: Ref<HTMLButtonElement>;
   readonly label: string;
   readonly icon: ComponentProps<typeof Icon>['icon'];
-  /** `off` for what is switched off, `end` for what ends the lesson. */
-  readonly tone?: 'plain' | 'off' | 'end';
+  /**
+   * `off` for what is switched off, `end` for what ends the lesson, `main` for
+   * the one pressed most.
+   */
+  readonly tone?: 'plain' | 'off' | 'end' | 'main';
   /** A count, at the corner of the icon. */
   readonly badge?: ReactNode;
   /** Whether what the button opens is open, when it opens something. */

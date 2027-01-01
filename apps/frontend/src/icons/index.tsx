@@ -245,3 +245,82 @@ export function UsersIcon(props: IconProps): ReactElement {
     </LineIcon>
   );
 }
+
+/** Two speech bubbles with letters of two scripts: an interpreter. */
+export function InterpretIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M3 5h9M7.5 3v2M10 5c-.8 3.2-3 5.8-6.5 7.2M5 8c1 2 2.8 3.5 5 4.2" />
+      <path d="M12.5 20l4.25-10L21 20M14 16.75h5.5" />
+    </LineIcon>
+  );
+}
+
+/** A loudspeaker with waves: the translation is read aloud. */
+export function VoiceIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+      <path d="M15.5 9a4.25 4.25 0 0 1 0 6M18 6.5a7.75 7.75 0 0 1 0 11" />
+    </LineIcon>
+  );
+}
+
+/** A loudspeaker with a cross: the translation is only shown. */
+export function VoiceOffIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+      <path d="M16 9.5l5 5M21 9.5l-5 5" />
+    </LineIcon>
+  );
+}
+
+/** Two arrows away from a line: each side reads its own half. */
+export function FaceToFaceIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M3.5 12h17" />
+      <path d="M12 8.5V3M9.5 5.5L12 3l2.5 2.5M12 15.5V21M9.5 18.5L12 21l2.5-2.5" />
+    </LineIcon>
+  );
+}
+
+/** Two bars: pause. */
+export function PauseIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <path d="M8.5 6v12M15.5 6v12" />
+    </LineIcon>
+  );
+}
+
+/** A microphone: start to listen. */
+export function MicrophoneIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8" />
+    </LineIcon>
+  );
+}
+
+/** An envelope: a message to send. */
+export function MailIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4 7.5 8 6 8-6" />
+    </LineIcon>
+  );
+}
+
+/** A phone on a table: where it goes in a Meeting. */
+export function PhoneOnTableIcon(props: IconProps): ReactElement {
+  return (
+    <LineIcon {...props}>
+      <rect x="8.5" y="5" width="7" height="12" rx="1.5" />
+      <path d="M2 20h20M4.5 8.5a5 5 0 0 0 0 5M19.5 8.5a5 5 0 0 1 0 5" />
+    </LineIcon>
+  );
+}

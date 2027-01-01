@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiên dịch cuộc họp</title>
+    <style>
+      body {
+        max-width: 52rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #bbb;
+        padding: 0.5rem;
+        text-align: left;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Phiên dịch cuộc họp</h1>
+    <h2>Tóm tắt</h2>
+    <p>
+      Người đi làm Việt Nam gặp khách nước ngoài, đặt một điện thoại hoặc laptop
+      giữa bàn. App dịch hai chiều ngay khi đang nói, hiện song ngữ, và đọc to
+      bản dịch nếu muốn. Họp xong có biên bản tiếng Việt: tóm tắt, ý chính,
+      quyết định, việc cần làm, câu còn bỏ ngỏ và email gửi khách. Điều cần để
+      ý: gói Gemini miễn phí cho Google dùng dữ liệu để cải thiện sản phẩm, nên
+      họp thật phải dùng khóa trả phí.
+    </p>
+    <h2>Các cách đã cân nhắc</h2>
+    <ul>
+      <li>
+        <strong>Trình duyệt nối thẳng tới Gemini 4 Live Translate</strong> bằng
+        token ngắn hạn do backend cấp (đã chọn). Trễ ít, không tốn phút LiveKit.
+      </li>
+      <li>
+        Qua Agent LiveKit: plugin Node 1.10.0 không có chế độ dịch, phải viết
+        lại, và tốn thêm phút LiveKit.
+      </li>
+      <li>
+        Ghép nhận giọng, dịch và đọc riêng: linh hoạt nhưng chậm và nhiều chỗ
+        hỏng hơn.
+      </li>
+    </ul>
+    <h2>Tính năng lấy từ đâu</h2>
+    <table>
+      <tr>
+        <th>Tính năng</th>
+        <th>Học từ</th>
+      </tr>
+      <tr>
+        <td>Tự nhận ngôn ngữ, chia đôi màn hình, chế độ chỉ chữ</td>
+        <td>
+          <a href="https://support.google.com/translate/answer/6142474?hl=en"
+            >Google Translate</a
+          >,
+          <a
+            href="https://www.deepl.com/en/products/voice/deepl-voice-for-conversations"
+            >DeepL Voice</a
+          >
+        </td>
+      </tr>
+      <tr>
+        <td>Nhập bối cảnh và thuật ngữ trước buổi họp</td>
+        <td>
+          <a
+            href="https://apps.apple.com/us/app/transync-ai-translator/id6745154830"
+            >Transync AI</a
+          >, <a href="https://www.jotme.io/pricing">JotMe</a>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Ghi nháp trong lúc họp, AI bổ sung từ lời thoại; email gửi khách
+        </td>
+        <td><a href="https://www.granola.ai/">Granola</a></td>
+      </tr>
+      <tr>
+        <td>Quyết định, việc cần làm, hỏi về buổi họp</td>
+        <td>
+          <a href="https://fireflies.ai/">Fireflies</a>,
+          <a href="https://www.plaud.ai/pages/plaud-intelligence">Plaud</a>,
+          <a href="https://www.notta.ai/en">Notta</a>
+        </td>
+      </tr>
+      <tr>
+        <td>Mỗi ý dẫn về câu gốc; tạo bài học tiếng Anh từ buổi họp</td>
+        <td>Đề xuất của mình, không lấy từ app nào</td>
+      </tr>
+    </table>
+    <h2>Đã xác nhận</h2>
+    <ul>
+      <li>
+        Tiếng Việt được hỗ trợ; mỗi phiên dịch sang một ngôn ngữ, tối đa 60
+        phút, tự đóng sau 120 giây không có âm thanh (<a
+          href="https://ai.google.dev/gemini-api/docs/live-api/live-translate"
+          >tài liệu Google</a
+        >).
+      </li>
+      <li>
+        Thử thật ngày 2027-01-01 với giọng tổng hợp: chữ dịch ra sau khoảng 1
+        giây; câu Việt lẫn từ tiếng Anh vẫn được nhận là tiếng Việt; phiên không
+        phải dịch thì im lặng; tên riêng có thể nghe sai.
+      </li>
+      <li>
+        Giá trả phí khoảng $0.0053/phút nghe và $0.0315/phút đọc; gói miễn phí
+        dùng dữ liệu để cải thiện sản phẩm (<a
+          href="https://ai.google.dev/gemini-api/docs/pricing"
+          >bảng giá</a
+        >).
+      </li>
+    </ul>
+    <h2>Thiết kế</h2>
+    <ul>
+      <li>
+        Hai phiên cùng nghe một mic: một phiên dịch sang tiếng Việt, một phiên
+        dịch sang tiếng của khách. Lời tiếng Việt là của “Bạn”, lời khác là của
+        “Khách”.
+      </li>
+      <li>
+        App chỉ lưu chữ, không lưu âm thanh. Lưu dần mỗi 3 giây, nên tải lại
+        trang không mất buổi họp. Người dùng xóa được buổi họp.
+      </li>
+      <li>
+        Trước khi bật mic, app nhắc xin phép và có sẵn câu xin phép bằng tiếng
+        của khách.
+      </li>
+      <li>
+        Mất kết nối thì tự nối lại tối đa 3 lần. Tạm dừng thì đóng phiên, mic
+        tắt.
+      </li>
+      <li>
+        <code>MEETING_PROVIDER</code>: <code>off</code> (mặc định),
+        <code>fake</code> hoặc <code>google</code>.
+        <code>MEETING_GOOGLE_API_KEY</code> cho phép dùng khóa trả phí riêng cho
+        họp.
+      </li>
+      <li>
+        Model chỉ được ghi điều có trong lời thoại; người phụ trách và hạn chót
+        để trống khi không ai nói.
+      </li>
+    </ul>
+    <h2>Giao diện</h2>
+    <p>
+      Ý chung: hai bên bàn, hai màu. Xanh là “Bạn”, cam là “Khách”, giống nhau
+      trong phòng họp, bản ghi lời và người phụ trách việc. Các điều dưới đây
+      học từ ảnh chụp chính thức của từng app trên App Store, xem ngày
+      01/01/2027.
+    </p>
+    <ul>
+      <li>
+        Phòng họp: bong bóng hai bên, “Đang nghe…” bằng hai thứ tiếng, sóng âm
+        và màn hình đối diện (Apple Dịch); câu gốc nhỏ, bản dịch lớn (Microsoft
+        Translator); một nút chính nổi hơn các nút khác (Google Dịch).
+      </li>
+      <li>
+        Biên bản: đọc như một trang tài liệu (Granola); tách “Biên bản” và “Lời
+        đã nói”, việc có tên người làm (Otter); câu hỏi gợi ý sẵn (Plaud,
+        Notta).
+      </li>
+      <li>
+        Câu mới nhất luôn trong tầm mắt, cả khi xoay máy hay mở ghi chú. Người
+        dùng đang đọc lại phía trên thì không bị kéo xuống.
+      </li>
+    </ul>
+    <h2>Không làm đợt này</h2>
+    <ul>
+      <li>Họp online qua Meet, Zoom, Teams; tách nhiều người cùng ngôn ngữ.</li>
+      <li>Lưu ghi âm, chia sẻ công khai, gửi email thay người dùng.</li>
+    </ul>
+    <h2>Kiểm chứng</h2>
+    <p>
+      Unit cho bộ ghép câu, phiên dịch và biên bản; integration cho API với
+      Postgres thật; end-to-end với bộ dịch giả; và một lần chạy thật trong
+      Chrome với giọng tổng hợp và Gemini thật.
+    </p>
+    <h2>Người dùng giao quyền</h2>
+    <p>
+      Người dùng yêu cầu chọn tính năng hay nhất của các app nổi tiếng rồi làm
+      luôn. Việc chọn họp trực tiếp trước và mọi quyết định ở trên là của người
+      xây dựng, có thể sửa lại.
+    </p>
+  </body>
+</html>

@@ -64,6 +64,11 @@
   color: light-dark(#ffffff, #1b2434);
 }
 
+.control[data-tone='main'] .control-face {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
 .control[data-tone='end'] .control-face {
   background-color: #d3302f;
   color: #ffffff;

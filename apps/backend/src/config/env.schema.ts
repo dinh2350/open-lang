@@ -1,4 +1,4 @@
-import { liveKitEnvSchema } from '@open-lang/shared';
+import { interpreterKindSchema, liveKitEnvSchema } from '@open-lang/shared';
 import { z } from 'zod';
 
 const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ });
@@ -50,6 +50,14 @@ export const backendEnvSchema = liveKitEnvSchema
     // The Provider's model; each Provider has a default (see
     // `DEFAULT_LEARNER_MODEL`).
     LEARNER_MODEL: unsetIfEmpty(z.string()),
+    // What interprets Meetings and writes their minutes. `off` turns Meetings
+    // off; `fake` gives canned lines.
+    MEETING_PROVIDER: interpreterKindSchema.default('off'),
+    // The model that writes the minutes (see `DEFAULT_MINUTES_MODEL`).
+    MEETING_MODEL: unsetIfEmpty(z.string()),
+    // A key for Meetings alone, so customers' words can go through a paid
+    // project while lessons stay on the free tier. Blank uses GOOGLE_API_KEY.
+    MEETING_GOOGLE_API_KEY: unsetIfEmpty(z.string()),
     // Each key is read only when its Provider is chosen. A blank value, as in
     // .env.example, counts as unset.
     OPENAI_API_KEY: unsetIfEmpty(z.string()),
@@ -74,6 +82,20 @@ export const backendEnvSchema = liveKitEnvSchema
           input: ctx.value[name],
         });
       }
+    }
+
+    if (
+      ctx.value.MEETING_PROVIDER === 'google' &&
+      ctx.value.MEETING_GOOGLE_API_KEY === undefined &&
+      ctx.value.GOOGLE_API_KEY === undefined
+    ) {
+      ctx.issues.push({
+        code: 'custom',
+        message:
+          'MEETING_GOOGLE_API_KEY or GOOGLE_API_KEY is required when MEETING_PROVIDER is "google"',
+        path: ['MEETING_GOOGLE_API_KEY'],
+        input: undefined,
+      });
     }
   });
 

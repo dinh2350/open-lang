@@ -188,6 +188,25 @@ describe('The backend environment schema', () => {
     ).toEqual(['LEARNER_PROVIDER']);
   });
 
+  it('leaves Meetings off unless MEETING_PROVIDER says otherwise', () => {
+    expect(backendEnvSchema.parse(testEnv).MEETING_PROVIDER).toBe('off');
+  });
+
+  it('takes either Google key for Meetings, and needs one', () => {
+    const rejectedFor = (env: Env) =>
+      rejectedVariables(backendEnvSchema, {
+        ...testEnv,
+        MEETING_PROVIDER: 'google',
+        ...env,
+      });
+
+    expect(rejectedFor({ MEETING_GOOGLE_API_KEY: '' })).toEqual([
+      'MEETING_GOOGLE_API_KEY',
+    ]);
+    expect(rejectedFor({ MEETING_GOOGLE_API_KEY: 'paid' })).toEqual([]);
+    expect(rejectedFor({ GOOGLE_API_KEY: 'lessons' })).toEqual([]);
+  });
+
   describe('LEARNER_PROVIDER keys', () => {
     const rejectedFor = (env: Env) =>
       rejectedVariables(backendEnvSchema, { ...testEnv, ...env });
