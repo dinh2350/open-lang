@@ -47,6 +47,8 @@ interface StartPanelProps {
   readonly left?: number;
   /** Which lesson Bắt đầu starts is not known yet. */
   readonly isLoading?: boolean;
+  /** How long the Member may still talk today; null for no limit. */
+  readonly talkSecondsLeft?: number | null;
   /** Called each time the Member asks for a Conversation of a kind. */
   readonly onStart: (mode: LessonMode, lesson?: ChosenLesson) => void;
   /** The days in a row with a lesson. */
@@ -83,6 +85,7 @@ export function StartPanel({
   questions = false,
   hasPathSaveFailed = false,
   isLoading = false,
+  talkSecondsLeft = null,
   streak = 0,
   daysAway = null,
   canReview = false,
@@ -93,6 +96,7 @@ export function StartPanel({
   pathProgress,
 }: StartPanelProps) {
   const toStart = lesson ?? (next === 'all-done' ? undefined : next);
+  const canTalk = talkSecondsLeft !== 0;
   if (questions !== false) {
     return (
       <Stack
@@ -128,12 +132,16 @@ export function StartPanel({
             <Starts
               canReview={canReview}
               daysAway={daysAway}
+              canTalk={canTalk}
               isLoading={isLoading}
               onStart={(mode) => {
                 if (mode === 'lesson') onStart(mode, toStart);
                 else onStart(mode);
               }}
             />
+            {talkSecondsLeft !== null && (
+              <p className="start-goal">{talkTimeLine(talkSecondsLeft)}</p>
+            )}
           </div>
           <TutorPortrait character={tutor.character} />
         </section>
@@ -154,6 +162,7 @@ export function StartPanel({
         </div>
         <Activities
           canTalkFreely={isLoading || toStart !== undefined}
+          canTalk={canTalk}
           isNew={isNew}
           onStart={onStart}
         />
@@ -167,6 +176,16 @@ export function StartPanel({
       </aside>
     </div>
   );
+}
+
+/** How long the Member may still talk today, and what to do without any. */
+function talkTimeLine(secondsLeft: number): string {
+  if (secondsLeft === 0) {
+    return 'Bạn đã nói hết giờ hôm nay. Mai quay lại nhé. Bạn vẫn nghe và chép, học từ và làm đố được.';
+  }
+  return secondsLeft < 60
+    ? 'Hôm nay còn dưới 1 phút nói chuyện.'
+    : `Hôm nay còn ${String(Math.floor(secondsLeft / 60))} phút nói chuyện.`;
 }
 
 /** What Bắt đầu starts: the lesson and its goal, or how a free talk goes. */
@@ -221,11 +240,15 @@ function LessonToStart({
 function Starts({
   canReview,
   daysAway,
+  canTalk,
   isLoading,
   onStart,
 }: {
   readonly canReview: boolean;
   readonly daysAway: number | null;
+  /** There is talk time left today. */
+  readonly canTalk: boolean;
+  /** Which lesson comes is not known yet. */
   readonly isLoading: boolean;
   readonly onStart: (mode: 'lesson' | 'review') => void;
 }) {
@@ -243,7 +266,7 @@ function Starts({
           size="lg"
           className={afterBreak ? 'on-hero-quiet' : 'on-hero'}
           icon={<Icon icon="microphone" />}
-          isDisabled={isLoading}
+          isDisabled={isLoading || !canTalk}
           onClick={() => {
             onStart('lesson');
           }}
@@ -253,6 +276,7 @@ function Starts({
             label="Ôn lại"
             size="lg"
             className={afterBreak ? 'on-hero' : 'on-hero-quiet'}
+            isDisabled={!canTalk}
             onClick={() => {
               onStart('review');
             }}
@@ -266,11 +290,14 @@ function Starts({
 /** Everything there is to do besides the lesson, by voice first. */
 function Activities({
   canTalkFreely,
+  canTalk,
   isNew,
   onStart,
 }: {
   /** Bắt đầu starts a lesson, so a free talk needs a card of its own. */
   readonly canTalkFreely: boolean;
+  /** There is talk time left today. */
+  readonly canTalk: boolean;
   readonly isNew: boolean;
   readonly onStart: (mode: LessonMode) => void;
 }) {
@@ -287,6 +314,7 @@ function Activities({
             note="Nói về điều bạn muốn"
             icon={ChatIcon}
             tint="blue"
+            isDisabled={!canTalk}
             onStart={() => {
               onStart('lesson');
             }}
@@ -297,6 +325,7 @@ function Activities({
           note="Một chuyện, mỗi lần nhanh hơn"
           icon={RepeatIcon}
           tint="orange"
+          isDisabled={!canTalk}
           onStart={() => {
             onStart('retell');
           }}
@@ -310,6 +339,7 @@ function Activities({
           }
           icon={LevelIcon}
           tint="purple"
+          isDisabled={!canTalk}
           onStart={() => {
             onStart('assessment');
           }}

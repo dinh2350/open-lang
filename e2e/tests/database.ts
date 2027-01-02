@@ -70,6 +70,25 @@ export async function addConversations(
   );
 }
 
+/** Gives a User a Conversation of this many seconds that ended just now. */
+export async function addTalkTime(
+  email: string,
+  seconds: number,
+): Promise<void> {
+  await run(
+    `WITH had AS (
+       INSERT INTO "Conversation" (id, "userId", "roomName", "endedAt")
+       SELECT gen_random_uuid(), id, 'conversation-' || gen_random_uuid(), now()
+       FROM "User" WHERE email = $1
+       RETURNING id)
+     INSERT INTO "Turn" (id, "conversationId", "itemId", role, text, "startedAt", "endedAt")
+     SELECT gen_random_uuid(), id, 'item-1', 'agent', 'Chào bạn!',
+       now() - make_interval(secs => ${String(Math.trunc(seconds))}), now()
+     FROM had`,
+    [email],
+  );
+}
+
 /**
  * Moves the review of a learner item to yesterday, as a day passing would. The
  * app sets review times from when a Conversation happened, so no request can

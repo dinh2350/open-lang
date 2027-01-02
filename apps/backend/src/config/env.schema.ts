@@ -30,6 +30,9 @@ export const backendEnvSchema = liveKitEnvSchema
     JWT_SECRET: z.string().min(32),
     // Registering takes this code. Blank counts as unset: anyone may register.
     INVITE_CODE: unsetIfEmpty(z.string().trim().min(12)),
+    // How long a Member may talk with the tutor in a day. Blank counts as
+    // unset: as long as they like. An Admin always may.
+    DAILY_TALK_MINUTES: unsetIfEmpty(z.coerce.number().int().positive()),
     // Where people open the app, such as https://open-lang.vercel.app. Google
     // and Facebook send them back there.
     PUBLIC_URL: unsetIfEmpty(z.url({ protocol: /^https?$/ })),

@@ -13,6 +13,8 @@ interface ActivityProps {
   /** Where it is, when it has a page; otherwise pressing it calls `onStart`. */
   readonly href?: string;
   readonly onStart?: () => void;
+  /** It cannot be started now; a page always opens. */
+  readonly isDisabled?: boolean;
 }
 
 /** Something to do besides the lesson: a card, all of which can be pressed. */
@@ -23,6 +25,7 @@ export function Activity({
   tint,
   href,
   onStart,
+  isDisabled = false,
 }: ActivityProps) {
   const titleId = useId();
   const noteId = useId();
@@ -45,7 +48,7 @@ export function Activity({
     </>
   );
   return href === undefined ? (
-    <button type="button" {...named} onClick={onStart}>
+    <button type="button" {...named} disabled={isDisabled} onClick={onStart}>
       {content}
     </button>
   ) : (

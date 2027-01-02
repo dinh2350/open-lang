@@ -34,21 +34,22 @@ export async function saveScreen(
     : target.screenshot({ path: file }));
 }
 
-/** Registers a new User, who is asked first what path suits them. */
-export async function registerAndOpenQuestions(page: Page): Promise<void> {
+/** Registers a new User, who is asked first what path suits them, and gives their email. */
+export async function registerAndOpenQuestions(page: Page): Promise<string> {
   await page.goto('/');
-  await registerNewUser(page);
+  const email = await registerNewUser(page);
   await expect(
     page.getByRole('heading', { name: 'Bạn học tiếng Anh để làm gì?' }),
   ).toBeVisible();
+  return email;
 }
 
 /**
  * Registers a new User, who leaves the questions for later and so follows the
- * path for work, and waits for the start screen.
+ * path for work, and waits for the start screen. Gives their email.
  */
-export async function registerAndOpenStart(page: Page): Promise<void> {
-  await registerAndOpenQuestions(page);
+export async function registerAndOpenStart(page: Page): Promise<string> {
+  const email = await registerAndOpenQuestions(page);
   // Leaving the page before the choice is kept would ask again.
   const saved = page.waitForResponse(
     (response) => response.request().method() === 'PATCH' && response.ok(),
@@ -58,6 +59,7 @@ export async function registerAndOpenStart(page: Page): Promise<void> {
   await expect(
     page.getByRole('heading', { name: 'Gia sư tiếng Anh của bạn' }),
   ).toBeVisible();
+  return email;
 }
 
 /** Unfolds a stage or a topic of Lộ trình, by its heading, and gives it. */

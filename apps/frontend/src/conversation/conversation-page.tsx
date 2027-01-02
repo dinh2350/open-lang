@@ -10,6 +10,7 @@ import {
   ConversationSession,
 } from './conversation-session';
 import { StartPanel } from './start-panel';
+import { useTalkTime } from './use-talk-time';
 import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 import { countLessons } from '@/lessons/lesson-count';
 import { PracticeCard } from '@/lessons/practice-card';
@@ -43,6 +44,7 @@ const failureMessages: Record<ConversationFailure, string> = {
   'start-failed': 'Không bắt đầu được buổi học. Bấm Bắt đầu để thử lại.',
   'agent-unavailable':
     'Gia sư không sẵn sàng nên buổi học đã kết thúc. Bấm Bắt đầu để thử lại.',
+  'talk-time-used-up': 'Bạn đã nói hết giờ hôm nay. Mai quay lại nhé.',
 };
 
 /**
@@ -151,6 +153,7 @@ function StartScreen({
 }) {
   const chosen = useLearningPath();
   const { path, isUnchosen, choose, hasSaveFailed } = chosen;
+  const talkSecondsLeft = useTalkTime();
   const { next, isLoading } = useNextLesson(chosen);
   const { history, isLoading: isHistoryLoading } = useLessonHistory(path);
   const left = opened === undefined ? 0 : history.leftOf(opened.id);
@@ -189,8 +192,10 @@ function StartScreen({
       isLoading={
         isLessonLoading || isLeftLoading || (lesson === undefined && isLoading)
       }
+      talkSecondsLeft={talkSecondsLeft}
       practice={
-        lesson === undefined && (
+        lesson === undefined &&
+        talkSecondsLeft !== 0 && (
           <PracticeCard
             onStart={(practice) => {
               onStart('lesson', practice);

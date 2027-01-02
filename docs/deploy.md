@@ -105,5 +105,5 @@ An hour of Phiên dịch costs about $2.50 at most, by Google's list price on 20
 ## Limits to know
 
 - Render stops the backend after 15 minutes without a request; the next visitor waits about a minute. Do not keep it awake with a pinger: its queue worker would use up Upstash's free commands.
-- LiveKit gives 1,000 minutes of Conversation a month, about 16 hours for everyone together, and 5 Conversations at a time. After that, Conversations stop until the next month.
+- LiveKit gives 1,000 minutes of Conversation a month, about 16 hours for everyone together, and 5 Conversations at a time. After that, Conversations stop until the next month. So a Member may talk for 10 minutes a day, and an Admin as long as they like: change `DAILY_TALK_MINUTES` in `render.yaml`, then deploy. Someone with several accounts gets the time of each.
 - Adding a card to Upstash or another host can turn on paid use. Leave them without one.

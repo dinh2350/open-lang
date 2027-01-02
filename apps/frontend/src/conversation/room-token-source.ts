@@ -6,6 +6,7 @@ import {
 } from '@open-lang/shared';
 import { TokenSource } from 'livekit-client';
 import type { AuthorizedFetch } from '@/auth/auth-context';
+import { saysTalkTimeIsUsedUp, TalkTimeUsedUpError } from './talk-time-api';
 
 /**
  * The source of one Conversation's Room Token, for the signed-in User. The
@@ -59,6 +60,9 @@ async function requestRoomToken(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
   });
+  if (await saysTalkTimeIsUsedUp(response)) {
+    throw new TalkTimeUsedUpError();
+  }
   if (!response.ok) {
     throw new Error(
       `Room Token request failed with status ${String(response.status)}`,
