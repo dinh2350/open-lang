@@ -222,7 +222,7 @@ async function finishConversationWith(
 }
 
 /**
- * Asks the User for Room Tokens until one carries a brief, and gives its
+ * Asks the User for Room Tokens until one's brief carries items, and gives its
  * metadata. The profile is written in the background, started by the end
  * marker or by a Room Token request, so the first tokens may not carry it.
  */
@@ -233,14 +233,14 @@ async function metadataOfFirstBrief(user: SignedInUser): Promise<string> {
       async () => {
         const { metadata } = await requestRoomToken(user);
         asked.push(metadata);
-        return metadata;
+        return parseLearnerBrief(metadata)?.items.length ?? 0;
       },
       {
         message: `a Room Token of the ${user.label} that carries the brief`,
         timeout: PROFILE_TIMEOUT,
       },
     )
-    .toBeDefined();
+    .toBeGreaterThan(0);
   const metadata = asked.at(-1);
   if (metadata === undefined) {
     throw new Error('The poll ended without a Room Token that has metadata.');
@@ -248,12 +248,15 @@ async function metadataOfFirstBrief(user: SignedInUser): Promise<string> {
   return metadata;
 }
 
-test("a new User's Room Token carries no metadata", async () => {
+/** The brief of a User of whom nothing is known: only the time they have today. */
+const EMPTY_BRIEF = { version: 1, items: [], talkSeconds: 600 };
+
+test("a new User's Room Token carries only the talk time of the day", async () => {
   const user = await registerUser('User');
 
   const { metadata } = await requestRoomToken(user);
 
-  expect(metadata).toBeUndefined();
+  expect(parseLearnerBrief(metadata)).toEqual(EMPTY_BRIEF);
 });
 
 test('a finished Conversation leaves items that the next Room Token carries', async () => {
@@ -283,5 +286,5 @@ test("a second User's Room Token carries none of the first User's items", async 
   const second = await registerUser('second User');
   const { metadata: secondMetadata } = await requestRoomToken(second);
 
-  expect(secondMetadata).toBeUndefined();
+  expect(parseLearnerBrief(secondMetadata)).toEqual(EMPTY_BRIEF);
 });
