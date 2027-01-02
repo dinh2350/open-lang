@@ -116,7 +116,7 @@ export function NotesRoom({ meeting }: { readonly meeting: MeetingDetail }) {
       await api.end(id);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: listKey });
       return queryClient.invalidateQueries({ queryKey: keyOf(id) });
     },
   });
@@ -125,7 +125,7 @@ export function NotesRoom({ meeting }: { readonly meeting: MeetingDetail }) {
     onSuccess: async () => {
       await navigate(MEETING_PAGES.notes.href);
       queryClient.removeQueries({ queryKey: keyOf(id) });
-      await queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      await queryClient.invalidateQueries({ queryKey: listKey });
     },
   });
   const isBusy = end.isPending || leave.isPending;

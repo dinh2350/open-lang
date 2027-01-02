@@ -86,6 +86,8 @@ export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 /** Body of the response that lists the Member's Conversations. */
 export const conversationListSchema = z.object({
   conversations: z.array(conversationSummarySchema),
+  /** What to ask for the older ones with; none when these are the last. */
+  next: z.string().min(1).optional(),
 });
 
 export type ConversationList = z.infer<typeof conversationListSchema>;

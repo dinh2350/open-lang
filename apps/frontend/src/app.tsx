@@ -25,7 +25,7 @@ import { MeetingPage } from './meetings/meeting-page';
 import { MeetingsPage } from './meetings/meetings-page';
 import { ProgressPage } from './progress/progress-page';
 import { ThemeModeProvider } from './theme/theme-mode-provider';
-import { WordsPage } from './words/words-page';
+import { TopicWordsPage, WordsPage } from './words/words-page';
 import './app.css';
 
 interface ConversationRouteProps {
@@ -105,6 +105,7 @@ export function App({
                   <Route path="/quiz" element={<QuizPage />} />
                   <Route path="/listening" element={<DictationPage />} />
                   <Route path="/words" element={<WordsPage />} />
+                  <Route path="/words/:topicId" element={<TopicWordsPage />} />
                   <Route
                     path="/interpret"
                     element={<MeetingsPage kind="interpret" />}

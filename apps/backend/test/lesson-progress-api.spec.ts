@@ -155,12 +155,76 @@ describe('GET /api/learner/lessons', () => {
     expect(await progressOf(grace.authToken)).toEqual([]);
   });
 
-  it("holds nothing of another User, a review or a lesson the catalog doesn't have", async () => {
+  it('holds nothing of another User or of a review', async () => {
     await conversation('room-grace', [['user', first]], { user: grace.user });
     await conversation('room-review', [['user', first]], { mode: 'review' });
-    await conversation('room-gone', [['user', first]], { lessonId: 'gone' });
 
     expect(await progressOf(ada.authToken)).toEqual([]);
+  });
+
+  it('measures a Conversation again when a Turn comes late', async () => {
+    await conversation('room-1', [['user', first]]);
+    const prisma = app.get(PrismaService);
+    const roomName = 'room-1';
+    await prisma.conversation.update({
+      where: { roomName },
+      data: { endedAt: new Date() },
+    });
+    await progressOf(ada.authToken);
+    const measured = () =>
+      prisma.conversation.findUniqueOrThrow({ where: { roomName } });
+    expect(await measured()).toMatchObject({
+      measuredAt: expect.any(Date) as Date,
+      durationSeconds: 5,
+      userTurns: 1,
+      spokenSeconds: 5,
+    });
+
+    await ingestTurn(app, roomName, {
+      itemId: 'late',
+      role: 'user',
+      text: second,
+      startedAt: at(20),
+      endedAt: at(24),
+    });
+
+    expect((await measured()).measuredAt).toBeNull();
+    const [{ said }] = await progressOf(ada.authToken);
+    expect(said).toEqual([first, second]);
+    expect(await measured()).toMatchObject({ durationSeconds: 24 });
+  });
+
+  it('keeps what was said when an Admin rewords the sentence', async () => {
+    await conversation('room-1', [['user', first]]);
+    const prisma = app.get(PrismaService);
+    await prisma.conversation.updateMany({ data: { endedAt: new Date() } });
+    await progressOf(ada.authToken);
+    await prisma.sentence.updateMany({
+      where: { english: first },
+      data: { english: 'I need that printer.' },
+    });
+
+    const [{ said }] = await progressOf(ada.authToken);
+
+    expect(said).toEqual(['I need that printer.']);
+  });
+
+  it('keeps that a topic test was passed', async () => {
+    const topic = await app.get(PrismaService).sentence.findMany({
+      where: { lessons: { some: { lessonId: ids.id } } },
+    });
+    await conversation(
+      'room-test',
+      [['user', topic.map(({ english }) => english).join(' ')]],
+      { lessonId: ids.testId },
+    );
+    const day = await dayOf('room-test');
+    await progressOf(ada.authToken);
+    await app.get(PrismaService).conversation.deleteMany();
+
+    expect(await progressOf(ada.authToken)).toMatchObject([
+      { lessonId: ids.testId, kind: 'test', said: [], masteredAt: day },
+    ]);
   });
 
   it('follows the order of the catalog, and leaves out a hidden lesson', async () => {

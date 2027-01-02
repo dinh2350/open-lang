@@ -1,4 +1,8 @@
-import { type AuthResponse, progressSchema } from '@open-lang/shared';
+import {
+  type AuthResponse,
+  habitSchema,
+  progressSchema,
+} from '@open-lang/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -97,6 +101,38 @@ describe('GET /api/learner/progress', () => {
     const { level } = await progressOf(ada.authToken);
 
     expect(level).toEqual({ expression: 4, vocabulary: 4, grammar: 4 });
+  });
+
+  it('gives the lessons that were long enough, and whether there was any', async () => {
+    const habitOf = async (authToken: string) => {
+      const response = await request(app.getHttpServer())
+        .get('/api/learner/habit')
+        .auth(authToken, { type: 'bearer' });
+      return habitSchema.parse(response.body);
+    };
+    expect(await habitOf(ada.authToken)).toEqual({
+      hasStarted: false,
+      lessons: [],
+    });
+    await lesson(ada.user, 'room-short', 1);
+    await lesson(ada.user, 'room-long', 70);
+    await lesson(grace.user, 'room-grace', 1);
+    const prisma = app.get(PrismaService);
+    const { createdAt } = await prisma.conversation.findUniqueOrThrow({
+      where: { roomName: 'room-long' },
+    });
+    await ingestTurn(app, 'room-long', {
+      itemId: 'b',
+      role: 'agent',
+      text: 'Bye.',
+      startedAt: new Date(createdAt.getTime() + 170_000).toISOString(),
+      endedAt: new Date(createdAt.getTime() + 180_000).toISOString(),
+    });
+
+    expect(await habitOf(ada.authToken)).toEqual({
+      hasStarted: true,
+      lessons: [{ createdAt: createdAt.toISOString(), durationSeconds: 180 }],
+    });
   });
 
   it('gives no scores before a level check', async () => {

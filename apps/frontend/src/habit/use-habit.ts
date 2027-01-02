@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/auth-context';
-import { fetchConversations } from '@/conversations/conversations-api';
-import { fetchLearnerItems } from '@/progress/progress-api';
+import { fetchHabit, fetchLearnerItems } from '@/progress/progress-api';
 import {
   daysSinceLastLesson,
   streakOf,
@@ -25,10 +24,10 @@ export function useHabit(): {
   readonly week: readonly WeekDay[];
 } {
   const { user, authorizedFetch } = useAuth();
-  const conversations = useQuery({
+  const habit = useQuery({
     // The keys name the User, as on the pages that load the same things.
-    queryKey: ['conversations', user?.id],
-    queryFn: () => fetchConversations(authorizedFetch),
+    queryKey: ['habit', user?.id],
+    queryFn: () => fetchHabit(authorizedFetch),
     retry: false,
   });
   const items = useQuery({
@@ -36,13 +35,13 @@ export function useHabit(): {
     queryFn: () => fetchLearnerItems(authorizedFetch),
     retry: false,
   });
-  const history = conversations.data?.conversations ?? [];
+  const history = habit.data?.lessons ?? [];
   const today = new Date();
   return {
     streak: streakOf(history, today),
     xp: xpOf(history),
     week: weekOf(history, today),
-    isNew: conversations.data !== undefined && history.length === 0,
+    isNew: habit.data?.hasStarted === false,
     daysAway: daysSinceLastLesson(history, today),
     canReview: items.data?.some(({ group }) => group === 'due') ?? false,
   };

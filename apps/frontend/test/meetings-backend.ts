@@ -122,13 +122,16 @@ export function backendHasMeeting({
   const nothing = () => undefined;
 
   backend.use(
-    http.get('/api/meetings', () =>
-      answer('GET /', nothing, () =>
-        HttpResponse.json({
+    http.get('/api/meetings', ({ request }) =>
+      answer('GET /', nothing, () => {
+        const { searchParams } = new URL(request.url);
+        return HttpResponse.json({
           interpreter,
-          meetings: state.meeting === undefined ? [] : [state.meeting],
-        }),
-      ),
+          meetings: [state.meeting].filter(
+            (one) => one !== undefined && searchParams.has('kind', one.kind),
+          ),
+        });
+      }),
     ),
     http.post('/api/meetings', ({ request }) =>
       answer(

@@ -11,9 +11,10 @@ import { useId, useState } from 'react';
 import { setStatus } from './content-api';
 import { LessonEditor } from './lesson-editor';
 import { PartMenu } from './part-menu';
+import { TopicWords } from './topic-words';
 import { failureText, useContentChange, useTopicContent } from './use-content';
 
-/** The lessons of one topic, each to read, write, try and publish. */
+/** The lessons of one topic, each to read, write, try and publish, and its words. */
 export function TopicPanel({
   topicId,
   place,
@@ -104,6 +105,11 @@ export function TopicPanel({
               />
             </Stack>
           )}
+          <TopicWords
+            key={topicId}
+            topicId={topicId}
+            words={topic.data.words}
+          />
         </>
       )}
     </section>

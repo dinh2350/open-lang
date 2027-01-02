@@ -218,6 +218,8 @@ export type InterpreterKind = z.infer<typeof interpreterKindSchema>;
 export const meetingListSchema = z.object({
   interpreter: interpreterKindSchema,
   meetings: z.array(meetingSummarySchema),
+  /** What to ask for the older ones with; none when these are the last. */
+  next: z.string().min(1).optional(),
 });
 
 export type MeetingList = z.infer<typeof meetingListSchema>;

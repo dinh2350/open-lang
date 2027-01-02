@@ -11,6 +11,7 @@ import {
   postTurn,
   secondsAgo,
 } from './agent-ingest.ts';
+import { addConversations } from './database.ts';
 import {
   notesButton,
   registerAndOpenStart,
@@ -19,6 +20,7 @@ import {
   statusLine,
   transcriptButton,
 } from './lesson.ts';
+import { registerNewUser } from './users.ts';
 
 /** The notes panel asks the backend for the Notes every 2 s. */
 const NOTES_TIMEOUT = 10_000;
@@ -419,6 +421,24 @@ test('closing the tab keeps the notes in Lịch sử học', async ({
   await expect(
     again.getByRole('tabpanel', { name: 'Đã học' }).getByText(PHRASE.english),
   ).toBeVisible({ timeout: REPORT_TIMEOUT });
+});
+
+test('the history shows the older Conversations when asked', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const email = await registerNewUser(page);
+  await page.getByRole('button', { name: 'Để sau' }).click();
+  await expect(page.getByText(/^Bài tiếp theo/)).toBeVisible();
+  await addConversations(email, 35);
+
+  await page.goto('/conversations');
+  const rows = page.getByRole('row').filter({ has: page.getByRole('link') });
+  await expect(rows).toHaveCount(30);
+  await page.getByRole('button', { name: 'Xem thêm' }).click();
+
+  await expect(rows).toHaveCount(35);
+  await expect(page.getByRole('button', { name: 'Xem thêm' })).toHaveCount(0);
 });
 
 test('History is titled Lịch sử học and shows counts', async ({ page }) => {

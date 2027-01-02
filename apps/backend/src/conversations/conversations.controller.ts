@@ -12,7 +12,9 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { ReportService } from '../reports/report.service.js';
 import { ConversationsService } from './conversations.service.js';
@@ -25,10 +27,13 @@ export class ConversationsController {
     private readonly reports: ReportService,
   ) {}
 
-  /** The User's Conversations, newest first. */
+  /** A page of the User's Conversations, newest first; `next` of it is the `before` of the one after. */
   @Get()
-  async list(@CurrentUser() user: User): Promise<ConversationList> {
-    return { conversations: await this.conversations.list(user) };
+  list(
+    @CurrentUser() user: User,
+    @Query('before', { schema: z.string().min(1).optional() }) before?: string,
+  ): Promise<ConversationList> {
+    return this.conversations.list(user, before);
   }
 
   /** `404` when the room is not the User's Conversation. */

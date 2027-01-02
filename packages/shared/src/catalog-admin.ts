@@ -1,32 +1,40 @@
 import { z } from 'zod';
 import { pathKindSchema, pathSlugSchema, supportSchema } from './catalog.ts';
+import { line } from './line.ts';
+import { adminWordSchema, wordDraftSchema } from './words.ts';
 
 /** The most bytes of an import file. */
 export const IMPORT_FILE_BYTES = 2 * 1024 * 1024;
 
-/** One line of text: a break would reach the tutor as a line of its own. */
-const line = (maxLength: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, { error: 'Không được để trống.' })
-    .max(maxLength, { error: `Dài nhất ${String(maxLength)} ký tự.` })
-    .regex(/^[^\r\n\u2028\u2029]*$/, { error: 'Không được xuống dòng.' });
+const plainSentence = z.object({ english: line(200), meaning: line(200) });
 
-const sentences = z
-  .array(z.object({ english: line(200), meaning: line(200) }))
-  .min(3, { error: 'Cần ít nhất 3 câu.' })
-  .max(8, { error: 'Nhiều nhất 8 câu.' })
-  .refine(
-    (all) => new Set(all.map(({ english }) => english)).size === all.length,
-    { error: 'Có câu tiếng Anh bị lặp lại.' },
-  );
+/** The sentences of a lesson, each of this shape. */
+const sentencesOf = <Sentence extends typeof plainSentence>(
+  sentence: Sentence,
+) =>
+  z
+    .array(sentence)
+    .min(3, { error: 'Cần ít nhất 3 câu.' })
+    .max(8, { error: 'Nhiều nhất 8 câu.' })
+    .refine(
+      (all) => new Set(all.map(({ english }) => english)).size === all.length,
+      { error: 'Có câu tiếng Anh bị lặp lại.' },
+    );
+
+/**
+ * A sentence an Admin writes. With the id of the one that was there, its text
+ * is changed in every lesson that has it, unless it is for this lesson alone.
+ */
+const draftSentence = plainSentence.extend({
+  id: z.uuid().optional(),
+  isForThisLesson: z.boolean().optional(),
+});
 
 const lessonFields = z.object({
   kind: z.enum(['lesson', 'role_play']),
   title: line(80),
   goal: line(200),
-  sentences,
+  sentences: sentencesOf(plainSentence),
   tasks: z
     .array(line(120))
     .min(2, { error: 'Cần ít nhất 2 nhiệm vụ.' })
@@ -48,10 +56,9 @@ const ROLE_ERROR = {
 };
 
 /** What an Admin writes of a lesson. */
-export const lessonDraftSchema = lessonFields.refine(
-  hasRoleOnlyInRolePlay,
-  ROLE_ERROR,
-);
+export const lessonDraftSchema = lessonFields
+  .extend({ sentences: sentencesOf(draftSentence) })
+  .refine(hasRoleOnlyInRolePlay, ROLE_ERROR);
 
 export type LessonDraft = z.infer<typeof lessonDraftSchema>;
 
@@ -98,6 +105,13 @@ export type LessonStatus = z.infer<typeof lessonStatusSchema>;
 /** A lesson as an Admin sees it. */
 export const adminLessonSchema = lessonFields.extend({
   id: z.string().min(1),
+  sentences: z.array(
+    plainSentence.extend({
+      id: z.uuid(),
+      /** How many lessons have it, this one too. */
+      lessonCount: z.number().int().min(1),
+    }),
+  ),
   status: lessonStatusSchema,
   isReviewed: z.boolean(),
   /** What a save names, so it never undoes one it did not see. */
@@ -150,10 +164,11 @@ export const adminCatalogSchema = z.object({ paths: z.array(adminPathSchema) });
 
 export type AdminCatalog = z.infer<typeof adminCatalogSchema>;
 
-/** Body of the response with one topic and its lessons. */
+/** Body of the response with one topic, its lessons and its words. */
 export const adminTopicSchema = topicDraftSchema.extend({
   id: z.string().min(1),
   lessons: z.array(adminLessonSchema),
+  words: z.array(adminWordSchema),
 });
 
 export type AdminTopic = z.infer<typeof adminTopicSchema>;
@@ -194,8 +209,11 @@ const key = z
 const hasEachOnce = (keys: readonly string[]) =>
   new Set(keys).size === keys.length;
 
+/** The most words of one topic in a file. */
+const MOST_WORDS = 80;
+
 /**
- * A file of lessons. What it has beside these fields, such as a status, is
+ * A file of lessons and words. What it has beside these fields, such as a status, is
  * dropped: every lesson comes in as a draft that no teacher has read.
  */
 export const importFileSchema = z.object({
@@ -208,6 +226,13 @@ export const importFileSchema = z.object({
           .array(
             topicDraftSchema.extend({
               key,
+              words: z
+                .array(wordDraftSchema.extend({ key }))
+                .max(MOST_WORDS)
+                .refine((words) => hasEachOnce(words.map((word) => word.key)), {
+                  error: 'Có từ bị lặp lại.',
+                })
+                .default([]),
               lessons: z
                 .array(
                   lessonFields
@@ -250,6 +275,8 @@ export const importResultSchema = z.object({
     stages: z.number().int().min(0),
     topics: z.number().int().min(0),
     lessons: z.number().int().min(0),
+    /** Words that are new to a topic, whether or not another has them. */
+    words: z.number().int().min(0),
   }),
   /** The lessons that are there already, and stay as they are. */
   skippedLessons: z.number().int().min(0),

@@ -125,6 +125,7 @@ export {
   supportSchema,
   TOPIC_TEST_PREFIX,
   topicTestOf,
+  topicTestTitle,
   type CatalogLesson,
   type LearningGoal,
   type LessonBrief,
@@ -187,6 +188,23 @@ export {
   type TopicDraft,
 } from './catalog-admin.ts';
 export {
+  adminWordSchema,
+  PART_OF_SPEECH_NAMES,
+  partOfSpeechSchema,
+  saveWordRequestSchema,
+  topicWordsSchema,
+  wordDraftSchema,
+  wordSchema,
+  wordTopicsSchema,
+  type AdminWord,
+  type PartOfSpeech,
+  type SaveWordRequest,
+  type TopicWords,
+  type Word,
+  type WordDraft,
+  type WordTopics,
+} from './words.ts';
+export {
   characterIdSchema,
   type CharacterId,
   characterName,
@@ -208,9 +226,11 @@ export {
   type WriteLessonRequest,
 } from './user-lessons.ts';
 export {
+  habitSchema,
   PROGRESS_MISSED_ITEMS,
   PROGRESS_WEEKS,
   progressSchema,
+  type Habit,
   type Progress,
 } from './progress.ts';
 export {

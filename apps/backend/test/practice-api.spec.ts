@@ -14,6 +14,7 @@ import {
   LESSON_WRITER,
   LessonWriterError,
 } from '../src/learner/lesson-writer.js';
+import { lessonColumnsOf } from '../src/conversations/lesson-columns.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { endedConversation } from './support/learner.js';
 import { startTestApp, stopTestApp } from './support/test-app.js';
@@ -100,7 +101,7 @@ describe('/api/learner/practice', () => {
     });
     await prisma.conversation.update({
       where: { roomName: room },
-      data: { lessonId: id },
+      data: lessonColumnsOf(id),
     });
     await app.get(LearnerService).processPending(ada.user.id);
   }

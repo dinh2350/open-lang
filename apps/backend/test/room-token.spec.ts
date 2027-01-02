@@ -11,6 +11,10 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LearnerService } from '../src/learner/learner.service.js';
+import {
+  lessonColumnsOf,
+  lessonIdOf,
+} from '../src/conversations/lesson-columns.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { signInFirstAdmin } from './support/admins.js';
 import { addWorkPath, idsOf, lessonAbout } from './support/catalog.js';
@@ -391,7 +395,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
     });
     expect(metadataOf(claims)).not.toContain(id);
     const stored = await prisma.conversation.findFirstOrThrow();
-    expect(stored.lessonId).toBe(id);
+    expect(lessonIdOf(stored)).toBe(id);
   });
 
   /** The User said these in an earlier sitting of the lesson. */
@@ -400,7 +404,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
       data: {
         userId: signedIn.user.id,
         roomName: 'earlier-room',
-        lessonId,
+        ...lessonColumnsOf(lessonId),
         turns: {
           create: texts.map((text, index) => ({
             itemId: String(index),
@@ -472,7 +476,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
       sentences: printer.sentences,
     });
     const stored = await prisma.conversation.findFirstOrThrow();
-    expect(stored.lessonId).toBe(testId);
+    expect(lessonIdOf(stored)).toBe(testId);
   });
 
   it('keeps a draft from a Member', async () => {
@@ -492,7 +496,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
 
     expect(lesson?.title).toBe(printer.title);
     const stored = await prisma.conversation.findFirstOrThrow();
-    expect(stored.lessonId).toBeNull();
+    expect(lessonIdOf(stored)).toBeUndefined();
   });
 
   it('leaves out the oldest items to make room for the lesson', async () => {
@@ -543,7 +547,7 @@ describe('POST /api/token (Room Token endpoint)', () => {
     const { participant_token } = roomTokenResponseSchema.parse(response.body);
     const brief = briefOf(await verifier.verify(participant_token));
     const stored = await prisma.conversation.findFirstOrThrow();
-    expect(stored.lessonId).toBe(lessonId);
+    expect(lessonIdOf(stored)).toBe(lessonId);
     expect(brief.lesson?.title).toBe('Xin nghỉ phép');
     expect(brief.lesson?.sentences).toHaveLength(3);
   });

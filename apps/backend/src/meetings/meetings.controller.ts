@@ -6,6 +6,8 @@ import {
   createMeetingRequestSchema,
   type InterpreterAccess,
   type MeetingDetail,
+  type MeetingKind,
+  meetingKindSchema,
   type MeetingList,
   type MeetingSummary,
   type SaveLinesRequest,
@@ -29,6 +31,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -41,9 +44,15 @@ const idSchema = z.uuid();
 export class MeetingsController {
   constructor(private readonly meetings: MeetingsService) {}
 
+  /** `next` of a page is the `before` of the one after. */
   @Get()
-  list(@CurrentUser() user: User): Promise<MeetingList> {
-    return this.meetings.list(user.id);
+  list(
+    @CurrentUser() user: User,
+    @Query('kind', { schema: meetingKindSchema.optional() })
+    kind?: MeetingKind,
+    @Query('before', { schema: idSchema.optional() }) before?: string,
+  ): Promise<MeetingList> {
+    return this.meetings.list(user.id, { kind, before });
   }
 
   @Post()

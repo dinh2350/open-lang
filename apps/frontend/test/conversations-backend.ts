@@ -4,6 +4,8 @@ import {
   type ConversationStats,
   type ConversationSummary,
   conversationSummarySchema,
+  type Habit,
+  LESSON_SECONDS,
   type NoteKind,
   type ReportStatus,
   type StoredNote,
@@ -52,6 +54,17 @@ export function summaryOf(
     ...overrides,
   };
 }
+
+/** What the days in a row are counted from, for these Conversations. */
+export const habitOf = (all: readonly ConversationSummary[]): Habit => ({
+  hasStarted: all.length > 0,
+  lessons: all
+    .map(({ createdAt, durationSeconds }) => ({
+      createdAt,
+      durationSeconds: durationSeconds ?? 0,
+    }))
+    .filter(({ durationSeconds }) => durationSeconds >= LESSON_SECONDS),
+});
 
 /** A Report with a short assessment and every fluency number set. */
 export function reportOf(
@@ -242,6 +255,14 @@ function answerNotes(request: Request, roomName: string): Response {
   return HttpResponse.json({ notes: notesByRoom.get(roomName) ?? [] });
 }
 
+/** The requesting User's Conversations, newest first. */
+const listOf = (request: Request): ConversationSummary[] =>
+  [...conversations.keys()]
+    .map((roomName) => conversationOf(request, roomName))
+    .filter((conversation) => conversation !== undefined)
+    .map(({ detail }) => conversationSummarySchema.parse(detail))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
 /**
  * The backend's Conversation API for the signed-in User: the list, one
  * Conversation, its Notes and a Report request. A Report request answers `generating`
@@ -250,16 +271,14 @@ function answerNotes(request: Request, roomName: string): Response {
 export const conversationHandlers = [
   http.get('/api/conversations', ({ request }) => {
     return (
-      guard(request) ??
-      HttpResponse.json({
-        conversations: [...conversations.keys()]
-          .map((roomName) => conversationOf(request, roomName))
-          .filter((conversation) => conversation !== undefined)
-          .map(({ detail }) => conversationSummarySchema.parse(detail))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-      })
+      guard(request) ?? HttpResponse.json({ conversations: listOf(request) })
     );
   }),
+  http.get(
+    '/api/learner/habit',
+    ({ request }) =>
+      guard(request) ?? HttpResponse.json(habitOf(listOf(request))),
+  ),
   http.get<{ roomName: string }>(
     '/api/conversations/:roomName',
     ({ request, params }) => {

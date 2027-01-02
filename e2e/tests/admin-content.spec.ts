@@ -16,9 +16,9 @@ import { PASSWORD, registerNewUser, submitSignIn } from './users.ts';
 function newFile(): ImportFile {
   const run = randomUUID().slice(0, 8);
   const sentences = [
-    { english: 'The train leaves at noon.', meaning: 'Tàu chạy lúc trưa.' },
-    { english: 'Is this the right platform?', meaning: 'Đúng sân ga chưa?' },
-    { english: 'I lost my ticket.', meaning: 'Mình làm mất vé.' },
+    { english: `Train ${run} leaves at noon.`, meaning: 'Tàu chạy lúc trưa.' },
+    { english: `Is this train ${run}?`, meaning: 'Đây đúng tàu chưa?' },
+    { english: `I missed train ${run}.`, meaning: 'Mình lỡ tàu.' },
   ];
   return {
     path: {
@@ -37,6 +37,14 @@ function newFile(): ImportFile {
           {
             key: `trains-${run}`,
             title: `Đi tàu ${run}`,
+            words: [
+              {
+                key: `platform-${run}`,
+                english: `platform ${run}`,
+                partOfSpeech: 'noun',
+                meaning: 'sân ga',
+              },
+            ],
             lessons: ['a', 'b'].map((part) => ({
               key: `trains-${run}-${part}`,
               kind: 'lesson',
@@ -102,7 +110,9 @@ test('an Admin imports, edits, tries and publishes a lesson, and Members get it 
   await openContentAsAdmin(page);
 
   await chooseFile(page, file);
-  await expect(page.getByText('Thêm 1 chặng, 1 chủ đề, 2 bài.')).toBeVisible();
+  await expect(
+    page.getByText('Thêm 1 chặng, 1 chủ đề, 2 bài, 1 từ.'),
+  ).toBeVisible();
   await saveScreen(page, 'admin-import');
   await button(page, 'Nhập 1 file').click();
   await expect(page.getByText(/^Đã nhập xong/)).toBeVisible();
@@ -121,6 +131,10 @@ test('an Admin imports, edits, tries and publishes a lesson, and Members get it 
   await page
     .getByRole('textbox', { name: 'Câu 1, tiếng Anh' })
     .fill('The last train leaves at ten.');
+  // Both lessons have the sentence; the other one keeps it.
+  await page
+    .getByRole('checkbox', { name: /^Chỉ sửa câu 1 ở bài này/ })
+    .check();
   await saveScreen(page, 'admin-lesson-editor');
   await button(page, 'Lưu').click();
   await expect(page.getByText('Đã lưu “Hỏi giờ tàu a”.')).toBeVisible();
@@ -140,8 +154,7 @@ test('an Admin imports, edits, tries and publishes a lesson, and Members get it 
   };
   expect(brief.lesson?.sentences.map(({ english }) => english)).toEqual([
     'The last train leaves at ten.',
-    'Is this the right platform?',
-    'I lost my ticket.',
+    ...topic.lessons[0].sentences.slice(1).map(({ english }) => english),
   ]);
   await expect(
     statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),
@@ -193,6 +206,70 @@ test('an Admin imports, edits, tries and publishes a lesson, and Members get it 
   await expect(
     member.page.getByRole('heading', { name: 'Không có trang này' }),
   ).toBeVisible();
+  await member.close();
+});
+
+test('an Admin corrects a sentence of two lessons at once, and the words of a topic', async ({
+  page,
+  browser,
+}) => {
+  const file = newFile();
+  const [topic] = file.stages[0].topics;
+  const [platform] = topic.words;
+  const card = (title: string) => page.getByRole('listitem', { name: title });
+  await openContentAsAdmin(page);
+  await chooseFile(page, file);
+  await button(page, 'Nhập 1 file').click();
+  await expect(page.getByText(/^Đã nhập xong/)).toBeVisible();
+  await button(page, 'Đóng').click();
+  await button(page, new RegExp(`^${file.path.title}`)).click();
+  await button(page, new RegExp(`^${file.stages[0].title}`)).click();
+  await page.getByRole('link', { name: new RegExp(`^${topic.title}`) }).click();
+
+  await button(page, 'Sửa Hỏi giờ tàu a').click();
+  await expect(page.getByText('Câu này đang dùng ở 2 bài.')).toHaveCount(3);
+  await page
+    .getByRole('textbox', { name: 'Câu 3, tiếng Anh' })
+    .fill(`I have lost my ticket ${file.path.slug}.`);
+  await saveScreen(page, 'admin-shared-sentence');
+  await button(page, 'Lưu').click();
+  await expect(page.getByText('Đã lưu “Hỏi giờ tàu a”.')).toBeVisible();
+  for (const title of ['Hỏi giờ tàu a', 'Hỏi giờ tàu b']) {
+    await expect(card(title)).toContainText(
+      `I have lost my ticket ${file.path.slug}.`,
+    );
+  }
+
+  await button(page, `Sửa từ ${platform.english}`).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Nghĩa', { exact: true }).fill('sân ga, ke ga');
+  await form.getByLabel(/^Câu ví dụ/).fill('Which platform is it?');
+  await form.getByLabel('Nghĩa của câu ví dụ').fill('Sân ga nào vậy?');
+  await saveScreen(page, 'admin-word-form');
+  await button(page, 'Lưu').click();
+  await expect(page.getByText('sân ga, ke ga')).toBeVisible();
+  await button(page, 'Thêm từ').click();
+  await form.getByLabel('Tiếng Anh').fill(`ticket ${file.path.slug}`);
+  await form.getByLabel('Nghĩa', { exact: true }).fill('vé');
+  await button(page, 'Lưu').click();
+  await expect(button(page, `Bỏ từ ticket ${file.path.slug}`)).toBeVisible();
+  await saveScreen(page, 'admin-words');
+
+  await button(page, `Thao tác với ${topic.title}`).click();
+  await page.getByRole('menuitem', { name: 'Xuất bản tất cả' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Xuất bản' })
+    .click();
+  await expect(page.getByText('Đã xuất bản', { exact: true })).toHaveCount(2);
+
+  const member = await openAsMember(browser);
+  await member.page.getByRole('link', { name: 'Kho từ' }).click();
+  await button(member.page, file.path.title).click();
+  await member.page.getByRole('link', { name: topic.title }).click();
+  const words = member.page.getByRole('list', { name: 'Các từ' });
+  await expect(words.getByRole('listitem')).toHaveCount(2);
+  await expect(words).toContainText('Which platform is it?');
   await member.close();
 });
 

@@ -11,7 +11,7 @@ export function useMeetingsApi() {
       api: meetingsApi(authorizedFetch),
       // The key names the User, so a User who signs in on this tab never
       // meets what another User loaded here.
-      listKey: ['meetings', userId] as const,
+      listKey: ['meeting-lists', userId] as const,
       keyOf: (id: string) => ['meetings', userId, id] as const,
     }),
     [authorizedFetch, userId],

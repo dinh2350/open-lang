@@ -1,5 +1,8 @@
 import { type ConversationSummary, LESSON_SECONDS } from '@open-lang/shared';
 
+/** When a lesson began, and how long it was. */
+type Lesson = Pick<ConversationSummary, 'createdAt' | 'durationSeconds'>;
+
 const MILLISECONDS_PER_DAY = 86_400_000;
 
 /** The number of the calendar day of `date` on this device, one per day. */
@@ -11,11 +14,9 @@ function dayNumber(date: Date): number {
 }
 
 /** The days that had a lesson. */
-function lessonDays(
-  conversations: readonly ConversationSummary[],
-): Set<number> {
+function lessonDays(lessons: readonly Lesson[]): Set<number> {
   return new Set(
-    conversations
+    lessons
       .filter(({ durationSeconds }) => (durationSeconds ?? 0) >= LESSON_SECONDS)
       .map(({ createdAt }) => dayNumber(new Date(createdAt))),
   );
@@ -30,11 +31,8 @@ const POINTS_PER_LESSON = 10;
  * today has none yet. One missed day does not break the row, at most once in
  * seven days; it is not counted either.
  */
-export function streakOf(
-  conversations: readonly ConversationSummary[],
-  today: Date,
-): number {
-  const days = lessonDays(conversations);
+export function streakOf(lessons: readonly Lesson[], today: Date): number {
+  const days = lessonDays(lessons);
   let day = dayNumber(today);
   if (!days.has(day)) day -= 1;
   let streak = 0;
@@ -52,8 +50,8 @@ export function streakOf(
 }
 
 /** Ten points a lesson, and one for each whole minute of it. */
-export function xpOf(conversations: readonly ConversationSummary[]): number {
-  return conversations
+export function xpOf(lessons: readonly Lesson[]): number {
+  return lessons
     .map(({ durationSeconds }) => durationSeconds ?? 0)
     .filter((seconds) => seconds >= LESSON_SECONDS)
     .reduce(
@@ -64,10 +62,10 @@ export function xpOf(conversations: readonly ConversationSummary[]): number {
 
 /** The calendar days since the latest lesson; null before the first one. */
 export function daysSinceLastLesson(
-  conversations: readonly ConversationSummary[],
+  lessons: readonly Lesson[],
   today: Date,
 ): number | null {
-  const days = lessonDays(conversations);
+  const days = lessonDays(lessons);
   return days.size === 0 ? null : dayNumber(today) - Math.max(...days);
 }
 
@@ -81,11 +79,8 @@ export interface WeekDay {
 const DAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 /** The days of the week `today` is in, from Monday, and which had a lesson. */
-export function weekOf(
-  conversations: readonly ConversationSummary[],
-  today: Date,
-): WeekDay[] {
-  const days = lessonDays(conversations);
+export function weekOf(lessons: readonly Lesson[], today: Date): WeekDay[] {
+  const days = lessonDays(lessons);
   const now = dayNumber(today);
   const monday = now - ((today.getDay() + 6) % 7);
   return DAY_LABELS.map((label, index) => ({

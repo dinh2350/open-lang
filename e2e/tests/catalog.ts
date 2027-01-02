@@ -1,4 +1,4 @@
-import type { ImportFile, LessonDraft } from '@open-lang/shared';
+import type { ImportFile, LessonDraft, PartOfSpeech } from '@open-lang/shared';
 
 type LessonOfFile =
   ImportFile['stages'][number]['topics'][number]['lessons'][number];
@@ -24,6 +24,46 @@ function lesson(
     ...(role && { role }),
   };
 }
+
+type WordOfFile =
+  ImportFile['stages'][number]['topics'][number]['words'][number];
+
+/** A word as "English | IPA | nghĩa | example | nghĩa". */
+function word(partOfSpeech: PartOfSpeech, line: string): WordOfFile {
+  const [english, ipa, meaning, shown, shownMeaning] = line.split(' | ');
+  return {
+    key: english.replaceAll(' ', '-'),
+    english,
+    partOfSpeech,
+    ipa,
+    meaning,
+    example: { english: shown, meaning: shownMeaning },
+  };
+}
+
+/** The words of "Nhắn tin". */
+export const MESSAGE_WORDS: readonly WordOfFile[] = [
+  word(
+    'noun',
+    'message | ˈmɛsɪdʒ | tin nhắn | I got your message. | Mình nhận được tin nhắn của bạn rồi.',
+  ),
+  word(
+    'noun',
+    'attachment | əˈtætʃmənt | file đính kèm | The attachment is too big. | File đính kèm nặng quá.',
+  ),
+  word(
+    'verb',
+    'reply | rɪˈplaɪ | trả lời | Please reply by noon. | Bạn trả lời trước trưa nhé.',
+  ),
+  word(
+    'adjective',
+    'urgent | ˈɜrdʒənt | gấp | Is it urgent? | Việc này gấp không?',
+  ),
+  word(
+    'phrasal_verb',
+    'get back to | ɡɛt bæk tu | trả lời lại sau | I will get back to you soon. | Lát nữa mình trả lời bạn.',
+  ),
+];
 
 const TASKS = ['Nói các câu của bài', 'Hỏi lại gia sư một câu'];
 
@@ -72,6 +112,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'neighbours',
             title: 'Làm quen',
+            words: [],
             lessons: [
               lesson('neighbours-a', 'Chào hàng xóm', TASKS, [
                 'Hello, I live next door. | Chào bạn, mình ở nhà bên.',
@@ -92,6 +133,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'habits',
             title: 'Thói quen',
+            words: [],
             lessons: [
               lesson(
                 'habits-a',
@@ -117,6 +159,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'small-talk',
             title: 'Trò chuyện',
+            words: [],
             lessons: [
               lesson('small-talk-a', 'Hỏi thêm một câu', TASKS, [
                 'What happened after that? | Sau đó thì sao?',
@@ -147,6 +190,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'greetings',
             title: 'Chào hỏi, giới thiệu',
+            words: [],
             lessons: [
               lesson('greetings-a', 'Gặp lần đầu', TASKS, FIRST_MEETING),
               lesson('greetings-b', 'Ngày đầu đi làm', TASKS, FIRST_DAY),
@@ -165,6 +209,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'my-work',
             title: 'Việc của mình',
+            words: [],
             lessons: [
               lesson('my-work-a', 'Hỏi về công việc', TASKS, [
                 'What do you do here? | Ở đây bạn làm gì?',
@@ -177,6 +222,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'meetings',
             title: 'Họp',
+            words: [],
             lessons: [
               lesson(
                 'meetings-a',
@@ -202,6 +248,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'messages',
             title: 'Nhắn tin',
+            words: [...MESSAGE_WORDS],
             lessons: [
               lesson('messages-a', 'Nhắn hỏi nhanh', TASKS, [
                 'Do you have a minute? | Bạn rảnh một phút không?',
@@ -232,6 +279,7 @@ export const IMPORT_FILES: readonly ImportFile[] = [
           {
             key: 'present',
             title: 'Hiện tại đơn',
+            words: [],
             lessons: [
               lesson('present-a', 'Việc thường làm', TASKS, [
                 'She opens the shop early. | Cô ấy mở cửa hàng sớm.',

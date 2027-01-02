@@ -2,7 +2,7 @@ import { isLessonMastered, type LessonProgress } from '@open-lang/shared';
 import { http, HttpResponse } from 'msw';
 import { backend } from './backend';
 import { placedLesson } from './catalog-backend';
-import { summaryOf } from './conversations-backend';
+import { habitOf, summaryOf } from './conversations-backend';
 
 /** A sitting long enough to count as a lesson that day. */
 const LONG_SITTING = 200;
@@ -36,16 +36,16 @@ function progressOf(
 }
 
 function sittingsAre(ids: readonly string[]): void {
+  const conversations = ids.map((lessonId, index) =>
+    summaryOf(`conversation-${String(index + 1)}`, {
+      lessonId,
+      durationSeconds: LONG_SITTING,
+    }),
+  );
   backend.use(
-    http.get('/api/conversations', () =>
-      HttpResponse.json({
-        conversations: ids.map((lessonId, index) =>
-          summaryOf(`conversation-${String(index + 1)}`, {
-            lessonId,
-            durationSeconds: LONG_SITTING,
-          }),
-        ),
-      }),
+    http.get('/api/conversations', () => HttpResponse.json({ conversations })),
+    http.get('/api/learner/habit', () =>
+      HttpResponse.json(habitOf(conversations)),
     ),
   );
 }

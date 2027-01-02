@@ -159,6 +159,41 @@ describe('HistoryPage', () => {
     ).toBeVisible();
   });
 
+  it('brings in the older ones when asked, and says so when it cannot', async () => {
+    browserIsSignedInAs(ADA, PASSWORD);
+    let isBroken = true;
+    backend.use(
+      http.get('/api/conversations', ({ request }) => {
+        const before = new URL(request.url).searchParams.get('before');
+        if (before === null) {
+          return HttpResponse.json({
+            conversations: [summaryOf('conversation-2')],
+            next: 'conversation-2',
+          });
+        }
+        expect(before).toBe('conversation-2');
+        return isBroken
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json({ conversations: [summaryOf('conversation-1')] });
+      }),
+    );
+    renderApp('/conversations');
+    const rows = () => within(screen.getByRole('table')).getAllByRole('link');
+    const more = await screen.findByRole('button', { name: 'Xem thêm' });
+    expect(rows()).toHaveLength(1);
+
+    await userEvent.click(more);
+    expect(
+      await screen.findByText('Không tải thêm được. Hãy thử lại.'),
+    ).toBeVisible();
+    expect(rows()).toHaveLength(1);
+
+    isBroken = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Xem thêm' }));
+    await expect.poll(() => rows().length).toBe(2);
+    expect(screen.queryByRole('button', { name: 'Xem thêm' })).toBeNull();
+  });
+
   it('links each row to its Report', async () => {
     browserIsSignedInAs(ADA, PASSWORD);
     backendHasConversation(

@@ -20,7 +20,7 @@ interface Checked {
 
 const refused = (problem: string): ImportResult => ({
   problems: [problem],
-  added: { stages: 0, topics: 0, lessons: 0 },
+  added: { stages: 0, topics: 0, lessons: 0, words: 0 },
   skippedLessons: 0,
 });
 
@@ -68,7 +68,7 @@ async function checkFile(
 const isGood = ({ result }: Checked): boolean => result.problems.length === 0;
 
 function summary({ added, skippedLessons }: ImportResult): string {
-  const counts = `${String(added.stages)} chặng, ${String(added.topics)} chủ đề, ${String(added.lessons)} bài`;
+  const counts = `${String(added.stages)} chặng, ${String(added.topics)} chủ đề, ${String(added.lessons)} bài, ${String(added.words)} từ`;
   return skippedLessons === 0
     ? `Thêm ${counts}.`
     : `Thêm ${counts}. Bỏ qua ${String(skippedLessons)} bài đã có.`;
@@ -118,7 +118,8 @@ export function ImportPanel({ onClose }: { readonly onClose: () => void }) {
         </Heading>
         <Text as="p" color="secondary">
           Bài nhập vào đều là Nháp và chưa duyệt. Bài đã có thì giữ nguyên, kể
-          cả phần bạn đã sửa.
+          cả phần bạn đã sửa. Từ vựng hiện với người học khi chủ đề có bài đã
+          xuất bản.
         </Text>
       </Stack>
       <FileInput
@@ -136,7 +137,7 @@ export function ImportPanel({ onClose }: { readonly onClose: () => void }) {
       <div role="status">
         {check.isPending && <Text as="p">Đang kiểm tra file…</Text>}
         {isDone && bringIn.data.every(isGood) && (
-          <Text as="p">Đã nhập xong. Các bài đang là Nháp.</Text>
+          <Text as="p">Đã nhập xong. Bài mới đang là Nháp.</Text>
         )}
       </div>
       {shown.map(({ name, result }) => (

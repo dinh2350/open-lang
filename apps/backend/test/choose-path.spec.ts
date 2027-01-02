@@ -104,9 +104,14 @@ describe('PATCH /api/auth/me (the learning path)', () => {
 
   it('drops a choice the app can no longer read', async () => {
     const { authToken } = await registerUser(app);
-    await app.get(PrismaService).user.updateMany({
-      data: { learningPath: 'Not A Slug', selfLevel: 'retired' },
-    });
+    await change(authToken, { learningPath: 'work' });
+    const prisma = app.get(PrismaService);
+    await prisma.user.updateMany({ data: { selfLevel: 'retired' } });
+    // A path that is deleted is no one's any more.
+    await prisma.catalogLesson.deleteMany();
+    await prisma.pathTopic.deleteMany();
+    await prisma.pathStage.deleteMany();
+    await prisma.learningPath.deleteMany();
 
     expect(await me(authToken)).toMatchObject({
       learningPath: null,

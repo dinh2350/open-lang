@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type AuthorizedFetch, useAuth } from '@/auth/auth-context';
 import { CATALOG_KEY } from '@/lessons/use-catalog';
+import { WORDS_KEY } from '@/words/use-words';
 import { ContentError, fetchContent, fetchTopic } from './content-api';
 
 const CONTENT_KEY = ['admin', 'content'] as const;
@@ -44,6 +45,7 @@ export function useContentChange<Variables, Result>(
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CONTENT_KEY }),
         queryClient.invalidateQueries({ queryKey: [CATALOG_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [WORDS_KEY] }),
       ]),
   });
 }

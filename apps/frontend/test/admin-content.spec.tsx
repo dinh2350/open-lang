@@ -1,3 +1,4 @@
+import type { AdminWord } from '@open-lang/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -6,7 +7,12 @@ import { ADA, GRACE } from './admin-page';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
 import { backend } from './backend';
-import { backendHasContent, contentLesson } from './content-backend';
+import {
+  backendHasContent,
+  contentLesson,
+  contentSentence,
+  contentWord,
+} from './content-backend';
 import { browserHasDialogs } from './fake-dialog';
 
 beforeEach(() => {
@@ -21,8 +27,11 @@ async function openContent(address = '/admin/content') {
 }
 
 /** Opens the topic "Báo trễ" with these lessons. */
-async function openTopic(lessons = [contentLesson('Xin thêm thời gian')]) {
-  const content = backendHasContent(lessons);
+async function openTopic(
+  lessons = [contentLesson('Xin thêm thời gian')],
+  words: AdminWord[] = [],
+) {
+  const content = backendHasContent(lessons, words);
   await openContent(`/admin/content/${content.late.id}`);
   await screen.findByRole('region', { name: 'Báo trễ' });
   return content;
@@ -355,6 +364,42 @@ describe('Admin Content page: the lessons of a topic', () => {
     ]);
   });
 
+  it('says which sentence other lessons have, and can change it here alone', async () => {
+    const { lessons } = await openTopic([
+      contentLesson('Xin thêm thời gian', {
+        sentences: [
+          contentSentence('The report is late.', 'Báo cáo bị trễ.', 3),
+          contentSentence('I need one more day.', 'Thêm một ngày.', 2),
+          contentSentence('I will send it.', 'Tôi sẽ gửi.'),
+        ],
+      }),
+    ]);
+    const [first, second] = lessons[0]?.sentences ?? [];
+    await press('Sửa Xin thêm thời gian');
+    expect(screen.getByText('Câu này đang dùng ở 3 bài.')).toBeVisible();
+    expect(screen.getByText('Câu này đang dùng ở 2 bài.')).toBeVisible();
+    const alone = (n: number) => ({
+      name: new RegExp(`^Chỉ sửa câu ${String(n)} ở bài này`),
+    });
+    expect(screen.queryByRole('checkbox', alone(1))).toBeNull();
+
+    await write('Câu 1, nghĩa', 'Báo cáo chưa xong.');
+    await write('Câu 2, nghĩa', 'Cho tôi một ngày nữa.');
+    await write('Câu 3, nghĩa', 'Tôi gửi sau.');
+    expect(screen.queryByRole('checkbox', alone(3))).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', alone(2)));
+    await press('Lưu');
+
+    await screen.findByText('Đã lưu “Xin thêm thời gian”.');
+    const saved = lessons[0]?.sentences ?? [];
+    expect(saved[0]).toEqual({ ...first, meaning: 'Báo cáo chưa xong.' });
+    expect(saved[1]).toMatchObject({
+      meaning: 'Cho tôi một ngày nữa.',
+      lessonCount: 1,
+    });
+    expect(saved.map(({ id }) => id)).not.toContain(second.id);
+  });
+
   it('says what a list lacks', async () => {
     await openTopic();
     await press('Sửa Xin thêm thời gian');
@@ -452,6 +497,104 @@ describe('Admin Content page: the lessons of a topic', () => {
   });
 });
 
+describe('Admin Content page: the words of a topic', () => {
+  const card = (text: string) =>
+    screen
+      .getAllByRole('listitem')
+      .find((item) => item.textContent.startsWith(text));
+
+  it('adds a word, and says what is wrong with it first', async () => {
+    const { late } = await openTopic();
+    expect(screen.getByText('Chủ đề này chưa có từ nào.')).toBeVisible();
+    await press('Thêm từ');
+    await write('Tiếng Anh', 'deadline');
+    await write('Câu ví dụ', 'The deadline is Friday.');
+
+    await press('Lưu');
+    for (const field of [/^Nghĩa$/, /^Nghĩa của câu ví dụ/]) {
+      expect(
+        screen.getByRole('textbox', { name: field }),
+      ).toHaveAccessibleDescription('Không được để trống.');
+    }
+
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /^Nghĩa$/ }),
+      'hạn chót',
+    );
+    await write('Nghĩa của câu ví dụ', 'Hạn chót là thứ Sáu.');
+    await write('Phiên âm', 'ˈdedlaɪn');
+    await press('Lưu');
+
+    await expect.poll(() => card('deadline /ˈdedlaɪn/ danh từ')).toBeDefined();
+    expect(late.words).toMatchObject([
+      {
+        english: 'deadline',
+        meaning: 'hạn chót',
+        ipa: 'ˈdedlaɪn',
+        example: { meaning: 'Hạn chót là thứ Sáu.' },
+      },
+    ]);
+
+    await press('Thêm từ');
+    await write('Tiếng Anh', 'deadline');
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /^Nghĩa$/ }),
+      'hạn chót',
+    );
+    await press('Lưu');
+    expect(
+      await findAlert('Chủ đề này đã có từ đó với nghĩa đó.'),
+    ).toBeVisible();
+  });
+
+  it('changes a word, and says which topics that reaches', async () => {
+    const { late } = await openTopic(undefined, [
+      contentWord('report', {
+        ipa: 'rɪˈpɔːrt',
+        example: { english: 'Read the report.', meaning: 'Đọc báo cáo đi.' },
+        topicCount: 3,
+      }),
+    ]);
+    expect(card('report')).toHaveTextContent('3 chủ đề');
+    await press('Sửa từ report');
+    expect(screen.getByText(/^Từ này có ở 3 chủ đề/)).toBeVisible();
+
+    await write('Câu ví dụ', '');
+    await write('Nghĩa của câu ví dụ', '');
+    await write('Phiên âm', '');
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Giáo viên đã duyệt' }),
+    );
+    await press('Lưu');
+
+    await expect.poll(() => late.words[0]?.isReviewed).toBe(true);
+    expect(late.words[0]).not.toHaveProperty('ipa');
+    expect(late.words[0]).not.toHaveProperty('example');
+    await expect.poll(() => screen.queryByText('Read the report.')).toBeNull();
+  });
+
+  it('takes a word out once it has said what that does', async () => {
+    const { late } = await openTopic(undefined, [
+      contentWord('report', { topicCount: 2 }),
+      contentWord('deadline'),
+    ]);
+
+    await press('Bỏ từ report');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Các chủ đề khác vẫn giữ từ này.',
+    );
+    await press('Thôi');
+    await press('Bỏ từ deadline');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'nó sẽ bị xoá hẳn',
+    );
+    await press('Bỏ từ');
+
+    await expect.poll(() => card('deadline')).toBeUndefined();
+    expect(late.words.map(({ english }) => english)).toEqual(['report']);
+  });
+});
+
 describe('Admin Content page: importing', () => {
   const file = (name: string, text: string) =>
     new File([text], name, { type: 'application/json' });
@@ -473,7 +616,7 @@ describe('Admin Content page: importing', () => {
 
     expect(
       await screen.findByText(
-        'Thêm 1 chặng, 2 chủ đề, 5 bài. Bỏ qua 3 bài đã có.',
+        'Thêm 1 chặng, 2 chủ đề, 5 bài, 40 từ. Bỏ qua 3 bài đã có.',
       ),
     ).toBeVisible();
     expect(screen.getByText('12-a: Cần ít nhất 3 câu.')).toBeVisible();

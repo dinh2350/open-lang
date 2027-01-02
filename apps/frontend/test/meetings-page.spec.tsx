@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { PASSWORD, renderApp } from './app';
 import { browserIsSignedInAs } from './auth-backend';
+import { backend } from './backend';
 import { browserHasAudio } from './fake-audio';
 import { backendHasMeeting, MEETING_ID, meetingOf } from './meetings-backend';
 
@@ -82,6 +84,36 @@ describe('Phiên dịch page', () => {
       screen.getByRole('heading', { level: 1, name: 'Ghi chép' }),
     ).toBeVisible();
     expect(pageInMenu()).toBe('Ghi chép');
+  });
+
+  it('brings in the older ones when asked', async () => {
+    backendHasMeeting();
+    backend.use(
+      http.get('/api/meetings', ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        expect(searchParams.get('kind')).toBe('interpret');
+        const isFirst = searchParams.get('before') === null;
+        return HttpResponse.json({
+          interpreter: 'fake',
+          meetings: [
+            meetingOf({
+              id: isFirst ? MEETING_ID : MEETING_ID.replace('0197', '0196'),
+              kind: 'interpret',
+              title: isFirst ? 'Buổi mới' : 'Buổi cũ',
+            }),
+          ],
+          ...(isFirst && { next: MEETING_ID }),
+        });
+      }),
+    );
+    openMeetings();
+    await screen.findByRole('link', { name: 'Buổi mới' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xem thêm' }));
+
+    expect(await screen.findByRole('link', { name: 'Buổi cũ' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Buổi mới' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Xem thêm' })).toBeNull();
   });
 
   it('stays lit in the menu after a talk', async () => {

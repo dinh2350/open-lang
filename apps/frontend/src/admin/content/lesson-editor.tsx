@@ -18,6 +18,7 @@ import { addPart, ContentError, saveLesson } from './content-api';
 import {
   emptySentence,
   emptyTask,
+  isSharedChange,
   type LessonForm,
   movedAt,
   readForm,
@@ -186,6 +187,24 @@ export function LessonEditor({
                 change({ ...sentence, meaning });
               }}
             />
+            {(sentence.stored?.lessonCount ?? 1) > 1 && (
+              <div className="editor-row-note">
+                {isSharedChange(sentence) ? (
+                  <CheckboxInput
+                    label={`Chỉ sửa câu ${String(index + 1)} ở bài này`}
+                    description={`Bỏ trống thì ${String(sentence.stored?.lessonCount)} bài dùng câu này đều đổi theo.`}
+                    value={sentence.isForThisLesson}
+                    onChange={(isForThisLesson) => {
+                      change({ ...sentence, isForThisLesson });
+                    }}
+                  />
+                ) : (
+                  <Text as="p" type="supporting" color="secondary">
+                    {`Câu này đang dùng ở ${String(sentence.stored?.lessonCount)} bài.`}
+                  </Text>
+                )}
+              </div>
+            )}
           </>
         )}
       </Rows>
