@@ -37,7 +37,7 @@ Under the sign-in and register forms: "Tiếp tục với Google", "Tiếp tục
 - Google: [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), [metadata](https://accounts.google.com/.well-known/openid-configuration), [publishing status](https://support.google.com/cloud/answer/15549945), [button](https://developers.google.com/identity/branding-guidelines)
 - Meta: [manual flow](https://developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow), [`User`](https://developers.facebook.com/docs/graph-api/reference/user/) ("This field will not be returned if no valid email address is available"), [access levels](https://developers.facebook.com/docs/graph-api/overview/access-levels), [data deletion](https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback), [button](https://developers.facebook.com/docs/facebook-login/userexperience)
 
-Not known: whether Meta wants business verification for `email` and `public_profile`. The access levels page says new Consumer apps get both, and also that Advanced Access needs verification. Google alone works without Facebook.
+Meta's page for creating an app lists business verification and App Review as required for Facebook Login (seen 2027-01-02), so its button stays off on the live site. Google works without it. A real Google account registered, cancelled, came back and linked a password account on a local build the same day.
 
 ## Not now
 
