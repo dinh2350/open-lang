@@ -6,7 +6,7 @@ Postgres, described by `apps/backend/prisma/schema.prisma`. This page holds the 
 
 | Part     | Tables                                                                                                            |
 | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| Users    | `User`, `RefreshToken`                                                                                            |
+| Users    | `User`, `UserIdentity` (Google, Facebook), `RefreshToken`                                                         |
 | Lessons  | `LearningPath` → `PathStage` → `PathTopic` → `CatalogLesson`, and `UserLesson` for those a model wrote for a User |
 | Language | `Sentence`, `Word`                                                                                                |
 | Joins    | `LessonSentence` (lesson, sentence), `TopicWord` (topic, word), `WordSentence` (word, its examples)               |

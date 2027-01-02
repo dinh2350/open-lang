@@ -30,6 +30,14 @@ export const backendEnvSchema = liveKitEnvSchema
     JWT_SECRET: z.string().min(32),
     // Registering takes this code. Blank counts as unset: anyone may register.
     INVITE_CODE: unsetIfEmpty(z.string().trim().min(12)),
+    // Where people open the app, such as https://open-lang.vercel.app. Google
+    // and Facebook send them back there.
+    PUBLIC_URL: unsetIfEmpty(z.url({ protocol: /^https?$/ })),
+    // Each pair turns on signing in with that provider. Blank counts as unset.
+    GOOGLE_SIGN_IN_CLIENT_ID: unsetIfEmpty(z.string()),
+    GOOGLE_SIGN_IN_CLIENT_SECRET: unsetIfEmpty(z.string()),
+    FACEBOOK_APP_ID: unsetIfEmpty(z.string()),
+    FACEBOOK_APP_SECRET: unsetIfEmpty(z.string()),
     // How many proxies stand between the browser and the backend, each adding
     // to X-Forwarded-For. Blank counts as unset: only a proxy on this host is
     // trusted.
@@ -80,6 +88,25 @@ export const backendEnvSchema = liveKitEnvSchema
           message: `${name} is required when ${setting} is "${provider}"`,
           path: [name],
           input: ctx.value[name],
+        });
+      }
+    }
+
+    for (const pair of [
+      ['GOOGLE_SIGN_IN_CLIENT_ID', 'GOOGLE_SIGN_IN_CLIENT_SECRET'],
+      ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET'],
+    ] as const) {
+      const isSet = (name: keyof typeof ctx.value) =>
+        ctx.value[name] !== undefined;
+      if (!pair.some(isSet)) continue;
+
+      for (const name of [...pair, 'PUBLIC_URL'] as const) {
+        if (isSet(name)) continue;
+        ctx.issues.push({
+          code: 'custom',
+          message: `${name} is required with ${pair.join(' and ')}`,
+          path: [name],
+          input: undefined,
         });
       }
     }

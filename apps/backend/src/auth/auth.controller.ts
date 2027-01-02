@@ -24,27 +24,11 @@ import { AUTH_PATH } from '../routes.js';
 import { toUser } from '../users/user.mapper.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
-import type {
-  SignedIn,
-  ValidRegisterRequest,
-  ValidSignInRequest,
-} from './auth.types.js';
+import type { ValidRegisterRequest, ValidSignInRequest } from './auth.types.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
-import {
-  clearRefreshCookie,
-  RefreshTokenCookie,
-  setRefreshCookie,
-} from './refresh-cookie.js';
-
-/** Sets the refresh cookie and returns the body: the Auth Token and the User. */
-function respondSignedIn(
-  response: Response,
-  { refreshToken, ...authResponse }: SignedIn,
-): AuthResponse {
-  setRefreshCookie(response, refreshToken);
-  return authResponse;
-}
+import { clearRefreshCookie, RefreshTokenCookie } from './refresh-cookie.js';
+import { respondSignedIn } from './respond-signed-in.js';
 
 @Controller(AUTH_PATH)
 export class AuthController {

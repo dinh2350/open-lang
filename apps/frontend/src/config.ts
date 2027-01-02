@@ -15,6 +15,7 @@ const frontendEnvSchema = z.object({
     unsetIfEmpty,
     z.enum(['true', 'false']).default('false'),
   ),
+  VITE_CONTACT_EMAIL: z.preprocess(unsetIfEmpty, z.email().optional()),
 });
 
 /** The frontend's settings, read from Vite's environment when the app loads. */
@@ -26,6 +27,8 @@ export interface FrontendConfig {
   readonly agentJoinTimeoutMilliseconds: number;
   /** Whether the backend takes an invite code to register (its INVITE_CODE). */
   readonly isInviteRequired: boolean;
+  /** Where people write to about their data; the privacy page shows it. */
+  readonly contactEmail: string | undefined;
 }
 
 /**
@@ -33,13 +36,14 @@ export interface FrontendConfig {
  * so the app refuses to start.
  */
 export function loadFrontendConfig(env: Environment): FrontendConfig {
-  const { VITE_AGENT_JOIN_TIMEOUT_MS, VITE_INVITE_REQUIRED } = parseEnv(
+  const settings = parseEnv(
     frontendEnvSchema,
     env,
     'Invalid frontend settings',
   );
   return {
-    agentJoinTimeoutMilliseconds: VITE_AGENT_JOIN_TIMEOUT_MS,
-    isInviteRequired: VITE_INVITE_REQUIRED === 'true',
+    agentJoinTimeoutMilliseconds: settings.VITE_AGENT_JOIN_TIMEOUT_MS,
+    isInviteRequired: settings.VITE_INVITE_REQUIRED === 'true',
+    contactEmail: settings.VITE_CONTACT_EMAIL,
   };
 }

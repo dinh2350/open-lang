@@ -9,10 +9,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import argon2 from 'argon2';
 import type { BackendEnv } from '../config/env.schema.js';
-import { Prisma } from '../generated/prisma/client.js';
+import type { User as UserRecord } from '../generated/prisma/client.js';
+import { isUniqueConstraintViolation } from '../prisma/prisma-errors.js';
 import { RefreshTokenService } from '../refresh-tokens/refresh-token.service.js';
 import { toUser } from '../users/user.mapper.js';
-import { UsersService } from '../users/users.service.js';
+import { type NewUser, UsersService } from '../users/users.service.js';
 import { AuthTokenService } from './auth-token.service.js';
 import type {
   SignedIn,
@@ -26,14 +27,6 @@ const WRONG_CREDENTIALS = 'Sai email hoặc mật khẩu.';
 
 function sha256(text: string): Buffer {
   return createHash('sha256').update(text).digest();
-}
-
-/** The only unique column a new User can clash on is the email. */
-function isUniqueConstraintViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
 }
 
 @Injectable()
@@ -58,21 +51,22 @@ export class AuthService {
   async register(request: ValidRegisterRequest): Promise<SignedIn> {
     this.checkInviteCode(request.inviteCode);
     const passwordHash = await argon2.hash(request.password);
-    const record = await this.users
-      .create({ email: request.email, passwordHash })
-      .catch((error: unknown) => {
-        throw isUniqueConstraintViolation(error)
-          ? new ConflictException('Email này đã có tài khoản.')
-          : error;
-      });
-    return this.signedIn(
-      toUser(record),
-      await this.refreshTokens.issue(record.id),
+    return this.startSession(
+      await this.createUser({ email: request.email, passwordHash }),
     );
   }
 
+  /** `409` when the email has an account. */
+  createUser(user: NewUser): Promise<UserRecord> {
+    return this.users.create(user).catch((error: unknown) => {
+      throw isUniqueConstraintViolation(error)
+        ? new ConflictException('Email này đã có tài khoản.')
+        : error;
+    });
+  }
+
   /** `403` unless the code is the INVITE_CODE, or none is set. */
-  private checkInviteCode(inviteCode = ''): void {
+  checkInviteCode(inviteCode = ''): void {
     const expected = this.config.get('INVITE_CODE', { infer: true });
     if (expected === undefined) return;
     // Digests have the same length, which timingSafeEqual needs.
@@ -82,6 +76,14 @@ export class AuthService {
   }
 
   async signIn(request: ValidSignInRequest): Promise<SignedIn> {
+    return this.startSession(await this.authenticate(request));
+  }
+
+  /**
+   * The User with this email and password. `401` for a wrong one, or a User
+   * who has no password; `403` for a Locked User.
+   */
+  async authenticate(request: ValidSignInRequest): Promise<UserRecord> {
     const record = await this.users.findByEmail(request.email);
     this.unknownUserPasswordHash ??= argon2.hash(randomBytes(32));
     const passwordHash =
@@ -95,6 +97,11 @@ export class AuthService {
     if (record.locked) {
       throw new AccountLockedException();
     }
+    return record;
+  }
+
+  /** Signs in a User who has proved who they are. */
+  async startSession(record: UserRecord): Promise<SignedIn> {
     return this.signedIn(
       toUser(record),
       await this.refreshTokens.issue(record.id),

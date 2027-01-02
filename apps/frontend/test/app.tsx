@@ -21,6 +21,7 @@ export function renderApp(
   {
     agentJoinTimeoutMilliseconds,
     isInviteRequired = false,
+    contactEmail,
   }: Partial<FrontendConfig> = {},
 ): void {
   render(
@@ -32,6 +33,7 @@ export function renderApp(
           loadFrontendConfig({}).agentJoinTimeoutMilliseconds
         }
         isInviteRequired={isInviteRequired}
+        contactEmail={contactEmail}
       />
     </MemoryRouter>,
   );
@@ -47,7 +49,7 @@ export function reloadApp(path: string): void {
 export async function submitCredentials(
   email: string,
   password: string,
-  submitButton: 'Đăng nhập' | 'Đăng ký',
+  submitButton: 'Đăng nhập' | 'Đăng ký' | 'Liên kết',
 ): Promise<void> {
   const user = userEvent.setup();
   if (email !== '') {

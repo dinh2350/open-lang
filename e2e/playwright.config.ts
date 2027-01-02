@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { defineConfig, devices } from '@playwright/test';
 
@@ -188,6 +189,11 @@ export default defineConfig({
         PORT: INVITED_BACKEND_PORT,
         INGEST_QUEUE_PREFIX: `${INGEST_QUEUE_PREFIX}-invited`,
         INVITE_CODE: process.env.E2E_INVITE_CODE,
+        PUBLIC_URL: INVITED_FRONTEND_URL,
+        GOOGLE_SIGN_IN_CLIENT_ID: 'e2e-google-client',
+        GOOGLE_SIGN_IN_CLIENT_SECRET: 'e2e-google-secret',
+        // Answers the backend's requests to Google (tests/google.ts).
+        NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'fixtures', 'fake-google.ts')).href}`,
       },
       reuseExistingServer: false,
       timeout: 60_000,

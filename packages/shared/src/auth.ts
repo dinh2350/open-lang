@@ -5,7 +5,7 @@ import { characterIdSchema } from './characters.ts';
 export const MINIMUM_PASSWORD_LENGTH = 12;
 
 /** Emails are compared lowercase, so an email is unique whatever its case. */
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()

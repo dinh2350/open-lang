@@ -4,9 +4,12 @@ import {
   type ChangeSettingsRequest,
   type CharacterId,
   DEFAULT_CHARACTER,
+  type PendingIdentity,
   registerRequestSchema,
   type Role,
   signInRequestSchema,
+  type SocialProvider,
+  socialRegisterRequestSchema,
   type User,
 } from '@open-lang/shared';
 import { http, HttpResponse } from 'msw';
@@ -40,6 +43,9 @@ const refreshTokens = new Map<string, RefreshToken>();
 const authRequests: string[] = [];
 const savedSettings: ChangeSettingsRequest[] = [];
 let refreshes = 0;
+let offered: readonly SocialProvider[] = [];
+let pendingIdentity: PendingIdentity | null = null;
+const linked: string[] = [];
 
 /**
  * The refresh cookie the browser holds. The fetch that jsdom tests use
@@ -88,6 +94,32 @@ export function browserIsSignedInAs(
   const user = backendHasUser(email, password, role);
   issueRefreshCookie(email);
   return user;
+}
+
+/** The backend has the keys of these providers. */
+export function backendOffers(...providers: readonly SocialProvider[]): void {
+  offered = providers;
+}
+
+/**
+ * The person agreed on the provider's page, and it says who they are.
+ * `waysIn` is how the account with that email signs in: with a password when
+ * the backend has it, unless the test says otherwise.
+ */
+export function providerVouchesFor({
+  waysIn,
+  ...identity
+}: Omit<PendingIdentity, 'waysIn'> & Partial<PendingIdentity>): void {
+  const hasAccount = accounts.has(identity.email ?? '');
+  pendingIdentity = {
+    ...identity,
+    waysIn: waysIn ?? (hasAccount ? ['password'] : []),
+  };
+}
+
+/** The emails of the Users an identity was linked to. */
+export function identitiesLinked(): readonly string[] {
+  return linked;
 }
 
 /** Every User the backend has, in the order they registered. */
@@ -246,6 +278,9 @@ export function resetAuthBackend(): void {
   savedSettings.length = 0;
   refreshes = 0;
   refreshCookie = null;
+  offered = [];
+  pendingIdentity = null;
+  linked.length = 0;
 }
 
 /** Issues an Auth Token and sets a new refresh cookie. */
@@ -295,6 +330,30 @@ export const authHandlers = [
     if (account.locked) {
       return accountLockedResponse();
     }
+    return signedIn(account.user, 200);
+  }),
+  http.get('/api/auth/providers', () =>
+    HttpResponse.json({ providers: offered }),
+  ),
+  http.get('/api/auth/pending-identity', () =>
+    pendingIdentity === null
+      ? errorResponse(404, 'Đã quá 10 phút. Hãy đăng nhập lại từ đầu.')
+      : HttpResponse.json(pendingIdentity),
+  ),
+  http.post('/api/auth/pending-identity/register', async ({ request }) => {
+    const body = socialRegisterRequestSchema.parse(await request.json());
+    const email = pendingIdentity?.email ?? body.email;
+    return email === undefined
+      ? errorResponse(400, 'Hãy nhập đúng địa chỉ email.')
+      : signedIn(backendHasUser(email, ''), 201);
+  }),
+  http.post('/api/auth/pending-identity/link', async ({ request }) => {
+    const { email, password } = signInRequestSchema.parse(await request.json());
+    const account = accounts.get(email);
+    if (account?.password !== password) {
+      return errorResponse(401, 'Sai email hoặc mật khẩu.');
+    }
+    linked.push(email);
     return signedIn(account.user, 200);
   }),
   http.post('/api/auth/refresh', () => {

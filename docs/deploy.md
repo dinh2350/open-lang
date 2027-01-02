@@ -70,6 +70,29 @@ The lessons live in the database, and their import files in no repository: this 
 3. **Import.** Sign in as an Admin, open **Nội dung**, press **Nhập bài từ file** and choose the files. The page says what each would add before it adds it. The files bring the words too, and Members see those of a topic once it has a published lesson. Importing a file again adds only what is new, such as words for lessons that are there.
 4. **Publish.** Everything comes in as a draft. Publish a whole path from its menu, or try single lessons first with **Học thử**.
 
+## Turn on signing in with Google and Facebook
+
+Each button shows once its two keys are on Render, next to `PUBLIC_URL=https://open-lang.vercel.app`. One works without the other.
+
+**Google**
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview), set up the consent screen: audience **External**, and only the scopes `openid` and `email`.
+2. Create a client of the type **Web application** with the redirect URI `https://open-lang.vercel.app/api/auth/social/google/callback`. For this machine, add `http://localhost:5173/api/auth/social/google/callback`.
+3. Set `GOOGLE_SIGN_IN_CLIENT_ID` and `GOOGLE_SIGN_IN_CLIENT_SECRET` on Render.
+4. Publish the app (**In production**). Showing our name and logo on the consent screen needs Google's brand verification, which asks for a domain we own; `vercel.app` is not ours.
+
+**Facebook**
+
+1. On [Meta for Developers](https://developers.facebook.com/apps), create an app that signs people in with Facebook, with the permissions `email` and `public_profile`.
+2. Add the redirect URI `https://open-lang.vercel.app/api/auth/social/facebook/callback`.
+3. In the basic settings, give `https://open-lang.vercel.app/privacy` as the privacy policy and as the data deletion instructions.
+4. Set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` on Render.
+5. While the app is in development, only people with a role on it can sign in. To let in everybody, ask for Advanced Access to both permissions and switch the app to **Live**. Meta lists business verification and App Review as required for that (its page for creating an app, 2027-01-02). Until then, leave the two keys out, so nobody meets a button that fails.
+
+`VITE_CONTACT_EMAIL`, in `apps/frontend/vercel.json`, puts an address on the privacy page. Everybody can read it.
+
+To delete a person's data, delete their row in `User`: the rest goes with it.
+
 ## Turn Meetings on
 
 Meetings stay off until Render has `MEETING_PROVIDER=google`. Before setting it:

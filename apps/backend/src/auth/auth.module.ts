@@ -9,6 +9,10 @@ import { AuthTokenService } from './auth-token.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { AuthenticationGuard } from './guards/authentication.guard.js';
+import { SocialCookies } from './social/social-cookies.js';
+import { SocialProvidersService } from './social/social-providers.service.js';
+import { SocialSignInController } from './social/social-sign-in.controller.js';
+import { SocialSignInService } from './social/social-sign-in.service.js';
 
 @Module({
   imports: [
@@ -23,10 +27,13 @@ import { AuthenticationGuard } from './guards/authentication.guard.js';
     UsersModule,
     RefreshTokensModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, SocialSignInController],
   providers: [
     AuthService,
     AuthTokenService,
+    SocialCookies,
+    SocialProvidersService,
+    SocialSignInService,
     // Every route needs a signed-in User unless it is marked @Public().
     { provide: APP_GUARD, useClass: AuthenticationGuard },
   ],

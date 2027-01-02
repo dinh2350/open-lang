@@ -91,6 +91,21 @@ describe('The backend environment schema', () => {
     }
   });
 
+  it.each([
+    ['GOOGLE_SIGN_IN_CLIENT_ID', 'GOOGLE_SIGN_IN_CLIENT_SECRET'],
+    ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET'],
+  ])('takes %s and %s together, and with a PUBLIC_URL', (id, secret) => {
+    const rejectedFor = (env: Env) =>
+      rejectedVariables(backendEnvSchema, { ...testEnv, ...env });
+    const PUBLIC_URL = 'https://open-lang.test';
+
+    expect(rejectedFor({ [id]: '', [secret]: '', PUBLIC_URL: '' })).toEqual([]);
+    expect(rejectedFor({ [id]: 'a', [secret]: 'b', PUBLIC_URL })).toEqual([]);
+    expect(rejectedFor({ [id]: 'a', PUBLIC_URL })).toEqual([secret]);
+    expect(rejectedFor({ [secret]: 'b', PUBLIC_URL })).toEqual([id]);
+    expect(rejectedFor({ [id]: 'a', [secret]: 'b' })).toEqual(['PUBLIC_URL']);
+  });
+
   it('reads a blank INGEST_QUEUE_PREFIX as unset', () => {
     expect(
       backendEnvSchema.parse({ ...testEnv, INGEST_QUEUE_PREFIX: '' })

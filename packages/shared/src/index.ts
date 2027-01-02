@@ -4,6 +4,7 @@ export {
   authResponseSchema,
   changeSettingsRequestSchema,
   type ChangeSettingsRequest,
+  emailSchema,
   errorResponseSchema,
   MINIMUM_PASSWORD_LENGTH,
   registerRequestSchema,
@@ -16,6 +17,18 @@ export {
   type SignInRequest,
   type User,
 } from './auth.ts';
+export {
+  type PendingIdentity,
+  pendingIdentitySchema,
+  SOCIAL_PROVIDERS,
+  type SocialProvider,
+  socialProviderSchema,
+  socialProvidersResponseSchema,
+  type SocialRegisterRequest,
+  socialRegisterRequestSchema,
+  type SocialSignInError,
+  socialSignInErrorSchema,
+} from './social-sign-in.ts';
 export {
   changeLockedRequestSchema,
   changeRoleRequestSchema,
