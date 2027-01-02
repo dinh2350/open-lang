@@ -59,6 +59,11 @@ export const learnerBriefSchema = z.object({
    * not know is left out, so the rest of the brief is still read.
    */
   character: characterIdSchema.optional().catch(undefined),
+  /**
+   * How long the Conversation may last, when the User's talk time of the day
+   * has a limit. An Agent that does not know the field never ends it.
+   */
+  talkSeconds: z.number().int().positive().optional(),
 });
 
 export type LearnerBrief = z.infer<typeof learnerBriefSchema>;

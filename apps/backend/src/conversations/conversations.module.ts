@@ -8,6 +8,8 @@ import { ConversationsController } from './conversations.controller.js';
 import { ConversationsService } from './conversations.service.js';
 import { INGEST_QUEUE_NAME, IngestQueue } from './ingest-queue.js';
 import { IngestProcessor } from './ingest.processor.js';
+import { TalkTimeController } from './talk-time.controller.js';
+import { TalkTimeService } from './talk-time.service.js';
 
 /**
  * The Conversation records: each Room Token creates one, and the Agent
@@ -28,8 +30,17 @@ import { IngestProcessor } from './ingest.processor.js';
       },
     }),
   ],
-  controllers: [AgentIngestController, ConversationsController],
-  providers: [ConversationsService, IngestQueue, IngestProcessor],
-  exports: [ConversationsService],
+  controllers: [
+    AgentIngestController,
+    ConversationsController,
+    TalkTimeController,
+  ],
+  providers: [
+    ConversationsService,
+    TalkTimeService,
+    IngestQueue,
+    IngestProcessor,
+  ],
+  exports: [ConversationsService, TalkTimeService],
 })
 export class ConversationsModule {}

@@ -20,6 +20,7 @@ import { createDeleteNoteTool } from './delete-note-tool.ts';
 import { createEditNoteTool } from './edit-note-tool.ts';
 import { createSaveNoteTool } from './note-tool.ts';
 import { createSetPanelTool } from './panel-tool.ts';
+import { limitTalkTime } from './talk-time.ts';
 import { type NoteOrder, OPENING_INSTRUCTIONS } from './tutor-instructions.ts';
 import { recordTranscript } from './transcript-recorder.ts';
 import { voiceOfCharacter } from './voice-of-character.ts';
@@ -120,6 +121,9 @@ export default defineAgent({
       noteOrder,
       brief,
     });
+    if (brief?.talkSeconds !== undefined) {
+      limitTalkTime(ctx, session, brief.talkSeconds);
+    }
     // Each turn goes to the backend as soon as it is in the history, so a
     // Conversation that ends abruptly keeps its transcript. The job process
     // exits after its shutdown callbacks, so the last sends are awaited

@@ -1,3 +1,4 @@
+import { Banner } from '@astryxdesign/core/Banner';
 import type { CharacterId, LessonMode } from '@open-lang/shared';
 import {
   RoomAudioRenderer,
@@ -23,9 +24,11 @@ import { RetellCard } from './retell-card';
 import { SidePanel } from './side-panel';
 import { LessonTasks } from './lesson-tasks';
 import { TextInput } from './text-input';
+import { TalkTimeUsedUpError } from './talk-time-api';
 import { TranscriptPanel } from './transcript-panel';
 import { useWakeLock } from './use-wake-lock';
 import { useNotesRpc } from './use-notes-rpc';
+import { useIsTalkTimeEnding } from './use-talk-time';
 import { usePanelRpc } from './use-panel-rpc';
 import { usePendingNoteChanges } from './use-pending-note-changes';
 import { type PanelId, useSidePanel } from './use-side-panel';
@@ -36,7 +39,10 @@ import type { ChosenLesson } from '@/lessons/use-chosen-lesson';
 
 /** Why a Conversation could not go on. */
 export type ConversationFailure =
-  'microphone-denied' | 'start-failed' | 'agent-unavailable';
+  | 'microphone-denied'
+  | 'start-failed'
+  | 'agent-unavailable'
+  | 'talk-time-used-up';
 
 interface ConversationSessionProps {
   /** The lesson of the path this Conversation is, when it is one. */
@@ -63,14 +69,17 @@ interface ConversationSessionProps {
 }
 
 /**
- * Why Start failed: the Member denied the microphone, or something else went
- * wrong, which is logged for developers.
+ * Why Start failed: the Member denied the microphone or has no talk time left
+ * today, or something else went wrong, which is logged for developers.
  */
 function startFailure(error: unknown): ConversationFailure {
   if (
     MediaDeviceFailure.getFailure(error) === MediaDeviceFailure.PermissionDenied
   ) {
     return 'microphone-denied';
+  }
+  if (error instanceof TalkTimeUsedUpError) {
+    return 'talk-time-used-up';
   }
   console.error('The Conversation failed to start:', error);
   return 'start-failed';
@@ -194,6 +203,7 @@ export function ConversationSession({
   // Whether the tutor's character plays the voice, instead of the room.
   const [isVoiceTaken, setIsVoiceTaken] = useState(false);
 
+  const isTalkTimeEnding = useIsTalkTimeEnding(roomName);
   const noteCount = useNoteCount(roomName, pending);
   const hasUnseenNotes = useUnseenNotes(noteCount, panel === 'notes');
 
@@ -250,6 +260,12 @@ export function ConversationSession({
             notes={<Notes roomName={roomName} pending={pending} />}
           />
         </div>
+        {isTalkTimeEnding && (
+          <Banner
+            status="warning"
+            title="Sắp hết giờ nói hôm nay: còn khoảng 1 phút."
+          />
+        )}
         <ControlsBar
           agentState={agent.state}
           panel={panel}

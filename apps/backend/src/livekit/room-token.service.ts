@@ -11,9 +11,10 @@ import {
   type LiveKitEnv,
   type RoomTokenResponse,
   type User,
+  TALK_TIME_USED_UP,
   USER_LESSON_ID,
 } from '@open-lang/shared';
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AccessToken,
@@ -22,6 +23,7 @@ import {
 } from 'livekit-server-sdk';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { ConversationsService } from '../conversations/conversations.service.js';
+import { TalkTimeService } from '../conversations/talk-time.service.js';
 import { LearnerService } from '../learner/learner.service.js';
 import { LessonProgressService } from '../learner/lesson-progress.service.js';
 import { UserLessonsService } from '../learner/user-lessons.service.js';
@@ -54,6 +56,7 @@ export class RoomTokenService {
   constructor(
     private readonly config: ConfigService<LiveKitEnv, true>,
     private readonly conversations: ConversationsService,
+    private readonly talkTime: TalkTimeService,
     private readonly learner: LearnerService,
     private readonly lessons: UserLessonsService,
     private readonly lessonProgress: LessonProgressService,
@@ -68,7 +71,9 @@ export class RoomTokenService {
    * room, pose as someone else, dispatch another agent or write the metadata.
    * The Conversation is recorded before the token is returned. A User's
    * earlier Conversations that were not processed yet are taken in the
-   * background, so a missed end marker is made up for at the next one.
+   * background, so a missed end marker is made up for at the next one. `429`
+   * once the User's talk time of the day is used up; the Agent ends the
+   * Conversation when what is left of it has passed.
    */
   async issueRoomToken(
     user: User,
@@ -79,7 +84,18 @@ export class RoomTokenService {
       onlyMissing = false,
     }: ConversationChoice = {},
   ): Promise<RoomTokenResponse> {
-    // The lesson is read first: `404` leaves no Conversation behind.
+    // Both come first: a refusal leaves no Conversation behind.
+    const { leftSeconds } = await this.talkTime.leftOf(user);
+    if (leftSeconds === 0) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          errorCode: TALK_TIME_USED_UP,
+          message: 'Bạn đã nói hết giờ hôm nay. Mai quay lại nhé.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const lesson =
       lessonId === undefined ? undefined : await this.lessonOf(user, lessonId);
     const roomName = `conversation-${randomUUID()}`;
@@ -87,8 +103,11 @@ export class RoomTokenService {
     const metadata = await this.briefMetadataOf(
       user,
       mode,
-      // The Agent takes the default one when it is told of none.
-      character === DEFAULT_CHARACTER ? {} : { character },
+      {
+        // The Agent takes the default one when it is told of none.
+        ...(character !== DEFAULT_CHARACTER && { character }),
+        ...(leftSeconds !== null && { talkSeconds: leftSeconds }),
+      },
       lesson,
       onlyMissing,
     );
@@ -142,20 +161,20 @@ export class RoomTokenService {
 
   /**
    * The User's brief as the dispatch metadata, or undefined when it says
-   * nothing (no items, no focus, no lesson and no character). When what the
-   * User learned can't be read, the Conversation goes ahead with the lesson
-   * and the character alone. Only the User id and the error's message (a
-   * database error, which carries nothing the User learned) are logged, never
-   * the items.
+   * nothing (no items, no focus, no lesson, no character and no limit). When
+   * what the User learned can't be read, the Conversation goes ahead with the
+   * lesson, the character and the limit alone. Only the User id and the error's
+   * message (a database error, which carries nothing the User learned) are
+   * logged, never the items.
    */
   private async briefMetadataOf(
     user: User,
     mode: LessonMode,
-    character: Pick<LearnerBrief, 'character'>,
+    settings: Pick<LearnerBrief, 'character' | 'talkSeconds'>,
     lesson: ChosenLesson | undefined,
     onlyMissing: boolean,
   ): Promise<string | undefined> {
-    const chosen = { ...character, ...(lesson && { lesson: lesson.brief }) };
+    const chosen = { ...settings, ...(lesson && { lesson: lesson.brief }) };
     const hasChoice = Object.keys(chosen).length > 0;
     try {
       const focus = mode === 'lesson' ? undefined : mode;

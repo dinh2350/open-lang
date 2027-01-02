@@ -96,6 +96,8 @@ export const backend = setupServer(
   ...adminHandlers,
   ...conversationHandlers,
   ...catalogHandlers,
+  // No limit, unless a test says otherwise.
+  http.get('/api/talk-time', () => HttpResponse.json({ leftSeconds: null })),
   // Nothing taught yet, unless a test says otherwise.
   http.get('/api/lessons/mine', () => HttpResponse.json({ lessons: [] })),
   http.get('/api/learner/progress', () =>

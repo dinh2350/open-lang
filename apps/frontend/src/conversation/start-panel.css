@@ -241,7 +241,12 @@
   cursor: pointer;
 }
 
-.activity:hover {
+.activity:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.activity:hover:not(:disabled) {
   border-color: var(--color-accent);
 }
 
@@ -296,7 +301,7 @@
       translate 0.15s;
   }
 
-  .activity:hover {
+  .activity:hover:not(:disabled) {
     translate: 0 -2px;
   }
 }

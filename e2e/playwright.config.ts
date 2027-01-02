@@ -85,6 +85,14 @@ const backendEnv = {
   LEARNER_PROVIDER: 'fake',
   // Canned lines and minutes: no AI calls.
   MEETING_PROVIDER: 'fake',
+  // As on the live site. Every test has Users of its own.
+  DAILY_TALK_MINUTES: '10',
+  // Blank is unset: what a developer's own .env has must not change the pages.
+  INVITE_CODE: '',
+  GOOGLE_SIGN_IN_CLIENT_ID: '',
+  GOOGLE_SIGN_IN_CLIENT_SECRET: '',
+  FACEBOOK_APP_ID: '',
+  FACEBOOK_APP_SECRET: '',
 };
 
 const microphoneWav = path.join(import.meta.dirname, 'fixtures', 'hello.wav');

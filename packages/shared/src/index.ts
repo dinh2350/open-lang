@@ -56,6 +56,11 @@ export {
   type RoomTokenResponse,
 } from './room-token.ts';
 export {
+  TALK_TIME_USED_UP,
+  talkTimeSchema,
+  type TalkTime,
+} from './talk-time.ts';
+export {
   ASSESSMENT_LIMITS,
   assessmentSchema,
   conversationDetailSchema,

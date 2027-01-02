@@ -42,6 +42,9 @@ services:
         sync: false
       - key: AGENT_API_KEY
         sync: false
+      # LiveKit's free minutes are for everyone together (docs/deploy.md).
+      - key: DAILY_TALK_MINUTES
+        value: '10'
       # Signing in with Google and Facebook (docs/deploy.md).
       - key: PUBLIC_URL
         value: https://open-lang.vercel.app
