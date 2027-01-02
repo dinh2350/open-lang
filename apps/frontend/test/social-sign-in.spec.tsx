@@ -201,7 +201,7 @@ describe('The privacy page', () => {
       await screen.findByRole('heading', { name: 'Quyền riêng tư' }),
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Xoá dữ liệu' })).toBeVisible();
-    expect(screen.getByText(/nhắn cho người đã mời bạn/)).toBeVisible();
+    expect(screen.getByText(/nhắn cho người quản lý Open Lang/)).toBeVisible();
   });
 
   it('gives the address to write to, when there is one', async () => {
