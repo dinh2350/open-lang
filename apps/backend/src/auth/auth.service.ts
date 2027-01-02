@@ -65,6 +65,11 @@ export class AuthService {
     });
   }
 
+  /** Whether registering takes an invite code. */
+  isInviteRequired(): boolean {
+    return this.config.get('INVITE_CODE', { infer: true }) !== undefined;
+  }
+
   /** `403` unless the code is the INVITE_CODE, or none is set. */
   checkInviteCode(inviteCode = ''): void {
     const expected = this.config.get('INVITE_CODE', { infer: true });

@@ -30,7 +30,10 @@ import { Public } from '../decorators/public.decorator.js';
 import { setRefreshCookie } from '../refresh-cookie.js';
 import { respondSignedIn } from '../respond-signed-in.js';
 import { SocialCookies, type SocialIdentity } from './social-cookies.js';
-import { SocialProvidersService } from './social-providers.service.js';
+import {
+  type Arrival,
+  SocialProvidersService,
+} from './social-providers.service.js';
 import {
   SocialSignInService,
   type ValidSocialRegisterRequest,
@@ -43,8 +46,8 @@ const errorPage = (error: SocialSignInError) => `/sign-in?error=${error}`;
 
 /**
  * Signing in with Google or Facebook. The browser itself opens the first two
- * routes, so they answer with redirects. Someone without an account then
- * finishes with the other ones.
+ * routes, so they answer with redirects. Someone we need more from, such as
+ * their password, then finishes with the other ones.
  */
 @Public()
 @Controller(AUTH_PATH)
@@ -104,12 +107,12 @@ export class SocialSignInController {
     );
   }
 
-  /** Signs in the User the identity belongs to, or keeps it to be finished. */
+  /** Signs in the User who came back, or keeps the identity to be finished. */
   private async pageFor(
-    identity: SocialIdentity,
+    { ownsEmail, ...identity }: Arrival,
     response: Response,
   ): Promise<string> {
-    const user = await this.social.userOf(identity);
+    const user = await this.social.userOf({ ...identity, ownsEmail });
     if (user === null) {
       await this.cookies.setIdentity(response, identity);
       return FINISH_PAGE;

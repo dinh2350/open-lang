@@ -46,13 +46,19 @@ test('a new person comes in with Google and the invite code, and the next time w
   await expect(startScreen(page)).toBeVisible();
 });
 
-test('a person with a password links Google with it once', async ({ page }) => {
+/** Registers a person with a password, and signs them out; gives their email. */
+async function registerWithPassword(page: Page): Promise<string> {
   await page.goto('/');
   const email = await registerNewUser(page);
   await page.getByLabel('Mã mời').fill(E2E_INVITE_CODE);
   await page.getByRole('button', { name: 'Đăng ký' }).click();
   await expect(startScreen(page)).toBeVisible();
   await signOut(page);
+  return email;
+}
+
+test('a person with a password links Google with it once', async ({ page }) => {
+  const email = await registerWithPassword(page);
   await standInForGoogle(page, { sub: randomUUID(), email });
 
   await continueWithGoogle(page, email);
@@ -62,6 +68,20 @@ test('a person with a password links Google with it once', async ({ page }) => {
   await expect(startScreen(page)).toBeVisible();
 
   await signOut(page);
+  await continueWithGoogle(page, email);
+  await expect(startScreen(page)).toBeVisible();
+});
+
+test('a person whose address Google hosts goes straight to the app, without the password', async ({
+  page,
+}) => {
+  const email = await registerWithPassword(page);
+  await standInForGoogle(page, {
+    sub: randomUUID(),
+    email,
+    hd: 'example.test',
+  });
+
   await continueWithGoogle(page, email);
   await expect(startScreen(page)).toBeVisible();
 });

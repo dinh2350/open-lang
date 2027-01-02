@@ -4,6 +4,8 @@ import type { Page } from '@playwright/test';
 export interface GoogleAccount {
   readonly sub: string;
   readonly email: string;
+  /** The domain of a Google Workspace, whose addresses Google speaks for. */
+  readonly hd?: string;
 }
 
 /**
@@ -13,7 +15,7 @@ export interface GoogleAccount {
  */
 export async function standInForGoogle(
   page: Page,
-  { sub, email }: GoogleAccount,
+  { sub, email, hd }: GoogleAccount,
 ): Promise<void> {
   // Playwright does not see where a redirect leads, so a page that goes there
   // takes the place of ours.
@@ -29,7 +31,7 @@ export async function standInForGoogle(
   await page.route('https://accounts.google.com/**', async (route) => {
     const asked = new URL(route.request().url()).searchParams;
     const code = Buffer.from(
-      JSON.stringify({ sub, email, nonce: asked.get('nonce') }),
+      JSON.stringify({ sub, email, hd, nonce: asked.get('nonce') }),
     ).toString('base64url');
     const back = new URL(asked.get('redirect_uri') ?? '');
     back.search = new URLSearchParams({

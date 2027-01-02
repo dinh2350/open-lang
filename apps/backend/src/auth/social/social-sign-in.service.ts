@@ -14,15 +14,17 @@ import { UsersService } from '../../users/users.service.js';
 import { AuthService } from '../auth.service.js';
 import type { SignedIn, ValidSignInRequest } from '../auth.types.js';
 import type { SocialIdentity } from './social-cookies.js';
+import type { Arrival } from './social-providers.service.js';
 
 export type ValidSocialRegisterRequest = z.output<
   typeof socialRegisterRequestSchema
 >;
 
 /**
- * Joins identities to Users. An identity never joins the User with the same
- * email by itself: registering does not verify emails, so that User may be
- * somebody who typed this person's. The password proves who they are.
+ * Joins identities to Users. Registering does not verify emails, so the User
+ * with the same email may be somebody who typed this person's. Either the
+ * password proves who they are, or Google does, and then the account is handed
+ * over without what its maker could come back with.
  */
 @Injectable()
 export class SocialSignInService {
@@ -31,8 +33,29 @@ export class SocialSignInService {
     private readonly users: UsersService,
   ) {}
 
-  userOf({ provider, subject }: SocialIdentity): Promise<UserRecord | null> {
-    return this.users.findByIdentity(provider, subject);
+  /**
+   * The User who came in, who may be a Locked one. Null when the person has
+   * something left to do: type an email, an invite code or their password.
+   */
+  async userOf({
+    provider,
+    subject,
+    email,
+    ownsEmail,
+  }: Arrival): Promise<UserRecord | null> {
+    const known = await this.users.findByIdentity(provider, subject);
+    if (known !== null || email === null) return known;
+    const identity = { provider, subject };
+    const namesake = await this.users.findByEmail(email);
+    if (namesake === null) {
+      return this.auth.isInviteRequired()
+        ? null
+        : this.auth.createUser({ email, identity });
+    }
+    if (!ownsEmail) return null;
+    return namesake.locked
+      ? namesake
+      : this.users.handOver(namesake.id, identity);
   }
 
   async describe({
