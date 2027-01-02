@@ -8,6 +8,7 @@ import { RequireAdmin } from './admin/require-admin';
 import { UsersPage } from './admin/users-page';
 import { AppHeader } from './app-header';
 import { AuthProvider } from './auth/auth-context';
+import { FinishSignInPage } from './auth/finish-sign-in-page';
 import { RegisterPage } from './auth/register-page';
 import { RequireSignedIn } from './auth/require-signed-in';
 import { SignInPage } from './auth/sign-in-page';
@@ -23,6 +24,7 @@ import { QuizPage } from './lessons/quiz-page';
 import { useChosenLesson } from './lessons/use-chosen-lesson';
 import { MeetingPage } from './meetings/meeting-page';
 import { MeetingsPage } from './meetings/meetings-page';
+import { PrivacyPage } from './privacy/privacy-page';
 import { ProgressPage } from './progress/progress-page';
 import { ThemeModeProvider } from './theme/theme-mode-provider';
 import { TopicWordsPage, WordsPage } from './words/words-page';
@@ -38,6 +40,8 @@ interface ConversationRouteProps {
 interface AppProps extends ConversationRouteProps {
   /** Whether registering takes an invite code. */
   readonly isInviteRequired: boolean;
+  /** Where people write to about their data. */
+  readonly contactEmail: string | undefined;
 }
 
 /** The Conversation page, for the lesson of the path the address names. */
@@ -68,6 +72,7 @@ export function App({
   room,
   agentJoinTimeoutMilliseconds,
   isInviteRequired,
+  contactEmail,
 }: AppProps) {
   const [queryClient] = useState(() => new QueryClient());
   return (
@@ -85,6 +90,16 @@ export function App({
                 <Route
                   path="/register"
                   element={<RegisterPage isInviteRequired={isInviteRequired} />}
+                />
+                <Route
+                  path="/finish-sign-in"
+                  element={
+                    <FinishSignInPage isInviteRequired={isInviteRequired} />
+                  }
+                />
+                <Route
+                  path="/privacy"
+                  element={<PrivacyPage contactEmail={contactEmail} />}
                 />
                 <Route element={<RequireSignedIn />}>
                   <Route

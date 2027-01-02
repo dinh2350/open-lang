@@ -1,6 +1,8 @@
 import type {
   ChangeSettingsRequest,
+  PendingIdentity,
   Role,
+  SocialProvider,
   User,
   UserDetails,
 } from '@open-lang/shared';
@@ -37,6 +39,21 @@ async function lockUnlockedAdmins(
 const LOCKS_UNLOCKED_ADMINS = {
   isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
 };
+
+/** An account at Google or Facebook that signs a User in. */
+export interface Identity {
+  readonly provider: SocialProvider;
+  /** The id of the account at the provider. */
+  readonly subject: string;
+}
+
+export interface NewUser {
+  readonly email: string;
+  /** Left out for a User who signs in with `identity` only. */
+  readonly passwordHash?: string;
+  readonly identity?: Identity;
+  readonly role?: Role;
+}
 
 function isTheOnlyAdmin(userId: string, adminIds: readonly string[]): boolean {
   return adminIds.length === 1 && adminIds[0] === userId;
@@ -79,12 +96,41 @@ export class UsersService {
   }
 
   /** Creates a User; a Member unless `role` says otherwise. */
-  create(data: {
-    readonly email: string;
-    readonly passwordHash: string;
-    readonly role?: Role;
-  }): Promise<UserRecord> {
-    return this.prisma.user.create({ data });
+  create({ identity, ...data }: NewUser): Promise<UserRecord> {
+    return this.prisma.user.create({
+      data: { ...data, ...(identity && { identities: { create: identity } }) },
+    });
+  }
+
+  /** The User this account at a provider signs in, or null for none. */
+  findByIdentity(
+    provider: SocialProvider,
+    subject: string,
+  ): Promise<UserRecord | null> {
+    return this.prisma.user.findFirst({
+      where: { identities: { some: { provider, subject } } },
+    });
+  }
+
+  /** Lets an account at a provider sign this User in, besides what they have. */
+  async addIdentity(userId: string, identity: Identity): Promise<void> {
+    await this.prisma.userIdentity.create({ data: { userId, ...identity } });
+  }
+
+  /** How the User with this email signs in; empty when nobody has it. */
+  async waysInOf(email: string): Promise<PendingIdentity['waysIn']> {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: {
+        passwordHash: true,
+        identities: { select: { provider: true } },
+      },
+    });
+    if (user === null) return [];
+    return [
+      ...(user.passwordHash === null ? [] : (['password'] as const)),
+      ...user.identities.map(({ provider }) => provider),
+    ];
   }
 
   /**

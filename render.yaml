@@ -44,3 +44,14 @@ services:
         sync: false
       - key: INVITE_CODE
         sync: false
+      # Signing in with Google and Facebook (docs/deploy.md).
+      - key: PUBLIC_URL
+        value: https://open-lang.vercel.app
+      - key: GOOGLE_SIGN_IN_CLIENT_ID
+        sync: false
+      - key: GOOGLE_SIGN_IN_CLIENT_SECRET
+        sync: false
+      - key: FACEBOOK_APP_ID
+        sync: false
+      - key: FACEBOOK_APP_SECRET
+        sync: false

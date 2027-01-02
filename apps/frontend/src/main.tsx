@@ -6,9 +6,10 @@ import { App } from './app';
 import { loadFrontendConfig } from './config';
 import './index.css';
 
-const { agentJoinTimeoutMilliseconds, isInviteRequired } = loadFrontendConfig({
+const config = loadFrontendConfig({
   VITE_AGENT_JOIN_TIMEOUT_MS: import.meta.env.VITE_AGENT_JOIN_TIMEOUT_MS,
   VITE_INVITE_REQUIRED: import.meta.env.VITE_INVITE_REQUIRED,
+  VITE_CONTACT_EMAIL: import.meta.env.VITE_CONTACT_EMAIL,
 });
 
 const rootElement = document.getElementById('root');
@@ -19,11 +20,7 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <BrowserRouter>
-      <App
-        room={new Room()}
-        agentJoinTimeoutMilliseconds={agentJoinTimeoutMilliseconds}
-        isInviteRequired={isInviteRequired}
-      />
+      <App room={new Room()} {...config} />
     </BrowserRouter>
   </StrictMode>,
 );

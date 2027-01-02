@@ -1,0 +1,51 @@
+.social-buttons {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+.social-or {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.social-or::before,
+.social-or::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* Google's light button, which its guidelines fix in both modes. */
+.social-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  min-block-size: 2.75rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid #747775;
+  border-radius: 0.625rem;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.social-button:hover {
+  background: #f2f2f2;
+}
+
+.social-button:focus-visible {
+  outline: 2px solid var(--color-accent, #0b5fd0);
+  outline-offset: 2px;
+}
+
+.social-button svg {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}

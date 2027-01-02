@@ -23,8 +23,9 @@ model User {
   id            String              @id @default(uuid(7)) @db.Uuid
   /// Stored lowercase, so it is unique whatever case the User types.
   email         String              @unique
-  /// argon2id hash; the password itself is never stored.
-  passwordHash  String
+  /// argon2id hash; the password itself is never stored. Null for a User who
+  /// signs in with Google or Facebook only.
+  passwordHash  String?
   role          Role                @default(member)
   /// A Locked User can't sign in or call the backend (GLOSSARY.md).
   locked        Boolean             @default(false)
@@ -39,6 +40,7 @@ model User {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   refreshTokens RefreshToken[]
+  identities    UserIdentity[]
   conversations Conversation[]
   learnerItems  LearnerItem[]
   lessons       UserLesson[]
@@ -49,6 +51,27 @@ model User {
   meetings      Meeting[]
 
   @@index([learningPath])
+}
+
+/// Who a User can sign in with instead of a password.
+enum SocialProvider {
+  google
+  facebook
+}
+
+/// An account at Google or Facebook that signs a User in.
+model UserIdentity {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  userId    String         @db.Uuid
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  SocialProvider
+  /// The id of the account at the provider. Its email may change; this never
+  /// does.
+  subject   String
+  createdAt DateTime       @default(now())
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
 }
 
 /// How far a User got with a lesson: had it long enough, or said enough of its

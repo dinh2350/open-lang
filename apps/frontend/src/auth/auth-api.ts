@@ -5,30 +5,44 @@ import {
   errorResponseSchema,
   type RegisterRequest,
   type SignInRequest,
+  type SocialRegisterRequest,
 } from '@open-lang/shared';
 
 /** The backend turned a request down, with a message meant for the person. */
 export class BackendRefusal extends Error {}
 
-async function requestAuthResponse(
+/** What to tell the person about a request that failed. */
+export function errorMessage(error: Error): string {
+  return error instanceof BackendRefusal
+    ? error.message
+    : 'Có lỗi xảy ra. Hãy thử lại.';
+}
+
+/** The error for a response that is not OK. */
+export async function refusalOf(response: Response): Promise<Error> {
+  if (response.status >= 500) {
+    return new Error(
+      `${response.url} failed with status ${String(response.status)}`,
+    );
+  }
+  const { message } = errorResponseSchema.parse(await response.json());
+  return new BackendRefusal(
+    Array.isArray(message) ? message.join(' ') : message,
+  );
+}
+
+/** Sends what proves who the person is, and gets them signed in. */
+export async function requestAuthResponse(
   path: string,
-  credentials: RegisterRequest | SignInRequest,
+  credentials: RegisterRequest | SignInRequest | SocialRegisterRequest,
 ): Promise<AuthResponse> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(credentials),
   });
-  if (response.ok) {
-    return authResponseSchema.parse(await response.json());
-  }
-  if (response.status >= 500) {
-    throw new Error(`${path} failed with status ${String(response.status)}`);
-  }
-  const { message } = errorResponseSchema.parse(await response.json());
-  throw new BackendRefusal(
-    Array.isArray(message) ? message.join(' ') : message,
-  );
+  if (!response.ok) throw await refusalOf(response);
+  return authResponseSchema.parse(await response.json());
 }
 
 /** Creates a Member and signs them in. */
