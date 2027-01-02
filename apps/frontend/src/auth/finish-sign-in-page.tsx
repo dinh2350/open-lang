@@ -31,8 +31,8 @@ interface FinishSignInPageProps {
 }
 
 /**
- * Where a person lands whom Google or Facebook vouches for and whose account
- * we don't know yet: they make one, or link the one they have.
+ * Where a person from Google or Facebook lands when they have something left to
+ * do: link the account they have, or give an email or an invite code.
  */
 export function FinishSignInPage({ isInviteRequired }: FinishSignInPageProps) {
   const { data: identity, error } = useQuery({

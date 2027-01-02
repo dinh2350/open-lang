@@ -117,6 +117,35 @@ export class UsersService {
     await this.prisma.userIdentity.create({ data: { userId, ...identity } });
   }
 
+  /**
+   * Gives a Member's account to the owner of its email, who signs in with
+   * `identity` from now on. Whoever made it may be somebody else, so its
+   * password goes and every session ends. Null, and nothing changes, for an
+   * Admin, and for a User who already signs in with a provider.
+   */
+  async handOver(
+    userId: string,
+    identity: Identity,
+  ): Promise<UserRecord | null> {
+    return this.prisma.$transaction(async (transaction) => {
+      const { count } = await transaction.user.updateMany({
+        where: {
+          id: userId,
+          role: 'member',
+          locked: false,
+          identities: { none: {} },
+        },
+        data: { passwordHash: null },
+      });
+      if (count === 0) return null;
+      await this.refreshTokens.revokeAllOf(userId, transaction);
+      return transaction.user.update({
+        where: { id: userId },
+        data: { identities: { create: identity } },
+      });
+    });
+  }
+
   /** How the User with this email signs in; empty when nobody has it. */
   async waysInOf(email: string): Promise<PendingIdentity['waysIn']> {
     const user = await this.prisma.user.findUnique({

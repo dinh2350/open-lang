@@ -87,7 +87,7 @@ Each button shows once its two keys are on Render, next to `PUBLIC_URL=https://o
 2. Add the redirect URI `https://open-lang.vercel.app/api/auth/social/facebook/callback`.
 3. In the basic settings, give `https://open-lang.vercel.app/privacy` as the privacy policy and as the data deletion instructions.
 4. Set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` on Render.
-5. While the app is in development, only people with a role on it can sign in. To let in everybody, ask for Advanced Access to both permissions and switch the app to **Live**. Meta lists business verification and App Review as required for that (its page for creating an app, 2027-01-02). Until then, leave the two keys out, so nobody meets a button that fails.
+5. While the app is in development, only people with a role on it can sign in. To let in everybody, ask for Advanced Access to both permissions and switch the app to **Live**. Meta lists business verification and App Review as required for that (its page for creating an app, 2027-01-02). Until then the button fails for everybody else, so leave the two keys out, or accept that. Since 2027-01-02 the live site has them, for the owner and a few friends.
 
 `VITE_CONTACT_EMAIL`, in `apps/frontend/vercel.json`, puts an address on the privacy page. Everybody can read it.
 

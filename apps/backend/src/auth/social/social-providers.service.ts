@@ -11,6 +11,12 @@ import type { BackendEnv } from '../../config/env.schema.js';
 import { socialCallbackRoute } from '../../routes.js';
 import type { SocialAttempt, SocialIdentity } from './social-cookies.js';
 
+/** Who came back from a provider. */
+export interface Arrival extends SocialIdentity {
+  /** Whether the provider knows that the email is theirs now. */
+  readonly ownsEmail: boolean;
+}
+
 /** From https://accounts.google.com/.well-known/openid-configuration. */
 const GOOGLE: oauth.ServerMetadata = {
   issuer: 'https://accounts.google.com',
@@ -116,7 +122,7 @@ export class SocialProvidersService {
    * Who the provider says came back, from the address it sent them to. Throws
    * when the answer is not one to this attempt, or the provider refuses it.
    */
-  identify(attempt: SocialAttempt, address: string): Promise<SocialIdentity> {
+  identify(attempt: SocialAttempt, address: string): Promise<Arrival> {
     const answer = this.callbackUrl(attempt.provider);
     answer.search = new URL(address, this.publicUrl).search;
     return attempt.provider === 'google'
@@ -127,7 +133,7 @@ export class SocialProvidersService {
   private async identifyAtGoogle(
     attempt: SocialAttempt,
     answer: URL,
-  ): Promise<SocialIdentity> {
+  ): Promise<Arrival> {
     const tokens = await oauth.authorizationCodeGrant(
       this.clientOf('google'),
       answer,
@@ -139,17 +145,24 @@ export class SocialProvidersService {
     );
     const claims = tokens.claims();
     if (claims === undefined) throw new Error('Google sent no ID token.');
+    const email =
+      claims.email_verified === true ? usableEmail(claims.email) : null;
     return {
       provider: 'google',
       subject: claims.sub,
-      email: claims.email_verified === true ? usableEmail(claims.email) : null,
+      email,
+      // Google speaks for the addresses it hosts: Gmail's, and those of a
+      // Workspace, which has `hd`. It verified any other one long ago.
+      ownsEmail:
+        email !== null &&
+        (email.endsWith('@gmail.com') || typeof claims.hd === 'string'),
     };
   }
 
   private async identifyAtFacebook(
     attempt: SocialAttempt,
     answer: URL,
-  ): Promise<SocialIdentity> {
+  ): Promise<Arrival> {
     const client = this.clientOf('facebook');
     const tokens = await oauth.authorizationCodeGrant(client, answer, {
       expectedState: attempt.state,
@@ -161,7 +174,13 @@ export class SocialProvidersService {
       'GET',
     );
     const { id, email } = facebookPersonSchema.parse(await response.json());
-    return { provider: 'facebook', subject: id, email: usableEmail(email) };
+    return {
+      provider: 'facebook',
+      subject: id,
+      email: usableEmail(email),
+      // Meta does not say how it knows the address.
+      ownsEmail: false,
+    };
   }
 
   /** The address a provider sends people back to, as it is registered there. */

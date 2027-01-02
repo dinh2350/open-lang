@@ -99,22 +99,16 @@ describe('Signing in with Google or Facebook', () => {
   });
 
   describe.each(['google', 'facebook'] as const)('with %s', (provider) => {
-    it('asks a new person to finish, then registers them without a password', async () => {
+    it('registers a new person without a password, and takes them to the app', async () => {
       const back = await browser.continueWith(provider);
+
       expect(back.status).toBe(302);
-      expect(back.get('Location')).toBe('/finish-sign-in');
-      expect(await pending()).toEqual({
-        provider,
+      expect(back.get('Location')).toBe('/');
+      const refreshed = await browser.post('/api/auth/refresh');
+      expect(authResponseSchema.parse(refreshed.body).user).toMatchObject({
         email: ADA.email,
-        waysIn: [],
+        role: 'member',
       });
-
-      const response = await browser.post(`${PENDING}/register`);
-
-      expect(response.status).toBe(201);
-      const { user } = authResponseSchema.parse(response.body);
-      expect(user).toMatchObject({ email: ADA.email, role: 'member' });
-      expect(refreshCookieSetBy(response).value).toMatch(/\S/);
       const password = await browser.post('/api/auth/sign-in', {
         email: ADA.email,
         password: PASSWORD,
@@ -124,7 +118,6 @@ describe('Signing in with Google or Facebook', () => {
 
     it('signs them in the next time, even with another email at the provider', async () => {
       await browser.continueWith(provider);
-      await browser.post(`${PENDING}/register`);
       fake.person = { ...ADA, email: 'ada.new@example.test' };
       const another = new Browser(app);
 
@@ -147,7 +140,7 @@ describe('Signing in with Google or Facebook', () => {
       });
     });
 
-    it('never lets an equal email in by itself, and links after the password', async () => {
+    it('links an account with the same email after its password', async () => {
       const { user } = await registerUser(app, ADA.email);
 
       const back = await browser.continueWith(provider);
@@ -173,7 +166,6 @@ describe('Signing in with Google or Facebook', () => {
 
     it('turns a Locked User away', async () => {
       await browser.continueWith(provider);
-      await browser.post(`${PENDING}/register`);
       await lock(ADA.email);
 
       const back = await new Browser(app).continueWith(provider);
@@ -277,19 +269,8 @@ describe('Signing in with Google or Facebook', () => {
     expect((await pending()).email).toBeNull();
   });
 
-  it('registers with the email of the provider, whatever the request says', async () => {
-    await browser.continueWith('google');
-
-    const response = await browser.post(`${PENDING}/register`, {
-      email: 'somebody.else@example.test',
-    });
-
-    expect(authResponseSchema.parse(response.body).user.email).toBe(ADA.email);
-  });
-
   it('names the other provider when the email came in with that one', async () => {
     await browser.continueWith('google');
-    await browser.post(`${PENDING}/register`);
     fake.person = { ...ADA, id: 'ada-at-facebook' };
     await browser.continueWith('facebook');
 
@@ -329,8 +310,9 @@ describe('Signing in with Google or Facebook', () => {
     expect((await browser.get(PENDING)).status).toBe(404);
     expect((await browser.post(`${PENDING}/register`)).status).toBe(404);
 
-    await browser.continueWith('google');
-    await browser.post(`${PENDING}/register`);
+    fake.person = { id: 'phone-only' };
+    await browser.continueWith('facebook');
+    await browser.post(`${PENDING}/register`, { email: ADA.email });
 
     expect((await browser.get(PENDING)).status).toBe(404);
   });
@@ -349,6 +331,114 @@ describe('Signing in with Google or Facebook', () => {
   });
 });
 
+describe('An account with a password and the email of a Google account', () => {
+  const GMAIL = { id: 'ada-at-google', email: 'ada@gmail.com' };
+  let app: INestApplication<App>;
+  let fake: FakeProviders;
+
+  beforeEach(async () => {
+    app = await startTestApp(SOCIAL_ENV);
+    fake = fakeSocialProviders(GMAIL);
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await stopTestApp(app);
+  });
+
+  const change = (data: { locked?: boolean; role?: 'admin' }) =>
+    app
+      .get(PrismaService)
+      .user.update({ where: { email: fake.person.email }, data });
+
+  const signInWithPassword = (browser: Browser) =>
+    browser.post('/api/auth/sign-in', {
+      email: fake.person.email,
+      password: PASSWORD,
+    });
+
+  it.each([
+    ['a Gmail address', GMAIL.email, {}],
+    ['an address of a Google Workspace', ADA.email, { hd: 'example.test' }],
+  ])(
+    'goes to the person Google vouches for, with %s',
+    async (_case, email, claims) => {
+      fake.person = { ...GMAIL, email };
+      fake.claims = claims;
+      const { user } = await registerUser(app, email);
+      const browser = new Browser(app);
+
+      const back = await browser.continueWith('google');
+
+      expect(back.get('Location')).toBe('/');
+      const refreshed = await browser.post('/api/auth/refresh');
+      expect(authResponseSchema.parse(refreshed.body).user.id).toBe(user.id);
+    },
+  );
+
+  it('shuts out whoever made it: the password and the sessions end', async () => {
+    await registerUser(app, GMAIL.email);
+    const maker = new Browser(app);
+    expect((await signInWithPassword(maker)).status).toBe(200);
+
+    await new Browser(app).continueWith('google');
+
+    expect((await maker.post('/api/auth/refresh')).status).toBe(401);
+    expect((await signInWithPassword(maker)).status).toBe(401);
+  });
+
+  it.each([
+    [
+      'an Admin has it',
+      async () => {
+        await change({ role: 'admin' });
+      },
+    ],
+    [
+      'Google does not host the address',
+      async () => {
+        await registerUser(app, ADA.email);
+        fake.person = ADA;
+      },
+    ],
+  ])('takes its password when %s', async (_case, arrange) => {
+    await registerUser(app, GMAIL.email);
+    await arrange();
+
+    const back = await new Browser(app).continueWith('google');
+
+    expect(back.get('Location')).toBe('/finish-sign-in');
+    expect((await signInWithPassword(new Browser(app))).status).toBe(200);
+  });
+
+  it('takes its password when Facebook gives the address', async () => {
+    await registerUser(app, GMAIL.email);
+
+    const back = await new Browser(app).continueWith('facebook');
+
+    expect(back.get('Location')).toBe('/finish-sign-in');
+  });
+
+  it('stays as it is when another way in was added', async () => {
+    await new Browser(app).continueWith('facebook');
+
+    const back = await new Browser(app).continueWith('google');
+
+    expect(back.get('Location')).toBe('/finish-sign-in');
+  });
+
+  it('stays locked, with its password', async () => {
+    await registerUser(app, GMAIL.email);
+    await change({ locked: true });
+
+    const back = await new Browser(app).continueWith('google');
+
+    expect(back.get('Location')).toBe('/sign-in?error=locked');
+    await change({ locked: false });
+    expect((await signInWithPassword(new Browser(app))).status).toBe(200);
+  });
+});
+
 describe('Registering through a provider with an INVITE_CODE', () => {
   const INVITE_CODE = 'hoc-cung-minh-2027';
 
@@ -356,22 +446,37 @@ describe('Registering through a provider with an INVITE_CODE', () => {
     vi.unstubAllGlobals();
   });
 
-  it('takes the code too', async () => {
-    const app = await startTestApp({ ...SOCIAL_ENV, INVITE_CODE });
-    fakeSocialProviders(ADA);
-    const browser = new Browser(app);
-    await browser.continueWith('google');
+  it.each(['google', 'facebook'] as const)(
+    'asks a new person from %s for the code, and keeps the email of the provider',
+    async (provider) => {
+      const app = await startTestApp({ ...SOCIAL_ENV, INVITE_CODE });
+      fakeSocialProviders(ADA);
+      const browser = new Browser(app);
 
-    const without = await browser.post(`${PENDING}/register`);
-    const withCode = await browser.post(`${PENDING}/register`, {
-      inviteCode: ` ${INVITE_CODE} `,
-    });
-    await stopTestApp(app);
+      const back = await browser.continueWith(provider);
+      const identity = await browser.get(PENDING);
+      const without = await browser.post(`${PENDING}/register`);
+      const withCode = await browser.post(`${PENDING}/register`, {
+        email: 'somebody.else@example.test',
+        inviteCode: ` ${INVITE_CODE} `,
+      });
+      await stopTestApp(app);
 
-    expect(without.status).toBe(403);
-    expect(messageOf(without)).toBe('Mã mời không đúng.');
-    expect(withCode.status).toBe(201);
-  });
+      expect(back.get('Location')).toBe('/finish-sign-in');
+      expect(pendingIdentitySchema.parse(identity.body)).toEqual({
+        provider,
+        email: ADA.email,
+        waysIn: [],
+      });
+      expect(without.status).toBe(403);
+      expect(messageOf(without)).toBe('Mã mời không đúng.');
+      expect(withCode.status).toBe(201);
+      expect(refreshCookieSetBy(withCode).value).toMatch(/\S/);
+      expect(authResponseSchema.parse(withCode.body).user.email).toBe(
+        ADA.email,
+      );
+    },
+  );
 });
 
 describe('GET /api/auth/providers', () => {
