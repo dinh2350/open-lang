@@ -161,10 +161,10 @@ jobs:
           jq --raw-output '.build.env | to_entries[] | "\(.key)=\(.value)"' \
             apps/frontend/vercel.json >> "$GITHUB_ENV"
       - run: vercel build --prod
-      # Without this setting nobody new could register: the form hides the field.
-      - name: The build asks for the invite code
+      # A build without them still looks fine, and only fails people later.
+      - name: The build has the settings of vercel.json
         run: |
-          grep --recursive --quiet 'VITE_INVITE_REQUIRED:.true' .vercel/output/static/assets
+          grep --recursive --quiet 'VITE_AGENT_JOIN_TIMEOUT_MS:.40000' .vercel/output/static/assets
       - run: vercel deploy --prebuilt --prod
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

@@ -63,7 +63,7 @@ export function PrivacyPage({ contactEmail }: PrivacyPageProps) {
         <Text as="p">
           Muốn xoá tài khoản và mọi dữ liệu đi kèm, hãy{' '}
           {contactEmail === undefined ? (
-            'nhắn cho người đã mời bạn'
+            'nhắn cho người quản lý Open Lang'
           ) : (
             <>
               viết cho{' '}

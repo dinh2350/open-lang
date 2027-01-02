@@ -1,6 +1,6 @@
 # Deploying Open Lang for $0
 
-A closed beta runs on free plans, none of which needs a credit card. The design and its sources are in [the spec](superpowers/specs/2026-12-30-free-deploy-design.html).
+The app runs on free plans, none of which needs a credit card. The design and its sources are in [the spec](superpowers/specs/2026-12-30-free-deploy-design.html).
 
 | Part                    | Host                | Configured by                                  |
 | ----------------------- | ------------------- | ---------------------------------------------- |
@@ -18,7 +18,7 @@ The browser only talks to Vercel, which passes `/api` on to Render: the refresh 
 Keep the real values in `.env.deploy.local`, which git ignores, and type them in on each host. Never commit one.
 
 - `AGENT_API_KEY` is the same on the backend and the Agent; so is `AGENT_NAME` (`open-lang`).
-- `INVITE_CODE` is what a new Member types to register. To shut out people who have the old code, change it on Render; existing Members keep their accounts.
+- Anyone can register. To ask new Members for an invite code, set `INVITE_CODE` (at least 12 characters) on Render and `"VITE_INVITE_REQUIRED": "true"` in `apps/frontend/vercel.json`, then deploy. Existing Members keep their accounts.
 - LiveKit Cloud gives the Agent `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` itself.
 
 ## First deploy

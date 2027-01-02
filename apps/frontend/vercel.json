@@ -7,8 +7,7 @@
   "outputDirectory": "dist",
   "build": {
     "env": {
-      "VITE_AGENT_JOIN_TIMEOUT_MS": "40000",
-      "VITE_INVITE_REQUIRED": "true"
+      "VITE_AGENT_JOIN_TIMEOUT_MS": "40000"
     }
   },
   "rewrites": [
