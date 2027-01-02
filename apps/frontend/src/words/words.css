@@ -72,3 +72,8 @@
   flex-direction: row;
   justify-content: space-between;
 }
+
+/* The text wraps, and the button keeps its name whole. */
+.word-card > button {
+  flex: none;
+}

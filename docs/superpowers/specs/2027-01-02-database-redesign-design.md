@@ -12,6 +12,8 @@ On a copy with 500 more Users, 42,865 Conversations and 2.57 million Turns, sign
 | `GET /conversations`   | 75 ms, all Turns read to add up the durations                           |
 | every other one tried  | under 25 ms                                                             |
 
+After the change, on data made the same way: `/learner/lessons` takes about 50 ms and `/conversations` 4 to 9 ms. The first request of that User took 1.3 s, once, to measure their 365 old lessons. The migration itself took 0.9 s, and importing the six files with 6,848 words 3.4 s.
+
 An index on `LearnerItem(userId, dueAt)` took a query from 0.38 to 0.18 ms: not worth its upkeep.
 
 ## Decisions

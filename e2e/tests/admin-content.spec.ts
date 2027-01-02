@@ -16,9 +16,9 @@ import { PASSWORD, registerNewUser, submitSignIn } from './users.ts';
 function newFile(): ImportFile {
   const run = randomUUID().slice(0, 8);
   const sentences = [
-    { english: 'The train leaves at noon.', meaning: 'Tàu chạy lúc trưa.' },
-    { english: 'Is this the right platform?', meaning: 'Đúng sân ga chưa?' },
-    { english: 'I lost my ticket.', meaning: 'Mình làm mất vé.' },
+    { english: `Train ${run} leaves at noon.`, meaning: 'Tàu chạy lúc trưa.' },
+    { english: `Is this train ${run}?`, meaning: 'Đây đúng tàu chưa?' },
+    { english: `I missed train ${run}.`, meaning: 'Mình lỡ tàu.' },
   ];
   return {
     path: {
@@ -154,8 +154,7 @@ test('an Admin imports, edits, tries and publishes a lesson, and Members get it 
   };
   expect(brief.lesson?.sentences.map(({ english }) => english)).toEqual([
     'The last train leaves at ten.',
-    'Is this the right platform?',
-    'I lost my ticket.',
+    ...topic.lessons[0].sentences.slice(1).map(({ english }) => english),
   ]);
   await expect(
     statusLine(page).filter({ hasText: 'Gia sư đang nghe bạn nói.' }),

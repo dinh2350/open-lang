@@ -40,9 +40,11 @@ test('a Member reads the words of a topic, and is quizzed on them', async ({
   await registerAndOpenStart(page);
   await page.getByRole('link', { name: 'Kho từ' }).click();
   // The path they follow is shown; one without words is not there.
+  const paths = page.getByRole('group', { name: 'Lộ trình' });
   await expect(
-    page.getByRole('group', { name: 'Lộ trình' }).getByRole('button'),
-  ).toHaveText(['Công việc']);
+    paths.getByRole('button', { name: 'Công việc' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(paths.getByRole('button', { name: 'Nền tảng' })).toHaveCount(0);
   await saveScreen(page, 'words');
   await page.getByRole('link', { name: 'Nhắn tin' }).click();
 
