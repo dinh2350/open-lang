@@ -16,9 +16,10 @@ import {
   type ReportStatus,
   USER_LESSON_ID,
 } from '@open-lang/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { MoreButton } from '@/layout/more-button';
 import { Page } from '@/layout/page';
 import { EmptyPage } from '@/layout/empty-page';
 import { HistoryIcon, NotebookIcon } from '@/icons';
@@ -35,19 +36,22 @@ const reportLabels: Record<ReportStatus | 'none', string> = {
 
 /**
  * The Member's past Conversations, newest first, each linking to its Report.
- * Every Conversation is listed; there is no paging.
+ * The older ones come when the Member asks for more.
  */
 export function HistoryPage() {
   const { user, authorizedFetch } = useAuth();
-  const conversations = useQuery({
+  const conversations = useInfiniteQuery({
     // The key names the User, so a User who signs in on this tab never meets
     // what another User loaded here.
     queryKey: ['conversations', user?.id],
-    queryFn: () => fetchConversations(authorizedFetch),
+    queryFn: ({ pageParam }) => fetchConversations(authorizedFetch, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ next }) => next,
     // A refusal won't change on a retry.
     retry: false,
   });
   const captionId = useId();
+  const shown = conversations.data?.pages.flatMap((page) => page.conversations);
 
   return (
     <Page
@@ -62,14 +66,14 @@ export function HistoryPage() {
           </Text>
         </div>
       )}
-      {conversations.error !== null && (
+      {shown === undefined && conversations.error !== null && (
         <Banner
           status="error"
           role="alert"
           title="Không tải được lịch sử. Hãy thử lại sau."
         />
       )}
-      {conversations.data?.conversations.length === 0 && (
+      {shown?.length === 0 && (
         <EmptyPage
           icon={HistoryIcon}
           title="Bạn chưa có buổi học nào."
@@ -77,49 +81,49 @@ export function HistoryPage() {
           action="Học bài đầu tiên"
         />
       )}
-      {conversations.data !== undefined &&
-        conversations.data.conversations.length > 0 && (
-          // Table wraps the <table> in a scroll region (role="group") that
-          // takes its name from aria-labelledby, not from the caption.
-          <div className="tile history-card">
-            <Table verticalAlign="top" aria-labelledby={captionId}>
-              {/* Astryx has no caption component; children mode puts this
+      {shown !== undefined && shown.length > 0 && (
+        // Table wraps the <table> in a scroll region (role="group") that
+        // takes its name from aria-labelledby, not from the caption.
+        <div className="tile history-card">
+          <Table verticalAlign="top" aria-labelledby={captionId}>
+            {/* Astryx has no caption component; children mode puts this
                 native caption straight into the <table>. */}
-              <caption
-                id={captionId}
-                style={{
-                  captionSide: 'bottom',
-                  paddingBlockStart: 'var(--spacing-4)',
-                }}
-              >
-                <Text type="supporting" color="secondary">
-                  Các buổi học của bạn, mới nhất trước.
-                </Text>
-              </caption>
-              <TableHeader>
-                <TableRow>
-                  <TableHeaderCell scope="col">Buổi học</TableHeaderCell>
-                  <TableHeaderCell scope="col">
-                    <HStack as="span" gap={2} align="center">
-                      <Icon icon={NotebookIcon} color="secondary" />
-                      <span>Ghi chú</span>
-                    </HStack>
-                  </TableHeaderCell>
-                  <TableHeaderCell scope="col">Thời lượng</TableHeaderCell>
-                  <TableHeaderCell scope="col">Báo cáo</TableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {conversations.data.conversations.map((conversation) => (
-                  <ConversationRow
-                    key={conversation.roomName}
-                    conversation={conversation}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+            <caption
+              id={captionId}
+              style={{
+                captionSide: 'bottom',
+                paddingBlockStart: 'var(--spacing-4)',
+              }}
+            >
+              <Text type="supporting" color="secondary">
+                Các buổi học của bạn, mới nhất trước.
+              </Text>
+            </caption>
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell scope="col">Buổi học</TableHeaderCell>
+                <TableHeaderCell scope="col">
+                  <HStack as="span" gap={2} align="center">
+                    <Icon icon={NotebookIcon} color="secondary" />
+                    <span>Ghi chú</span>
+                  </HStack>
+                </TableHeaderCell>
+                <TableHeaderCell scope="col">Thời lượng</TableHeaderCell>
+                <TableHeaderCell scope="col">Báo cáo</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map((conversation) => (
+                <ConversationRow
+                  key={conversation.roomName}
+                  conversation={conversation}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      <MoreButton list={conversations} />
     </Page>
   );
 }

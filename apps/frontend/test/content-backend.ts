@@ -1,15 +1,19 @@
 import {
   type AdminLesson,
+  type AdminWord,
   importRequestSchema,
   type ImportResult,
+  type LessonDraft,
   lessonDraftSchema,
   newPathSchema,
   orderRequestSchema,
   pathDraftSchema,
   saveLessonRequestSchema,
+  saveWordRequestSchema,
   setStatusRequestSchema,
   stageDraftSchema,
   topicDraftSchema,
+  wordDraftSchema,
 } from '@open-lang/shared';
 import { http, HttpResponse } from 'msw';
 import { backend } from './backend';
@@ -19,6 +23,7 @@ interface Topic {
   title: string;
   reference?: string;
   lessons: AdminLesson[];
+  words: AdminWord[];
 }
 
 interface Stage {
@@ -44,6 +49,40 @@ const nextId = () => {
   return `0190a5b0-1111-7000-8000-${String(made).padStart(12, '0')}`;
 };
 
+type Sentence = AdminLesson['sentences'][number];
+
+/** A sentence that so many lessons have. */
+export const contentSentence = (
+  english: string,
+  meaning: string,
+  lessonCount = 1,
+): Sentence => ({ id: nextId(), english, meaning, lessonCount });
+
+/** The sentences of a lesson as the backend keeps them after a save. */
+const savedSentences = (
+  sentences: LessonDraft['sentences'],
+  stored: readonly Sentence[] = [],
+): Sentence[] =>
+  sentences.map(({ id, isForThisLesson, english, meaning }) => {
+    const old = stored.find((sentence) => sentence.id === id);
+    return old === undefined || isForThisLesson === true
+      ? contentSentence(english, meaning)
+      : { ...old, english, meaning };
+  });
+
+export const contentWord = (
+  english: string,
+  more: Partial<AdminWord> = {},
+): AdminWord => ({
+  id: nextId(),
+  english,
+  partOfSpeech: 'noun',
+  meaning: `Nghĩa của ${english}`,
+  isReviewed: false,
+  topicCount: 1,
+  ...more,
+});
+
 export const contentLesson = (
   title: string,
   more: Partial<AdminLesson> = {},
@@ -53,9 +92,9 @@ export const contentLesson = (
   title,
   goal: 'Báo trễ và hẹn lại giờ xong.',
   sentences: [
-    { english: 'The report is late.', meaning: 'Báo cáo bị trễ.' },
-    { english: 'I need one more day.', meaning: 'Tôi cần thêm một ngày.' },
-    { english: 'I will send it tomorrow.', meaning: 'Mai tôi gửi.' },
+    contentSentence('The report is late.', 'Báo cáo bị trễ.'),
+    contentSentence('I need one more day.', 'Tôi cần thêm một ngày.'),
+    contentSentence('I will send it tomorrow.', 'Mai tôi gửi.'),
   ],
   tasks: ['Báo trễ', 'Hẹn lại giờ'],
   status: 'draft',
@@ -90,7 +129,7 @@ const byId = <Part extends { readonly id: string }>(
 /** What an import does in the test: a file names the problems it has. */
 const importOf = (file: unknown): ImportResult => ({
   problems: (file as { problems?: string[] }).problems ?? [],
-  added: { stages: 1, topics: 2, lessons: 5 },
+  added: { stages: 1, topics: 2, lessons: 5, words: 40 },
   skippedLessons: 3,
 });
 
@@ -99,14 +138,23 @@ const importOf = (file: unknown): ImportResult => ({
  * is empty, and "Công việc" with the stage "Phối hợp" of two topics. The
  * rules of a refusal are tested with the backend; here a test asks for one.
  */
-export function backendHasContent(lessons: AdminLesson[]) {
+export function backendHasContent(
+  lessons: AdminLesson[],
+  words: AdminWord[] = [],
+) {
   const late: Topic = {
     id: nextId(),
     title: 'Báo trễ',
     reference: 'Business 1, mục 12',
     lessons,
+    words,
   };
-  const goals: Topic = { id: nextId(), title: 'Mục tiêu', lessons: [] };
+  const goals: Topic = {
+    id: nextId(),
+    title: 'Mục tiêu',
+    lessons: [],
+    words: [],
+  };
   const paths: Path[] = [
     {
       id: nextId(),
@@ -173,12 +221,20 @@ export function backendHasContent(lessons: AdminLesson[]) {
     http.post(at('/stages/:id/topics'), async ({ request, params }) => {
       const id = nextId();
       const topic = topicDraftSchema.parse(await request.json());
-      byId(stages(), params.id).topics.push({ ...topic, id, lessons: [] });
+      byId(stages(), params.id).topics.push({
+        ...topic,
+        id,
+        lessons: [],
+        words: [],
+      });
       return HttpResponse.json({ id });
     }),
     http.post(at('/topics/:id/lessons'), async ({ request, params }) => {
       const lesson = lessonDraftSchema.parse(await request.json());
-      const added = contentLesson(lesson.title, lesson);
+      const added = contentLesson(lesson.title, {
+        ...lesson,
+        sentences: savedSentences(lesson.sentences),
+      });
       byId(topics(), params.id).lessons.push(added);
       return HttpResponse.json({ id: added.id });
     }),
@@ -207,6 +263,7 @@ export function backendHasContent(lessons: AdminLesson[]) {
       const stored = byId(lessons, params.id);
       if (stored.updatedAt !== updatedAt) return refuse(409);
       Object.assign(stored, lesson, {
+        sentences: savedSentences(lesson.sentences, stored.sentences),
         isReviewed,
         updatedAt: '2027-01-02T04:00:00.000Z',
       });
@@ -243,6 +300,31 @@ export function backendHasContent(lessons: AdminLesson[]) {
       return done();
     }),
     http.delete(at('/lesson/:id'), () => refuse(409)),
+    http.post('/api/admin/words/topics/:id', async ({ request, params }) => {
+      const word = wordDraftSchema.parse(await request.json());
+      const topic = byId(topics(), params.id);
+      if (topic.words.some(({ english }) => english === word.english)) {
+        return refuse(409);
+      }
+      const added = contentWord(word.english, word);
+      topic.words.push(added);
+      return HttpResponse.json({ id: added.id });
+    }),
+    http.put('/api/admin/words/:id', async ({ request, params }) => {
+      const { word, isReviewed } = saveWordRequestSchema.parse(
+        await request.json(),
+      );
+      const stored = byId(words, params.id);
+      delete stored.ipa;
+      delete stored.example;
+      Object.assign(stored, word, { isReviewed });
+      return done();
+    }),
+    http.delete('/api/admin/words/topics/:topicId/:id', ({ params }) => {
+      const topic = byId(topics(), params.topicId);
+      topic.words = topic.words.filter(({ id }) => id !== params.id);
+      return done();
+    }),
     http.post(at('/import'), async ({ request }) => {
       const { isDryRun, file } = importRequestSchema.parse(
         await request.json(),

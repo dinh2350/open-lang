@@ -20,30 +20,35 @@ enum Role {
 }
 
 model User {
-  id            String            @id @default(uuid(7)) @db.Uuid
+  id            String              @id @default(uuid(7)) @db.Uuid
   /// Stored lowercase, so it is unique whatever case the User types.
-  email         String            @unique
+  email         String              @unique
   /// argon2id hash; the password itself is never stored.
   passwordHash  String
-  role          Role              @default(member)
+  role          Role                @default(member)
   /// A Locked User can't sign in or call the backend (GLOSSARY.md).
-  locked        Boolean           @default(false)
+  locked        Boolean             @default(false)
   /// Who teaches the User: the id of a character of `@open-lang/shared`.
-  character     String            @default("maya")
+  character     String              @default("maya")
   /// The learning path the User follows, by its slug; null until they
   /// choose one.
   learningPath  String?
+  path          LearningPath?       @relation(fields: [learningPath], references: [slug], onDelete: SetNull)
   /// How well the User says they speak; null until they say.
   selfLevel     String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
   refreshTokens RefreshToken[]
   conversations Conversation[]
   learnerItems  LearnerItem[]
   lessons       UserLesson[]
   mistakes      Mistake[]
-  milestones    LessonMilestone[]
+  achievements  LessonAchievement[]
+  passedTests   TopicTestPass[]
+  milestones    LessonMilestone[]   @ignore
   meetings      Meeting[]
+
+  @@index([learningPath])
 }
 
 /// How far a User got with a lesson: had it long enough, or said enough of its
@@ -55,16 +60,43 @@ enum MilestoneKind {
 
 /// What a User reached in a lesson of the catalog. It is kept apart from the
 /// Conversations, so it stays when a sentence or the rule changes.
-model LessonMilestone {
+model LessonAchievement {
   userId    String        @db.Uuid
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// The lesson, by its id, or `test-` and the id of a topic for its test.
-  lessonId  String
+  lessonId  String        @db.Uuid
+  lesson    CatalogLesson @relation(fields: [lessonId], references: [id], onDelete: Restrict)
   kind      MilestoneKind
   /// When the Conversation that reached it began.
   reachedAt DateTime
 
   @@id([userId, lessonId, kind])
+  @@index([lessonId])
+}
+
+/// The User passed the test of a topic: its lessons need not be learned.
+model TopicTestPass {
+  userId   String    @db.Uuid
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId  String    @db.Uuid
+  topic    PathTopic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  /// When the Conversation that passed it began.
+  passedAt DateTime
+
+  @@id([userId, topicId])
+  @@index([topicId])
+}
+
+/// Replaced by the two above. The backend before them still writes it while a
+/// deploy runs; a later migration drops it.
+model LessonMilestone {
+  userId    String        @db.Uuid
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  kind      MilestoneKind
+  reachedAt DateTime
+
+  @@id([userId, lessonId, kind])
+  @@ignore
 }
 
 /// A lesson a model wrote for the User, kept to be learned when they like.
@@ -78,6 +110,8 @@ model UserLesson {
   /// for a lesson the User asked for.
   mistakeGroup String?
   createdAt    DateTime @default(now())
+
+  conversations Conversation[]
 
   @@index([userId, createdAt])
 }
@@ -133,21 +167,53 @@ model Conversation {
   createdAt        DateTime         @default(now())
   /// What the User asked the Conversation to be.
   mode             ConversationMode @default(lesson)
-  /// The lesson the User started, if any: the id of a CatalogLesson, `test-`
-  /// and the id of a PathTopic, or `mine-` and the id of a UserLesson.
-  lessonId         String?
+  /// What the User started, if it was a lesson: at most one of the three.
+  catalogLessonId  String?          @db.Uuid
+  catalogLesson    CatalogLesson?   @relation(fields: [catalogLessonId], references: [id], onDelete: Restrict)
+  /// The topic whose test it was.
+  testTopicId      String?          @db.Uuid
+  testTopic        PathTopic?       @relation(fields: [testTopicId], references: [id], onDelete: Restrict)
+  userLessonId     String?          @db.Uuid
+  userLesson       UserLesson?      @relation(fields: [userLessonId], references: [id], onDelete: SetNull)
+  /// Replaced by the three above; a later migration drops it.
+  lessonId         String?          @ignore
   /// When the Agent said it had sent every turn and Note (the end marker);
   /// null while the Conversation runs, or when the Agent never said so.
   endedAt          DateTime?
   /// When the learner profile took in the Conversation's Notes; null while it
   /// has not, so the Conversation is processed once.
   learnerUpdatedAt DateTime?
+  /// When the four below and `said` were worked out from the Turns; null while
+  /// they have to be, as a Turn came since or the Conversation goes on.
+  measuredAt       DateTime?
+  /// From the start of its first Turn to the end of its last.
+  durationSeconds  Int?
+  /// How many Turns the User had, and the seconds they spoke; null when a Turn
+  /// of theirs has no end.
+  userTurns        Int              @default(0)
+  spokenSeconds    Int?
+  said             SaidSentence[]
   turns            Turn[]
   notes            Note[]
   report           Report?
   mistakes         Mistake[]
 
   @@index([userId, createdAt])
+  @@index([catalogLessonId])
+  @@index([testTopicId])
+  @@index([userLessonId])
+}
+
+/// A sentence of the lesson the User said alone in a Conversation: repeating
+/// after the tutor does not count.
+model SaidSentence {
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sentenceId     String       @db.Uuid
+  sentence       Sentence     @relation(fields: [sentenceId], references: [id], onDelete: Restrict)
+
+  @@id([conversationId, sentenceId])
+  @@index([sentenceId])
 }
 
 /// One thing said in a Conversation, by the Agent or the User.
@@ -313,10 +379,10 @@ enum MeetingKind {
 
 /// One thing said in a Meeting, with its translation. No sound is kept.
 model MeetingLine {
-  meetingId  String         @db.Uuid
-  meeting    Meeting        @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId  String          @db.Uuid
+  meeting    Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   /// Made by the browser, so a line that grows is saved over itself.
-  id         String         @db.Uuid
+  id         String          @db.Uuid
   /// Null when one microphone heard the whole room, so nobody knows.
   speaker    MeetingSpeaker?
   original   String
@@ -343,6 +409,7 @@ model LearningPath {
   kind     PathKind
   position Int
   stages   PathStage[]
+  users    User[]
 }
 
 /// A stretch of a path, with one amount of Vietnamese from the tutor.
@@ -373,6 +440,9 @@ model PathTopic {
   reference String?
   position  Int
   lessons   CatalogLesson[]
+  words     TopicWord[]
+  passes    TopicTestPass[]
+  tests     Conversation[]
 
   @@unique([stageId, importKey])
 }
@@ -390,25 +460,115 @@ enum LessonStatus {
 
 /// One lesson of a topic.
 model CatalogLesson {
-  id         String       @id @default(uuid(7)) @db.Uuid
-  topicId    String       @db.Uuid
-  topic      PathTopic    @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  id         String           @id @default(uuid(7)) @db.Uuid
+  topicId    String           @db.Uuid
+  topic      PathTopic        @relation(fields: [topicId], references: [id], onDelete: Restrict)
   importKey  String?
   kind       LessonKind
   title      String
   goal       String
-  /// The English and the Vietnamese of each, as `lessonDraftSchema` describes.
-  sentences  Json
+  sentences  LessonSentence[]
   tasks      String[]
   /// Who the tutor plays and where; only a role play has them.
   character  String?
   scene      String?
-  status     LessonStatus @default(draft)
+  status     LessonStatus     @default(draft)
   /// Whether a teacher of English has read it.
-  isReviewed Boolean      @default(false)
+  isReviewed Boolean          @default(false)
   position   Int
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  conversations Conversation[]
+  achievements  LessonAchievement[]
 
   @@unique([topicId, importKey])
+}
+
+/// An English sentence and what it means. It is stored once, however many
+/// lessons teach it and words show it.
+model Sentence {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  english   String
+  meaning   String
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  lessons   LessonSentence[]
+  words     WordSentence[]
+  said      SaidSentence[]
+
+  @@unique([english, meaning])
+}
+
+/// A sentence in its place in a lesson.
+model LessonSentence {
+  lessonId   String        @db.Uuid
+  lesson     CatalogLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sentenceId String        @db.Uuid
+  sentence   Sentence      @relation(fields: [sentenceId], references: [id], onDelete: Restrict)
+  position   Int
+
+  @@id([lessonId, sentenceId])
+  @@index([sentenceId])
+}
+
+enum PartOfSpeech {
+  noun
+  verb
+  adjective
+  adverb
+  pronoun
+  preposition
+  conjunction
+  determiner
+  number
+  interjection
+  phrase
+  phrasal_verb
+  idiom
+}
+
+/// A word or expression in one of its meanings: "book" to read and "book" a
+/// room are two.
+model Word {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  /// Its key in the files it came from, so importing again adds nothing twice.
+  importKey    String?        @unique
+  english      String
+  partOfSpeech PartOfSpeech
+  /// How an American says it, in the IPA, without slashes.
+  ipa          String?
+  meaning      String
+  /// Whether a teacher of English has read it.
+  isReviewed   Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  topics       TopicWord[]
+  examples     WordSentence[]
+
+  @@unique([english, partOfSpeech, meaning])
+}
+
+/// A word in its place in a topic.
+model TopicWord {
+  topicId  String    @db.Uuid
+  topic    PathTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  wordId   String    @db.Uuid
+  word     Word      @relation(fields: [wordId], references: [id], onDelete: Restrict)
+  position Int
+
+  @@id([topicId, wordId])
+  @@index([wordId])
+}
+
+/// A sentence that shows a word in use.
+model WordSentence {
+  wordId     String   @db.Uuid
+  word       Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  sentenceId String   @db.Uuid
+  sentence   Sentence @relation(fields: [sentenceId], references: [id], onDelete: Restrict)
+  position   Int
+
+  @@id([wordId, sentenceId])
+  @@index([sentenceId])
 }

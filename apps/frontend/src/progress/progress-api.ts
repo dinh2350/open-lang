@@ -1,4 +1,6 @@
 import {
+  type Habit,
+  habitSchema,
   learnerItemListSchema,
   type LearnerItemView,
   type LessonProgress,
@@ -30,6 +32,18 @@ export async function fetchProgress(
     throw new Error(`${path} failed with status ${String(response.status)}`);
   }
   return progressSchema.parse(await response.json());
+}
+
+/** When the User had a lesson that counts, and for how long. */
+export async function fetchHabit(
+  authorizedFetch: AuthorizedFetch,
+): Promise<Habit> {
+  const path = '/api/learner/habit';
+  const response = await authorizedFetch(path);
+  if (!response.ok) {
+    throw new Error(`${path} failed with status ${String(response.status)}`);
+  }
+  return habitSchema.parse(await response.json());
 }
 
 /** What the User has said on their own of each lesson, any sitting of it. */

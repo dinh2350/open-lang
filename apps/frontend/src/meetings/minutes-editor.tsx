@@ -113,7 +113,7 @@ export function MinutesEditor({
     },
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: listKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: listKey }),
         queryClient.invalidateQueries({ queryKey: keyOf(meeting.id) }),
       ]);
       onDone();

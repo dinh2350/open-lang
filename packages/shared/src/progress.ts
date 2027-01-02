@@ -28,3 +28,21 @@ export const progressSchema = z.object({
 });
 
 export type Progress = z.infer<typeof progressSchema>;
+
+/**
+ * What the days in a row and the points are counted from: every lesson that was
+ * long enough, as short as it can be said. The days are those of the device,
+ * so the page counts them.
+ */
+export const habitSchema = z.object({
+  /** Whether the User had any Conversation yet, a short one too. */
+  hasStarted: z.boolean(),
+  lessons: z.array(
+    z.object({
+      createdAt: z.iso.datetime(),
+      durationSeconds: z.number().int().min(0),
+    }),
+  ),
+});
+
+export type Habit = z.infer<typeof habitSchema>;

@@ -3,6 +3,7 @@ import {
   type InterpreterAccess,
   MEETING_LIMITS,
   type MeetingDetail,
+  type MeetingKind,
   type MeetingLanguage,
   meetingLanguageSchema,
   type MeetingLine,
@@ -39,6 +40,9 @@ import {
 
 /** Minutes still being written after this long are taken as lost, and may be started again. */
 const WRITING_TIMEOUT_MS = 120_000;
+
+/** How many Meetings a page of the list holds. */
+const PAGE_SIZE = 30;
 
 /** The lines of a Meeting, in the order they were said. */
 const IN_ORDER = {
@@ -116,18 +120,32 @@ export class MeetingsService {
   ) {}
 
   /**
-   * The User's Meetings, newest first, and what interprets them here. A talk
-   * to interpret is made before anyone speaks, so an empty one is left out.
+   * A page of the User's Meetings, newest first, and what interprets them
+   * here: of one kind or of both, those before the Meeting `before` or the
+   * newest. A talk to interpret
+   * is made before anyone speaks, so an empty one is left out.
    */
-  async list(userId: string): Promise<MeetingList> {
+  async list(
+    userId: string,
+    { kind, before }: { kind?: MeetingKind; before?: string } = {},
+  ): Promise<MeetingList> {
     const meetings = await this.prisma.meeting.findMany({
-      where: { userId, OR: [{ kind: 'notes' }, { lines: { some: {} } }] },
+      where: {
+        userId,
+        kind,
+        OR: [{ kind: 'notes' }, { lines: { some: {} } }],
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      // One more than the page tells whether there is another.
+      take: PAGE_SIZE + 1,
+      ...(before !== undefined && { cursor: { id: before }, skip: 1 }),
       select: SUMMARY,
     });
+    const page = meetings.slice(0, PAGE_SIZE);
     return {
       interpreter: this.interpreter.kind,
-      meetings: meetings.map(summaryOf),
+      meetings: page.map(summaryOf),
+      ...(meetings.length > PAGE_SIZE && { next: page.at(-1)?.id }),
     };
   }
 

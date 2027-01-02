@@ -29,11 +29,15 @@ function conversationPath(roomName: string): string {
   return `/api/conversations/${encodeURIComponent(roomName)}`;
 }
 
-/** The signed-in User's Conversations, newest first. */
+/** A page of the signed-in User's Conversations, newest first: those before this one, or the newest. */
 export async function fetchConversations(
   authorizedFetch: AuthorizedFetch,
+  before?: string,
 ): Promise<ConversationList> {
-  const path = '/api/conversations';
+  const path =
+    before === undefined
+      ? '/api/conversations'
+      : `/api/conversations?before=${encodeURIComponent(before)}`;
   const response = await authorizedFetch(path);
   if (!response.ok) {
     throw failed(path, response);

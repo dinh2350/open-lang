@@ -28,9 +28,46 @@ async function changeOneRow(sql: string, value: string): Promise<void> {
   }
 }
 
-/** Takes away every path and its lessons. */
+/** Takes away every path with its lessons and words, and what Users did there. */
 export async function emptyCatalog(): Promise<void> {
-  await run('TRUNCATE "LearningPath" CASCADE');
+  await run(
+    `DELETE FROM "Conversation"
+     WHERE "catalogLessonId" IS NOT NULL OR "testTopicId" IS NOT NULL`,
+  );
+  // What points at a table goes before it.
+  for (const table of [
+    'LessonAchievement',
+    'TopicTestPass',
+    'CatalogLesson',
+    'PathTopic',
+    'PathStage',
+    'LearningPath',
+    'Word',
+    'Sentence',
+  ]) {
+    await run(`DELETE FROM "${table}"`);
+  }
+}
+
+/** Gives a User this many Conversations of one minute, one a day till today. */
+export async function addConversations(
+  email: string,
+  count: number,
+): Promise<void> {
+  await run(
+    `WITH had AS (
+       INSERT INTO "Conversation" (id, "userId", "roomName", "createdAt")
+       SELECT gen_random_uuid(), "User".id, 'conversation-' || gen_random_uuid(),
+         now() - make_interval(days => day)
+       FROM "User", generate_series(1, ${String(Math.trunc(count))}) AS day
+       WHERE email = $1
+       RETURNING id, "createdAt")
+     INSERT INTO "Turn" (id, "conversationId", "itemId", role, text, "startedAt", "endedAt")
+     SELECT gen_random_uuid(), id, 'item-1', 'user', 'Hello.', "createdAt",
+       "createdAt" + interval '1 minute'
+     FROM had`,
+    [email],
+  );
 }
 
 /**

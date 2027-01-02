@@ -15,44 +15,28 @@ import {
   type SetStatusRequest,
   type SetStatusResponse,
   type StageDraft,
-  TOPIC_TEST_PREFIX,
   type TopicDraft,
 } from '@open-lang/shared';
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { IN_ORDER, toAdminLesson, toLessonFields } from './catalog-rows.js';
+import {
+  AdminWordsService,
+  dropWordsWithoutTopic,
+} from './admin-words.service.js';
+import {
+  IN_ORDER,
+  toAdminLesson,
+  toLessonFields,
+  WITH_SHARED_SENTENCES,
+} from './catalog-rows.js';
+import { setSentences } from './lesson-sentences.js';
+import { orRefuse, refusal } from './refusal.js';
+import { dropUnused } from './sentence-rows.js';
 
 /** What is asked of the tables of all levels alike. */
 interface PartTable {
   delete(query: { where: { id: string } }): Promise<unknown>;
-}
-
-/** The message and the code of a refused write, for what an Admin does wrong. */
-function refusal(error: unknown): unknown {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return error;
-  switch (error.code) {
-    case 'P2002':
-      return new ConflictException('The catalog has one of that name already.');
-    case 'P2003':
-      return new NotFoundException('What it belongs to is not there.');
-    case 'P2025':
-      return new NotFoundException('It is not in the catalog.');
-    default:
-      return error;
-  }
-}
-
-async function orRefuse<T>(write: Promise<T>): Promise<T> {
-  try {
-    return await write;
-  } catch (error) {
-    throw refusal(error);
-  }
 }
 
 const after = (last: { readonly position: number } | null): number =>
@@ -66,7 +50,10 @@ const LAST = {
 /** What an Admin does with the paths, their stages, topics and lessons. */
 @Injectable()
 export class AdminCatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly words: AdminWordsService,
+  ) {}
 
   /** All there is, drafts too, with how many lessons each topic has. */
   async tree(): Promise<AdminCatalog> {
@@ -110,18 +97,21 @@ export class AdminCatalogService {
     });
   }
 
-  /** The topic with its lessons, drafts too. */
+  /** The topic with its lessons, drafts too, and its words. */
   async topic(id: string): Promise<AdminTopic> {
     const topic = await orRefuse(
       this.prisma.pathTopic.findUniqueOrThrow({
         where: { id },
-        include: { lessons: { orderBy: IN_ORDER } },
+        include: {
+          lessons: { orderBy: IN_ORDER, include: WITH_SHARED_SENTENCES },
+        },
       }),
     );
     return adminTopicSchema.parse({
       ...topic,
       reference: topic.reference ?? undefined,
       lessons: topic.lessons.map(toAdminLesson),
+      words: await this.words.ofTopic(id),
     });
   }
 
@@ -168,9 +158,13 @@ export class AdminCatalogService {
       ...LAST,
     });
     return orRefuse(
-      this.prisma.catalogLesson.create({
-        data: { ...toLessonFields(lesson), topicId, position: after(last) },
-        select: { id: true },
+      this.prisma.$transaction(async (transaction) => {
+        const created = await transaction.catalogLesson.create({
+          data: { ...toLessonFields(lesson), topicId, position: after(last) },
+          select: { id: true },
+        });
+        await setSentences(transaction, created.id, lesson.sentences);
+        return created;
       }),
     );
   }
@@ -201,14 +195,22 @@ export class AdminCatalogService {
     id: string,
     { lesson, isReviewed, updatedAt }: SaveLessonRequest,
   ): Promise<AdminLesson> {
-    const { count } = await this.prisma.catalogLesson.updateMany({
-      where: { id, updatedAt: new Date(updatedAt) },
-      data: { ...toLessonFields(lesson), isReviewed },
+    const isSaved = await this.prisma.$transaction(async (transaction) => {
+      const { count } = await transaction.catalogLesson.updateMany({
+        where: { id, updatedAt: new Date(updatedAt) },
+        data: { ...toLessonFields(lesson), isReviewed },
+      });
+      if (count === 0) return false;
+      await setSentences(transaction, id, lesson.sentences);
+      return true;
     });
     const stored = await orRefuse(
-      this.prisma.catalogLesson.findUniqueOrThrow({ where: { id } }),
+      this.prisma.catalogLesson.findUniqueOrThrow({
+        where: { id },
+        include: WITH_SHARED_SENTENCES,
+      }),
     );
-    if (count === 0) {
+    if (!isSaved) {
       throw new ConflictException('Someone else has changed this lesson.');
     }
     return toAdminLesson(stored);
@@ -220,14 +222,19 @@ export class AdminCatalogService {
    */
   async remove(level: CatalogLevel, id: string): Promise<void> {
     if (level === 'lesson') await this.refuseIfUsed(id);
-    const tables: Record<CatalogLevel, PartTable> = {
-      path: this.prisma.learningPath,
-      stage: this.prisma.pathStage,
-      topic: this.prisma.pathTopic,
-      lesson: this.prisma.catalogLesson,
-    };
     try {
-      await tables[level].delete({ where: { id } });
+      await this.prisma.$transaction(async (transaction) => {
+        const tables: Record<CatalogLevel, PartTable> = {
+          path: transaction.learningPath,
+          stage: transaction.pathStage,
+          topic: transaction.pathTopic,
+          lesson: transaction.catalogLesson,
+        };
+        const held = await heldBy(transaction, level, id);
+        await tables[level].delete({ where: { id } });
+        await dropUnused(transaction, held.sentenceIds);
+        await dropWordsWithoutTopic(transaction, held.wordIds);
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -246,13 +253,16 @@ export class AdminCatalogService {
         select: { status: true, topicId: true },
       }),
     );
+    const { topicId } = lesson;
     // The test of its topic is made of it, so having that is having it.
-    const lessonId = { in: [id, `${TOPIC_TEST_PREFIX}${lesson.topicId}`] };
-    const [conversations, milestones] = await Promise.all([
-      this.prisma.conversation.count({ where: { lessonId } }),
-      this.prisma.lessonMilestone.count({ where: { lessonId } }),
+    const uses = await Promise.all([
+      this.prisma.conversation.count({
+        where: { OR: [{ catalogLessonId: id }, { testTopicId: topicId }] },
+      }),
+      this.prisma.lessonAchievement.count({ where: { lessonId: id } }),
+      this.prisma.topicTestPass.count({ where: { topicId } }),
     ]);
-    if (lesson.status === 'published' || conversations + milestones > 0) {
+    if (lesson.status === 'published' || uses.some((count) => count > 0)) {
       throw new ConflictException('Members have or had this lesson.');
     }
   }
@@ -300,6 +310,26 @@ export class AdminCatalogService {
 }
 
 const NO_LESSONS: LessonCounts = { lessons: 0, published: 0, reviewed: 0 };
+
+/** The sentences of a lesson and the words of a topic, which may be of others too. */
+async function heldBy(
+  transaction: Prisma.TransactionClient,
+  level: CatalogLevel,
+  id: string,
+): Promise<{ readonly sentenceIds: string[]; readonly wordIds: string[] }> {
+  const sentences =
+    level === 'lesson'
+      ? await transaction.lessonSentence.findMany({ where: { lessonId: id } })
+      : [];
+  const words =
+    level === 'topic'
+      ? await transaction.topicWord.findMany({ where: { topicId: id } })
+      : [];
+  return {
+    sentenceIds: sentences.map(({ sentenceId }) => sentenceId),
+    wordIds: words.map(({ wordId }) => wordId),
+  };
+}
 
 /** The parts beside the one with this id, itself too. */
 async function siblingsOf(

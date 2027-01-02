@@ -3,6 +3,7 @@ import {
   type InterpreterAccess,
   interpreterAccessSchema,
   type MeetingDetail,
+  type MeetingKind,
   meetingDetailSchema,
   type MeetingLine,
   type MeetingList,
@@ -54,8 +55,11 @@ export function meetingsApi(authorizedFetch: AuthorizedFetch) {
   const call = (method: string, path: string, body?: object) =>
     send(authorizedFetch, method, path, body);
   return {
-    async list(): Promise<MeetingList> {
-      return meetingListSchema.parse(await (await call('GET', PATH)).json());
+    /** A page of one kind, newest first: those before this one, or the newest. */
+    async list(kind: MeetingKind, before?: string): Promise<MeetingList> {
+      const query = new URLSearchParams({ kind, ...(before && { before }) });
+      const response = await call('GET', `${PATH}?${query.toString()}`);
+      return meetingListSchema.parse(await response.json());
     },
     /** Prepares a Meeting and gives its id. */
     async create(request: NewMeeting): Promise<string> {

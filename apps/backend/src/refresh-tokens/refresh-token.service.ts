@@ -41,9 +41,12 @@ export interface Rotated {
 export class RefreshTokenService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Issues a new refresh token to a User. */
+  /** Issues a new refresh token to a User, and deletes their expired ones. */
   async issue(userId: string): Promise<string> {
     const { refreshToken, record } = newRefreshToken(userId);
+    await this.prisma.refreshToken.deleteMany({
+      where: { userId, expiresAt: { lte: new Date() } },
+    });
     await this.prisma.refreshToken.create({ data: record });
     return refreshToken;
   }

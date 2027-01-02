@@ -60,3 +60,26 @@ export async function truncateTables(): Promise<void> {
     }
   });
 }
+
+/** Runs `use` on a new, empty database, and drops it after. */
+export async function withEmptyDatabase<T>(
+  use: (client: pg.Client) => Promise<T>,
+): Promise<T> {
+  const name = `${workerDatabase}_empty`;
+  const onServer = (statement: string) =>
+    withConnection(databaseUrl('postgres'), (client) =>
+      client.query(statement),
+    );
+  // Identifiers can't be query parameters; the name is fixed above.
+  await onServer(`DROP DATABASE IF EXISTS "${name}"`);
+  await onServer(`CREATE DATABASE "${name}"`);
+  try {
+    return await withConnection(databaseUrl(name), use);
+  } finally {
+    await onServer(`DROP DATABASE "${name}"`);
+  }
+}
+
+/** Runs `use` on this worker's database, beside Prisma. */
+export const withTestDatabase = <T>(use: (client: pg.Client) => Promise<T>) =>
+  withConnection(testDatabaseUrl, use);

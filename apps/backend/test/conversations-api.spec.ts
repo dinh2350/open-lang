@@ -7,6 +7,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lessonColumnsOf } from '../src/conversations/lesson-columns.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { addWorkPath, idsOf } from './support/catalog.js';
 import {
@@ -94,7 +95,7 @@ describe('The Conversation API', () => {
         {
           roomName: 'room-old',
           createdAt: '2026-11-22T09:00:00.000Z',
-          durationSeconds: 4.5,
+          durationSeconds: 4,
           reportStatus: 'ready',
           noteCount: 0,
         },
@@ -184,12 +185,12 @@ describe('The Conversation API', () => {
     await startConversation(app, ada.user, 'room-lesson');
     await app.get(PrismaService).conversation.update({
       where: { roomName: 'room-lesson' },
-      data: { lessonId: id },
+      data: lessonColumnsOf(id),
     });
     await startConversation(app, ada.user, 'room-test');
     await app.get(PrismaService).conversation.update({
       where: { roomName: 'room-test' },
-      data: { lessonId: testId },
+      data: lessonColumnsOf(testId),
     });
     await startConversation(app, ada.user, 'room-free');
     for (const room of ['room-lesson', 'room-test', 'room-free']) {
@@ -216,6 +217,46 @@ describe('The Conversation API', () => {
       'room-lesson': [id, 'Bài printer'],
       'room-test': [testId, 'Kiểm tra: Bàn làm việc'],
       'room-free': [undefined, undefined],
+    });
+  });
+
+  it('gives the older Conversations page by page', async () => {
+    const rooms = Array.from(
+      { length: 31 },
+      (_, index) => `room-${String(index).padStart(2, '0')}`,
+    );
+    await app.get(PrismaService).conversation.createMany({
+      data: rooms.map((roomName, index) => ({
+        roomName,
+        userId: ada.user.id,
+        createdAt: new Date(at(index * 60)),
+        endedAt: new Date(at(index * 60)),
+      })),
+    });
+    for (const room of rooms) {
+      await ingestTurn(app, room, {
+        itemId: 'a',
+        role: 'agent',
+        text: 'Morning!',
+        startedAt: at(0),
+      });
+    }
+    const page = async (query = '') => {
+      const response = await request(app.getHttpServer())
+        .get(`/api/conversations${query}`)
+        .auth(ada.authToken, { type: 'bearer' });
+      const list = conversationListSchema.parse(response.body);
+      return {
+        rooms: list.conversations.map(({ roomName }) => roomName),
+        next: list.next,
+      };
+    };
+
+    const newest = await page();
+    expect(newest.rooms).toEqual(rooms.slice(1).reverse());
+    expect(await page(`?before=${newest.next ?? ''}`)).toEqual({
+      rooms: ['room-00'],
+      next: undefined,
     });
   });
 

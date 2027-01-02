@@ -107,7 +107,7 @@ export function InterpretRoom({
       return 'ended';
     },
     onSuccess: async (outcome) => {
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: listKey });
       if (outcome === 'removed') await navigate(MEETING_PAGES.interpret.href);
       else await queryClient.invalidateQueries({ queryKey: keyOf(id) });
     },

@@ -94,12 +94,14 @@ export class UserLessonsService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     if (last !== null) {
-      const lessonId = `${USER_LESSON_PREFIX}${last.id}`;
       const sittings = await this.prisma.conversation.count({
-        where: { userId, lessonId, turns: { some: { role: 'user' } } },
+        where: { userLessonId: last.id, turns: { some: { role: 'user' } } },
       });
       if (sittings === 0) {
-        return { id: lessonId, ...lessonContentSchema.parse(last.content) };
+        return {
+          id: `${USER_LESSON_PREFIX}${last.id}`,
+          ...lessonContentSchema.parse(last.content),
+        };
       }
     }
     const written = await this.contentOf({ goal: '', weak: [], practice });

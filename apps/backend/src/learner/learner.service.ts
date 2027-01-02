@@ -1,6 +1,8 @@
 import {
+  type Habit,
   LEARNER_BRIEF_LIMITS,
   LEARNER_BRIEF_VERSION,
+  LESSON_SECONDS,
   levelSchema,
   normalizeKey,
   type LearnerBrief,
@@ -10,8 +12,6 @@ import {
   PROGRESS_MISSED_ITEMS,
   PROGRESS_WEEKS,
   type Progress,
-  USER_LESSON_ID,
-  USER_LESSON_PREFIX,
   WARM_UP_SENTENCES,
 } from '@open-lang/shared';
 import {
@@ -21,10 +21,11 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { lessonStats } from '../conversations/lesson-stats.js';
+import { isOverAt } from '../conversations/is-over.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { messageOf } from '../message-of.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ConversationMeasures } from './conversation-measures.service.js';
 import {
   LEARNER_MODEL,
   type LearnerJudgeInput,
@@ -39,8 +40,6 @@ import {
 } from './spacing.js';
 import { hasWords, trueMistakes } from './true-mistakes.js';
 
-/** A Conversation with no end marker is taken as ended this long after it started. */
-const UNMARKED_END_MS = 6 * 3_600_000;
 /** The most items the model is asked about in one Conversation. */
 const MAX_TRACKED_ITEMS = 60;
 /** How many times the model is asked before the Conversation goes without a judgment. */
@@ -77,8 +76,8 @@ interface Lesson {
   readonly userId: string;
   /** When the Conversation took place. */
   readonly at: Date;
-  /** The lesson it was, if any. */
-  readonly lessonId: string | null;
+  /** The lesson written for the User it was, if any. */
+  readonly userLessonId: string | null;
   readonly turns: readonly StoredTurn[];
   readonly notes: readonly StoredNote[];
   readonly tracked: readonly TrackedItem[];
@@ -131,6 +130,7 @@ export class LearnerService implements OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(LEARNER_MODEL) private readonly model: LearnerModel,
+    private readonly measures: ConversationMeasures,
   ) {}
 
   /**
@@ -257,18 +257,16 @@ export class LearnerService implements OnModuleDestroy {
     const since = new Date(
       now.getTime() - PROGRESS_WEEKS * 7 * MILLISECONDS_PER_DAY,
     );
+    await this.measures.measurePending(userId, now);
     const [conversations, missed, levelCheck] = await Promise.all([
       this.prisma.conversation.findMany({
         where: {
           userId,
           createdAt: { gte: since },
-          turns: { some: { role: 'user' } },
+          userTurns: { gt: 0 },
         },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: {
-          createdAt: true,
-          turns: { select: { role: true, startedAt: true, endedAt: true } },
-        },
+        select: { createdAt: true, spokenSeconds: true },
       }),
       this.prisma.learnerItem.findMany({
         where: { userId, lapses: { gt: 0 } },
@@ -287,12 +285,38 @@ export class LearnerService implements OnModuleDestroy {
       }),
     ]);
     return {
-      lessons: conversations.map(({ createdAt, turns }) => ({
+      lessons: conversations.map(({ createdAt, spokenSeconds }) => ({
         at: createdAt.toISOString(),
-        spokenSeconds: lessonStats(turns).spokenSeconds,
+        spokenSeconds,
       })),
       missed,
       level: levelOf(levelCheck?.content),
+    };
+  }
+
+  /** All the User's lessons that were long enough to count, newest first. */
+  async habitOf(userId: string): Promise<Habit> {
+    await this.measures.measurePending(userId);
+    const [lessons, any] = await Promise.all([
+      this.prisma.conversation.findMany({
+        where: { userId, durationSeconds: { gte: LESSON_SECONDS } },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true, durationSeconds: true },
+      }),
+      this.prisma.conversation.findFirst({
+        where: {
+          userId,
+          OR: [{ turns: { some: {} } }, { notes: { some: {} } }],
+        },
+        select: { id: true },
+      }),
+    ]);
+    return {
+      hasStarted: any !== null,
+      lessons: lessons.map(({ createdAt, durationSeconds }) => ({
+        createdAt: createdAt.toISOString(),
+        durationSeconds: durationSeconds ?? 0,
+      })),
     };
   }
 
@@ -314,16 +338,11 @@ export class LearnerService implements OnModuleDestroy {
         learnerUpdatedAt: null,
         AND: [
           { OR: [{ turns: { some: {} } }, { notes: { some: {} } }] },
-          {
-            OR: [
-              { endedAt: { not: null } },
-              { createdAt: { lt: new Date(now.getTime() - UNMARKED_END_MS) } },
-            ],
-          },
+          isOverAt(now),
         ],
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, createdAt: true, lessonId: true },
+      select: { id: true, createdAt: true, userLessonId: true },
     });
     for (const conversation of conversations) {
       const lesson = await this.lessonOf(userId, conversation);
@@ -345,8 +364,8 @@ export class LearnerService implements OnModuleDestroy {
     {
       id: conversationId,
       createdAt: at,
-      lessonId,
-    }: { id: string; createdAt: Date; lessonId: string | null },
+      userLessonId,
+    }: { id: string; createdAt: Date; userLessonId: string | null },
   ): Promise<Lesson> {
     const [turns, notes, tracked] = await Promise.all([
       this.prisma.turn.findMany({
@@ -397,7 +416,7 @@ export class LearnerService implements OnModuleDestroy {
       conversationId,
       userId,
       at,
-      lessonId,
+      userLessonId,
       turns,
       notes,
       tracked,
@@ -567,14 +586,14 @@ export class LearnerService implements OnModuleDestroy {
    */
   private async markPractised(
     transaction: Prisma.TransactionClient,
-    { userId, lessonId, at, turns }: Lesson,
+    { userId, userLessonId, at, turns }: Lesson,
     now: Date,
   ): Promise<void> {
-    if (lessonId === null || !USER_LESSON_ID.test(lessonId)) return;
+    if (userLessonId === null) return;
     const spoken = turns.filter(({ role }) => role === 'user').length;
     if (spoken < PRACTICE_TURNS) return;
     const lesson = await transaction.userLesson.findFirst({
-      where: { userId, id: lessonId.slice(USER_LESSON_PREFIX.length) },
+      where: { userId, id: userLessonId },
       select: { mistakeGroup: true },
     });
     if (typeof lesson?.mistakeGroup !== 'string') return;

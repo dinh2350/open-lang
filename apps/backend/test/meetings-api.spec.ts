@@ -120,6 +120,38 @@ describe('/api/meetings', () => {
     expect(meetings[0]).toMatchObject({ endedAt: null, minutesStatus: null });
   });
 
+  it('gives the older Meetings page by page', async () => {
+    const titles = Array.from(
+      { length: 31 },
+      (_, index) => `Số ${String(index)}`,
+    );
+    await app.get(PrismaService).meeting.createMany({
+      data: titles.map((title, index) => ({
+        userId: ada.user.id,
+        kind: 'notes' as const,
+        title,
+        context: '',
+        terms: '',
+        createdAt: new Date(Date.UTC(2027, 0, 1, 0, index)),
+      })),
+    });
+    const page = async (query = '') => {
+      const { meetings, next } = meetingListSchema.parse(
+        (await call(ada, 'get', query)).body,
+      );
+      return { titles: meetings.map(({ title }) => title), next };
+    };
+
+    const newest = await page();
+    expect(newest.titles).toEqual(titles.slice(1).reverse());
+    expect(await page(`?before=${newest.next ?? ''}`)).toEqual({
+      titles: ['Số 0'],
+      next: undefined,
+    });
+    expect((await page('?kind=interpret')).titles).toEqual([]);
+    expect((await call(ada, 'get', '?before=x')).status).toBe(400);
+  });
+
   it('prepares a Meeting to take notes of with nothing known about it', async () => {
     const response = await call(ada, 'post', '', {});
 

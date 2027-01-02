@@ -10,6 +10,9 @@ export const AUTH_ROUTES = `/${API_PREFIX}/${AUTH_PATH}`;
 /** The path of AdminCatalogController, under the global prefix. */
 export const ADMIN_CATALOG_PATH = 'admin/catalog';
 
+/** The path of AdminWordsController, under the global prefix. */
+export const ADMIN_WORDS_PATH = 'admin/words';
+
 /** The path files of lessons go to, under the one of AdminCatalogController. */
 export const IMPORT_PATH = 'import';
 

@@ -12,7 +12,7 @@ import {
   roomTokenModes,
 } from './backend';
 import { FIRST_LESSON, lessonTitled, outlineTitled } from './catalog-backend';
-import { summaryOf } from './conversations-backend';
+import { habitOf, summaryOf } from './conversations-backend';
 import { didLessons, hadLessons, saidAloneOf } from './lessons-backend';
 import { withQueryClient } from './query-client';
 import { createUnconnectedRoom } from './unconnected-room';
@@ -187,8 +187,8 @@ describe('A practice of what is left of a lesson', () => {
 describe('Start screen', () => {
   it('shows the streak from the history', async () => {
     backend.use(
-      http.get('/api/conversations', () =>
-        HttpResponse.json({ conversations: [lesson(0), lesson(1)] }),
+      http.get('/api/learner/habit', () =>
+        HttpResponse.json(habitOf([lesson(0), lesson(1)])),
       ),
     );
 

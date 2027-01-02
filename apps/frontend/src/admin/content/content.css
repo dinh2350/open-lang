@@ -223,6 +223,10 @@
   gap: var(--spacing-2);
 }
 
+.editor-row-note {
+  grid-column: 1 / -1;
+}
+
 .editor-row-actions {
   display: flex;
   justify-content: end;
@@ -236,6 +240,12 @@
     align-items: start;
     gap: var(--spacing-2);
   }
+}
+
+.topic-words {
+  display: grid;
+  gap: var(--spacing-3);
+  min-inline-size: 0;
 }
 
 .import-problems {

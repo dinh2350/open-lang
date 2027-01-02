@@ -1,4 +1,5 @@
 import type {
+  Habit,
   LearnerItemList,
   LessonProgressList,
   Progress,
@@ -27,6 +28,12 @@ export class LearnerController {
   @Get('progress')
   progress(@CurrentUser() user: User): Promise<Progress> {
     return this.learner.progressFor(user.id);
+  }
+
+  /** When the User had a lesson that counts, and for how long. */
+  @Get('habit')
+  habit(@CurrentUser() user: User): Promise<Habit> {
+    return this.learner.habitOf(user.id);
   }
 
   /** What the User has said alone of each lesson of the catalog. */

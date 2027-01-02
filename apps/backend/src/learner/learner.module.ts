@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import type { BackendEnv } from '../config/env.schema.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
+import { ConversationMeasures } from './conversation-measures.service.js';
 import { createLearnerModel } from './create-learner-model.js';
 import { LEARNER_MODEL, type LearnerModel } from './learner-model.js';
 import { LearnerController } from './learner.controller.js';
@@ -85,11 +86,17 @@ import { UserLessonsService } from './user-lessons.service.js';
           GOOGLE_API_KEY: config.get('GOOGLE_API_KEY', { infer: true }),
         }),
     },
+    ConversationMeasures,
     LearnerService,
     LessonProgressService,
     PracticeService,
     UserLessonsService,
   ],
-  exports: [LearnerService, LessonProgressService, UserLessonsService],
+  exports: [
+    ConversationMeasures,
+    LearnerService,
+    LessonProgressService,
+    UserLessonsService,
+  ],
 })
 export class LearnerModule {}

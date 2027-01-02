@@ -703,7 +703,7 @@ function DeleteMeeting({ meeting }: { readonly meeting: MeetingDetail }) {
     onSuccess: async () => {
       await navigate(MEETING_PAGES[meeting.kind].href);
       queryClient.removeQueries({ queryKey: keyOf(meeting.id) });
-      await queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      await queryClient.invalidateQueries({ queryKey: listKey });
     },
     onError: () => {
       setIsAsking(false);

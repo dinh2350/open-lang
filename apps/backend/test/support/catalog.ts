@@ -44,6 +44,22 @@ export const workFile = (): ImportFile => ({
           key: 'desk',
           title: 'Bàn làm việc',
           reference: 'Quyển 1, bài 1',
+          words: [
+            {
+              key: 'printer',
+              english: 'printer',
+              partOfSpeech: 'noun',
+              ipa: 'ˈprɪntər',
+              meaning: 'máy in',
+              example: lessonAbout('printer').sentences[0],
+            },
+            {
+              key: 'lamp',
+              english: 'lamp',
+              partOfSpeech: 'noun',
+              meaning: 'đèn bàn',
+            },
+          ],
           lessons: [
             { key: 'desk-a', ...lessonAbout('printer') },
             { key: 'desk-r', ...rolePlayAbout('lamp') },
@@ -52,6 +68,15 @@ export const workFile = (): ImportFile => ({
         {
           key: 'travel',
           title: 'Đi lại',
+          words: [
+            {
+              key: 'ticket',
+              english: 'ticket',
+              partOfSpeech: 'noun',
+              meaning: 'vé',
+              example: { english: 'Keep your ticket.', meaning: 'Giữ vé nhé.' },
+            },
+          ],
           lessons: [{ key: 'travel-a', ...lessonAbout('ticket') }],
         },
       ],
@@ -65,6 +90,7 @@ export const workFile = (): ImportFile => ({
         {
           key: 'money',
           title: 'Tiền bạc',
+          words: [],
           lessons: [{ key: 'money-a', ...lessonAbout('wallet') }],
         },
       ],

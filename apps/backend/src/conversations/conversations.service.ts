@@ -1,12 +1,12 @@
 import {
   changeNote,
   conversationDetailSchema,
-  conversationSummarySchema,
+  conversationListSchema,
   findNote,
-  lessonIdSchema,
   MAX_NOTES_PER_CONVERSATION,
+  topicTestTitle,
   type ConversationDetail,
-  type ConversationSummary,
+  type ConversationList,
   type Note,
   type NoteChanges,
   type NoteKey,
@@ -17,8 +17,8 @@ import {
   type LessonMode,
 } from '@open-lang/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { CatalogService } from '../catalog/catalog.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { ConversationMeasures } from '../learner/conversation-measures.service.js';
 import { LearnerService } from '../learner/learner.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { conversationDurationSeconds } from '../reports/fluency.js';
@@ -27,19 +27,42 @@ import {
   type ReadableReport,
   type StoredReportContent,
 } from '../reports/stored-report.js';
+import {
+  LESSON_COLUMNS,
+  lessonColumnsOf,
+  lessonIdOf,
+} from './lesson-columns.js';
 import { lessonStats } from './lesson-stats.js';
+
+/** How many Conversations a page of the list holds. */
+const PAGE_SIZE = 30;
 
 /** What a Conversation's summary is made of. */
 const summarySelect = {
   roomName: true,
   createdAt: true,
-  lessonId: true,
-  turns: { select: { role: true, startedAt: true, endedAt: true } },
+  ...LESSON_COLUMNS,
+  catalogLesson: { select: { title: true, status: true } },
+  testTopic: {
+    select: {
+      title: true,
+      lessons: {
+        where: { status: 'published' },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  },
+  durationSeconds: true,
   // The content too: a ready Report whose content breaks the contract is shown as failed.
   report: { select: { status: true, content: true } },
   // Counted in the same query, so a list of Conversations does not ask once for each.
   _count: { select: { notes: true } },
-} as const;
+} satisfies Prisma.ConversationSelect;
+
+type SummaryRow = Prisma.ConversationGetPayload<{
+  select: typeof summarySelect;
+}>;
 
 /** How the Agent's request to delete or change a Note ended. */
 export type NoteChangeOutcome =
@@ -71,7 +94,7 @@ export class ConversationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly learner: LearnerService,
-    private readonly catalog: CatalogService,
+    private readonly measures: ConversationMeasures,
   ) {}
 
   /** Records a new Conversation of the User, in the room the Room Token names. */
@@ -82,61 +105,62 @@ export class ConversationsService {
     lessonId?: string,
   ): Promise<void> {
     await this.prisma.conversation.create({
-      data: { userId: user.id, roomName, mode, lessonId },
+      data: {
+        userId: user.id,
+        roomName,
+        mode,
+        ...lessonColumnsOf(lessonId),
+      },
     });
   }
 
   /**
-   * The User's Conversations, newest first. A Conversation the Agent recorded
-   * no turn and no Note for is not a practice session, so it is left out.
+   * A page of the User's Conversations, newest first: those before the one in
+   * the room `before`, or the newest. A Conversation the Agent recorded no turn
+   * and no Note for is not a practice session, so it is left out.
    */
-  async list(user: User): Promise<ConversationSummary[]> {
+  async list(user: User, before?: string): Promise<ConversationList> {
+    await this.measures.measurePending(user.id);
     const conversations = await this.prisma.conversation.findMany({
       where: {
         userId: user.id,
         OR: [{ turns: { some: {} } }, { notes: { some: {} } }],
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      // One more than the page tells whether there is another.
+      take: PAGE_SIZE + 1,
+      ...(before !== undefined && { cursor: { roomName: before }, skip: 1 }),
       select: summarySelect,
     });
-    const titles = await this.titlesOf(conversations);
-    return conversations.map((conversation) =>
-      conversationSummarySchema.parse(
-        summarize(conversation, this.reportOf(conversation), titles),
+    const page = conversations.slice(0, PAGE_SIZE);
+    return conversationListSchema.parse({
+      conversations: page.map((conversation) =>
+        summarize(conversation, this.reportOf(conversation)),
       ),
-    );
+      ...(conversations.length > PAGE_SIZE && { next: page.at(-1)?.roomName }),
+    });
   }
 
   /** The User's Conversation in the room, with its Report once it is ready. `404` when it is not the User's. */
   async get(user: User, roomName: string): Promise<ConversationDetail> {
     const conversation = await this.prisma.conversation.findFirst({
       where: { roomName, userId: user.id },
-      select: summarySelect,
+      select: {
+        ...summarySelect,
+        turns: { select: { role: true, startedAt: true, endedAt: true } },
+      },
     });
     if (conversation === null) {
       throw new NotFoundException('There is no Conversation in that room.');
     }
     const report = this.reportOf(conversation);
     return conversationDetailSchema.parse({
-      ...summarize(conversation, report, await this.titlesOf([conversation])),
+      ...summarize(conversation, report),
+      // It may still go on, so the stored one may be behind.
+      durationSeconds: conversationDurationSeconds(conversation.turns),
       report: report?.content ?? null,
       stats: lessonStats(conversation.turns),
     });
-  }
-
-  /** The titles of the lessons and topic tests these were, by their ids. */
-  private async titlesOf(
-    conversations: readonly { readonly lessonId: string | null }[],
-  ): Promise<ReadonlyMap<string, string>> {
-    const ids = new Set(
-      conversations.flatMap(({ lessonId }) => {
-        const id = lessonIdSchema.safeParse(lessonId);
-        return id.success ? [id.data] : [];
-      }),
-    );
-    if (ids.size === 0) return new Map();
-    const placed = await this.catalog.placed([...ids]);
-    return new Map(placed.map(({ lesson }) => [lesson.id, lesson.title]));
   }
 
   /** The Notes of the User's Conversation in the room, oldest first. `404` when it is not the User's. */
@@ -191,7 +215,8 @@ export class ConversationsService {
    * A repeat that leaves out `endedAt` keeps the one stored.
    */
   async recordTurn(roomName: string, turn: TurnIngest): Promise<void> {
-    const { id: conversationId } = await this.conversationOf(roomName);
+    const { id: conversationId, measuredAt } =
+      await this.conversationOf(roomName);
     const times = {
       startedAt: new Date(turn.startedAt),
       endedAt: turn.endedAt === undefined ? undefined : new Date(turn.endedAt),
@@ -206,6 +231,12 @@ export class ConversationsService {
         ...times,
       },
       update: { text: turn.text, ...times },
+    });
+    if (measuredAt === null) return;
+    // What was worked out from the Turns lacks this one.
+    await this.prisma.conversation.update({
+      where: { id: conversationId },
+      data: { measuredAt: null },
     });
   }
 
@@ -322,10 +353,10 @@ export class ConversationsService {
   /** `404` when no Conversation was created for the room. */
   private async conversationOf(
     roomName: string,
-  ): Promise<{ id: string; userId: string }> {
+  ): Promise<{ id: string; userId: string; measuredAt: Date | null }> {
     const conversation = await this.prisma.conversation.findUnique({
       where: { roomName },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, measuredAt: true },
     });
     if (conversation === null) {
       throw new NotFoundException('There is no Conversation in that room.');
@@ -334,30 +365,26 @@ export class ConversationsService {
   }
 }
 
+/** The title of the lesson or the topic test it was, while it is published. */
+function titleOf({ catalogLesson, testTopic }: SummaryRow): string | undefined {
+  if (catalogLesson?.status === 'published') return catalogLesson.title;
+  return testTopic === null || testTopic.lessons.length === 0
+    ? undefined
+    : topicTestTitle(testTopic.title);
+}
+
 /** The fields of a ConversationSummary, before they are checked against the contract. */
 function summarize(
-  conversation: {
-    readonly roomName: string;
-    readonly createdAt: Date;
-    readonly lessonId: string | null;
-    readonly turns: readonly {
-      role: 'agent' | 'user';
-      startedAt: Date;
-      endedAt: Date | null;
-    }[];
-    readonly _count: { readonly notes: number };
-  },
+  conversation: SummaryRow,
   report: { readonly status: ReportStatus } | null,
-  titles: ReadonlyMap<string, string>,
 ): Record<string, unknown> {
-  const lessonTitle = titles.get(conversation.lessonId ?? '');
   return {
     roomName: conversation.roomName,
     createdAt: conversation.createdAt.toISOString(),
-    durationSeconds: conversationDurationSeconds(conversation.turns),
+    durationSeconds: conversation.durationSeconds,
     reportStatus: report?.status ?? null,
     noteCount: conversation._count.notes,
-    ...(conversation.lessonId !== null && { lessonId: conversation.lessonId }),
-    ...(lessonTitle !== undefined && { lessonTitle }),
+    lessonId: lessonIdOf(conversation),
+    lessonTitle: titleOf(conversation),
   };
 }

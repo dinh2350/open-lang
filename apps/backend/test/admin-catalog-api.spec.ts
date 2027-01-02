@@ -11,6 +11,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { lessonColumnsOf } from '../src/conversations/lesson-columns.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { signInFirstAdmin } from './support/admins.js';
 import {
@@ -180,6 +181,109 @@ describe('/api/admin/catalog', () => {
     );
   });
 
+  /** Another lesson with the first sentence of the lesson about a printer. */
+  async function shareFirstSentence() {
+    const other = await idsOf(app, 'Bài ticket');
+    const [shared, ...rest] = (await lessonOf('Bài printer')).sentences;
+    const ticket = await lessonOf('Bài ticket');
+    const response = await send('put', `/lessons/${other.id}`, {
+      lesson: {
+        ...lessonAbout('ticket'),
+        sentences: [
+          { english: shared.english, meaning: shared.meaning },
+          ...ticket.sentences.slice(1),
+        ],
+      },
+      isReviewed: false,
+      updatedAt: ticket.updatedAt,
+    });
+    expect(response.status).toBe(200);
+    return { shared, rest };
+  }
+
+  const reword = async (isForThisLesson: boolean) => {
+    const { id, updatedAt } = await lessonOf('Bài printer');
+    const { shared, rest } = await shareFirstSentence();
+    const before = await lessonOf('Bài ticket');
+    const response = await send('put', `/lessons/${id}`, {
+      lesson: {
+        ...lessonAbout('printer'),
+        sentences: [
+          { ...shared, english: 'I need it now.', isForThisLesson },
+          ...rest,
+        ],
+      },
+      isReviewed: false,
+      updatedAt,
+    });
+    expect(response.status).toBe(200);
+    return { before, after: await lessonOf('Bài ticket') };
+  };
+
+  it('stores a sentence once, and rewords it in every lesson that has it', async () => {
+    await addWorkPath(app);
+
+    const { before, after } = await reword(false);
+
+    expect(before.sentences[0]).toMatchObject({
+      english: 'I need the printer today.',
+      lessonCount: 2,
+    });
+    expect(after.sentences[0]).toEqual({
+      ...before.sentences[0],
+      english: 'I need it now.',
+    });
+    // Who has the other lesson open is told that it changed.
+    expect(after.updatedAt).not.toBe(before.updatedAt);
+  });
+
+  it('rewords a sentence for one lesson alone', async () => {
+    await addWorkPath(app);
+
+    const { before, after } = await reword(true);
+
+    expect(after.updatedAt).toBe(before.updatedAt);
+    expect(after.sentences[0]).toMatchObject({
+      english: 'I need the printer today.',
+      lessonCount: 1,
+    });
+    expect((await lessonOf('Bài printer')).sentences[0].english).toBe(
+      'I need it now.',
+    );
+  });
+
+  it('takes the sentence that is there when one is reworded into it', async () => {
+    await addWorkPath(app);
+    const { id, updatedAt, sentences } = await lessonOf('Bài printer');
+    const [target] = (await lessonOf('Bài ticket')).sentences;
+
+    const response = await send('put', `/lessons/${id}`, {
+      lesson: {
+        ...lessonAbout('printer'),
+        sentences: [{ ...target, id: sentences[0].id }, ...sentences.slice(1)],
+      },
+      isReviewed: false,
+      updatedAt,
+    });
+
+    const saved = adminLessonSchema.parse(response.body);
+    expect(saved.sentences[0]).toEqual({ ...target, lessonCount: 2 });
+  });
+
+  it('deletes the sentences and words nothing has any more', async () => {
+    const prisma = app.get(PrismaService);
+    await addWorkPath(app, 'draft');
+    const { id, topicId } = await idsOf(app, 'Bài ticket');
+    const before = await prisma.sentence.count();
+
+    expect((await send('delete', `/lesson/${id}`)).status).toBe(204);
+    expect(await prisma.sentence.count()).toBe(before - 4);
+    expect((await send('delete', `/topic/${topicId}`)).status).toBe(204);
+
+    expect(await prisma.word.count({ where: { english: 'ticket' } })).toBe(0);
+    expect(await prisma.sentence.count()).toBe(before - 5);
+  });
+
   it('refuses a lesson that breaks the rules', async () => {
     await addWorkPath(app);
     const { id, updatedAt } = await lessonOf('Bài printer');
@@ -290,7 +394,7 @@ describe('/api/admin/catalog', () => {
     const prisma = app.get(PrismaService);
     const { user } = await registerUser(app);
     await prisma.conversation.create({
-      data: { userId: user.id, roomName: 'room', lessonId: testId },
+      data: { userId: user.id, roomName: 'room', ...lessonColumnsOf(testId) },
     });
     expect((await send('delete', `/lesson/${id}`)).status).toBe(409);
     await prisma.catalogLesson.updateMany({ data: { status: 'draft' } });
@@ -301,7 +405,7 @@ describe('/api/admin/catalog', () => {
 
   describe('import', () => {
     it('says what a file would add and adds nothing, then adds it', async () => {
-      const added = { stages: 2, topics: 3, lessons: 4 };
+      const added = { stages: 2, topics: 3, lessons: 4, words: 3 };
 
       expect(await importFile(workFile(), true)).toEqual({
         problems: [],
@@ -336,7 +440,7 @@ describe('/api/admin/catalog', () => {
 
       expect(await importFile(file)).toEqual({
         problems: [],
-        added: { stages: 0, topics: 0, lessons: 1 },
+        added: { stages: 0, topics: 0, lessons: 1, words: 0 },
         skippedLessons: 4,
       });
       const { topicId } = await idsOf(app, 'Đã sửa');
@@ -350,6 +454,42 @@ describe('/api/admin/catalog', () => {
           ['Bài chair', 'draft'],
         ],
       );
+    });
+
+    it('adds words to topics that are there, each word stored once', async () => {
+      const bare = workFile();
+      for (const { topics } of bare.stages) {
+        for (const topic of topics) topic.words = [];
+      }
+      await importFile(bare);
+      const file = workFile();
+      const [desk, travel] = file.stages[0].topics;
+      travel.words.push(desk.words[0]);
+
+      expect((await importFile(file)).added.words).toBe(4);
+      expect((await importFile(file)).added.words).toBe(0);
+
+      const prisma = app.get(PrismaService);
+      expect(await prisma.word.count()).toBe(3);
+      const { topicId } = await idsOf(app, 'Bài ticket');
+      const topic = adminTopicSchema.parse(
+        (await send('get', `/topics/${topicId}`)).body,
+      );
+      expect(
+        topic.words.map(({ english, topicCount }) => [english, topicCount]),
+      ).toEqual([
+        ['ticket', 1],
+        ['printer', 2],
+      ]);
+      // The example is the sentence of the lesson, not a copy of it.
+      expect(topic.words[1].example).toEqual(
+        lessonAbout('printer').sentences[0],
+      );
+      expect(
+        await prisma.sentence.count({
+          where: { english: lessonAbout('printer').sentences[0].english },
+        }),
+      ).toBe(1);
     });
 
     it('ignores a status or a review the file claims', async () => {

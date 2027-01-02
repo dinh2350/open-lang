@@ -18,6 +18,8 @@ import {
   type SetStatusRequest,
   type StageDraft,
   type TopicDraft,
+  type SaveWordRequest,
+  type WordDraft,
 } from '@open-lang/shared';
 import type { AuthorizedFetch } from '@/auth/auth-context';
 
@@ -31,13 +33,22 @@ export class ContentError extends Error {
   }
 }
 
-async function send(
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+const send = (
   authorizedFetch: AuthorizedFetch,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: Method,
   part: string,
   body?: object,
+): Promise<unknown> =>
+  sendTo(authorizedFetch, method, `/api/admin/catalog${part}`, body);
+
+async function sendTo(
+  authorizedFetch: AuthorizedFetch,
+  method: Method,
+  path: string,
+  body?: object,
 ): Promise<unknown> {
-  const path = `/api/admin/catalog${part}`;
   const response = await authorizedFetch(path, {
     method,
     ...(body && {
@@ -168,4 +179,33 @@ export async function importFile(
   return importResultSchema.parse(
     await send(authorizedFetch, 'POST', '/import', request),
   );
+}
+
+const WORDS = '/api/admin/words';
+
+/** Adds a word to a topic; a `409` when the topic has it. */
+export async function addWord(
+  authorizedFetch: AuthorizedFetch,
+  topicId: string,
+  word: WordDraft,
+): Promise<void> {
+  await sendTo(authorizedFetch, 'POST', `${WORDS}/topics/${topicId}`, word);
+}
+
+/** Saves a word, in every topic that has it. */
+export async function saveWord(
+  authorizedFetch: AuthorizedFetch,
+  id: string,
+  request: SaveWordRequest,
+): Promise<void> {
+  await sendTo(authorizedFetch, 'PUT', `${WORDS}/${id}`, request);
+}
+
+/** Takes a word out of a topic. */
+export async function removeWord(
+  authorizedFetch: AuthorizedFetch,
+  topicId: string,
+  id: string,
+): Promise<void> {
+  await sendTo(authorizedFetch, 'DELETE', `${WORDS}/topics/${topicId}/${id}`);
 }

@@ -15,7 +15,11 @@ import {
   type MeetingLanguage,
   type MeetingSummary,
 } from '@open-lang/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   type ComponentProps,
   type SyntheticEvent,
@@ -31,6 +35,7 @@ import {
   PhoneOnTableIcon,
   VoiceIcon,
 } from '@/icons';
+import { MoreButton } from '@/layout/more-button';
 import { Page } from '@/layout/page';
 import { inSentence } from './in-sentence';
 import { MEETING_PAGES, titleOf } from './meeting-kinds';
@@ -64,19 +69,19 @@ const KINDS = {
 /** One of the two things the app does in a Meeting, and the earlier ones. */
 export function MeetingsPage({ kind }: { readonly kind: MeetingKind }) {
   const { api, listKey } = useMeetingsApi();
-  const meetings = useQuery({
-    queryKey: listKey,
-    queryFn: () => api.list(),
+  const meetings = useInfiniteQuery({
+    queryKey: [...listKey, kind],
+    queryFn: ({ pageParam }) => api.list(kind, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ next }) => next,
     retry: false,
   });
-  const past =
-    meetings.data?.meetings.filter((meeting) => meeting.kind === kind) ?? [];
+  const past = meetings.data?.pages.flatMap((page) => page.meetings);
+  const interpreter = meetings.data?.pages[0]?.interpreter;
   /** The language of the newest talk, most likely the next one's too. */
   const lastLanguage =
-    meetings.data?.meetings.find(({ language }) => language !== null)
-      ?.language ?? 'en';
-  const notice =
-    meetings.data && INTERPRETER_NOTICES[meetings.data.interpreter];
+    past?.find(({ language }) => language !== null)?.language ?? 'en';
+  const notice = interpreter && INTERPRETER_NOTICES[interpreter];
 
   return (
     <Page
@@ -85,22 +90,23 @@ export function MeetingsPage({ kind }: { readonly kind: MeetingKind }) {
       width="narrow"
     >
       {notice !== undefined && <Banner status="warning" title={notice} />}
-      {meetings.data?.interpreter !== 'off' && (
+      {interpreter !== 'off' && (
         <Start kind={kind} lastLanguage={lastLanguage} />
       )}
-      {meetings.error !== null && (
+      {past === undefined && meetings.error !== null && (
         <Banner
           status="error"
           role="alert"
           title="Không tải được các cuộc họp. Hãy thử lại sau."
         />
       )}
-      {meetings.data !== undefined &&
+      {past !== undefined &&
         (past.length > 0 ? (
           <PastMeetings title={KINDS[kind].past} meetings={past} />
         ) : (
           <HowItWorks kind={kind} />
         ))}
+      <MoreButton list={meetings} />
     </Page>
   );
 }
@@ -113,7 +119,7 @@ function useNewMeeting(state?: object) {
   return useMutation({
     mutationFn: (meeting: NewMeeting) => api.create(meeting),
     onSuccess: async (id, { kind }) => {
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: listKey });
       await navigate(`${MEETING_PAGES[kind].href}/${id}`, { state });
     },
   });

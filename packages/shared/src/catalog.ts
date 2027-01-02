@@ -137,6 +137,9 @@ export const lessonIdSchema = z.union([
     ),
 ]);
 
+/** What the test of the topic with this title is called. */
+export const topicTestTitle = (title: string): string => `Kiểm tra: ${title}`;
+
 /**
  * The test that ends a topic, by voice: every sentence its lessons teach. None
  * for a topic without a lesson, as a role play has no sentences of its own.
@@ -157,7 +160,7 @@ export function topicTestOf(
     kind: 'test',
     topicId: topic.id,
     support: taught[0].support,
-    title: `Kiểm tra: ${topic.title}`,
+    title: topicTestTitle(topic.title),
     goal: 'Nói lại được các câu của chủ đề mà không được nhắc trước.',
     isReviewed: taught.every(({ isReviewed }) => isReviewed),
     sentences: [...sentences.values()],
